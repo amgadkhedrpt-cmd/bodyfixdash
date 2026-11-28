@@ -8,7 +8,7 @@ for D in ("2026-11-24","2026-11-25","2026-11-26"):
     v=R.get("PERF|%s|Dalia"%D)
     if v: o=json.loads(v); print("PERF",D,json.dumps((o.get("g") or {}).get("aud")), "tot", sum(x.get("n",0) for x in (o.get("g") or {}).values()), "done", sum(x.get("sys",0)+x.get("btn",0) for x in (o.get("g") or {}).values()))
 for k,v in R.items():
-    m=re.match(r"past\|(2026-11-2[2-6])\|\d+$",k)
+    m=re.match(r"PLAN\|past\|(2026-11-2[2-6])\|\d+$",k)
     if not m: continue
     try: L=json.loads(v).get("L") or []
     except Exception: continue

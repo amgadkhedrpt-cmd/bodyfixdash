@@ -689,8 +689,11 @@ def main():
             try:
                 UA_Q = ("query U($orderBy:String!,$skip:Int!,$take:Int!,$rangeDate:[DateTime!]!){userActions(orderBy:$orderBy,skip:$skip,take:$take,rangeDate:$rangeDate)"
                         "{action createdAt fields appointmentId createdBy{name}}}")
-                d0 = dt.datetime(2026, 10, 25, tzinfo=TZ) if not data.get("conf_bf2") else a0 - dt.timedelta(days=1)
-                ev = {}; seqs = {}
+                # ⚠️ سجل النشاط بيكتب الحالة «القديمة» (قبل التعديل) — فلحظة التأكيد = الحدث اللي بعده الحالة القديمة بقت CONFIRMED
+                #    (أو الميعاد دلوقتي Confirmed) · ومين أكد = اللي عمل الحدث ده · conf_bf3: إعادة حساب كل اللي فات من 25/10 مرة واحدة
+                full = not data.get("conf_bf3")
+                d0 = dt.datetime(2026, 10, 25, tzinfo=TZ) if full else a0 - dt.timedelta(days=1)
+                seqs = {}
                 dd_ = d0
                 while dd_ <= a0 + dt.timedelta(days=1):
                     r1 = [C.iso(dd_.astimezone(dt.timezone.utc)), C.iso((dd_ + dt.timedelta(days=1) - dt.timedelta(milliseconds=1)).astimezone(dt.timezone.utc))]
@@ -703,35 +706,40 @@ def main():
                             except Exception: f = []
                         for it in (f or []):
                             if isinstance(it, dict) and it.get("status"):
-                                seqs.setdefault(u["appointmentId"], []).append((str(u.get("createdAt")), str(it["status"]).upper()))
-                        if any(isinstance(it, dict) and str(it.get("status") or "").upper() == "CONFIRMED" for it in (f or [])):
-                            ev.setdefault(u["appointmentId"], []).append((u.get("createdAt"), (u.get("createdBy") or {}).get("name") if isinstance(u.get("createdBy"), dict) else None))
+                                seqs.setdefault(u["appointmentId"], []).append((str(u.get("createdAt")), str(it["status"]).upper(),
+                                    (u.get("createdBy") or {}).get("name") if isinstance(u.get("createdBy"), dict) else None))
                     dd_ += dt.timedelta(days=1)
+                ev = seqs
+                def conf_pick(aid, r):
+                    S = sorted(seqs.get(aid, []), key=lambda x: x[0])
+                    olds = [x[1] for x in S] + [str(r.get("status") or "").upper().replace(" ", "")]
+                    hits = [j for j in range(len(S)) if olds[j] != "CONFIRMED" and olds[j + 1] == "CONFIRMED"]
+                    if not hits: return None
+                    pre = [j for j in hits if S[j][0] <= str(r.get("start"))] or hits
+                    j = pre[-1]; t_, by_ = S[j][0], S[j][2]; nx_ = nxm_ = None
+                    if j + 1 < len(S):                     # الحدث اللي بعده خرّج الميعاد من Confirmed → لحالة olds[j+2]
+                        nx_ = olds[j + 2]
+                        try: nxm_ = round((dt.datetime.fromisoformat(S[j + 1][0].replace("Z", "+00:00")) - dt.datetime.fromisoformat(str(t_).replace("Z", "+00:00"))).total_seconds() / 60)
+                        except Exception: nxm_ = None
+                    return t_, by_, nx_, nxm_
                 n_bf = n_ub = 0
-                if ev:
+                if seqs:
                     rngB = [C.iso(d0.astimezone(dt.timezone.utc)), rng[1]]
                     for key, b in data["branches"].items():
                         for r in run_paged(ctx, [CONF_Q], "createdAppointments", {"branchId": b["id"], "orderBy": "start-asc", "filters": {"status": [], "rangeDateKey": "start"}}, rngB):
-                            if not isinstance(r, dict) or r.get("id") not in ev:
+                            if not isinstance(r, dict) or r.get("id") not in seqs:
                                 continue
-                            aid = r["id"]; E = sorted(ev[aid], key=lambda x: str(x[0]))
-                            pick = [x for x in E if str(x[0]) <= str(r.get("start"))] or E
-                            t_, by_ = pick[-1]
-                            nx_ = nxm_ = None
-                            for (tt, stt) in sorted(seqs.get(aid, [])):
-                                if tt > str(t_) and stt != "CONFIRMED":
-                                    nx_ = stt
-                                    try: nxm_ = round((dt.datetime.fromisoformat(tt.replace("Z", "+00:00")) - dt.datetime.fromisoformat(str(t_).replace("Z", "+00:00"))).total_seconds() / 60)
-                                    except Exception: nxm_ = None
-                                    break
+                            aid = r["id"]; pk = conf_pick(aid, r)
+                            if not pk: continue
+                            t_, by_, nx_, nxm_ = pk
                             if aid in have:
                                 tb0, r00 = byaid.get(aid, (None, None))
                                 if r00 is not None:
                                     if tb0.get("cols") != CONF_COLS: tb0["cols"] = CONF_COLS
                                     while len(r00) < len(CONF_COLS): r00.append(None)
-                                    if not r00[CONF_COLS.index("ub")] and by_:
+                                    if (full or not r00[CONF_COLS.index("ub")]) and by_:
                                         r00[CONF_COLS.index("ub")] = by_; r00[CONF_COLS.index("up")] = t_; n_ub += 1
-                                    if nx_ and not r00[CONF_COLS.index("nx")]:
+                                    if nx_ and (full or not r00[CONF_COLS.index("nx")]):
                                         r00[CONF_COLS.index("nx")] = nx_; r00[CONF_COLS.index("nxm")] = nxm_
                                 continue
                             pt = r.get("patient") or {}
@@ -745,7 +753,7 @@ def main():
                                               (r.get("doctor") or {}).get("name"), key, (r.get("createdBy") or {}).get("name"), C.NOW, pt.get("id"),
                                               next((str(pt.get(f)) for f in PH2_F if pt.get(f)), None), by_, nx_, nxm_])
                             have.add(aid); byaid[aid] = (t, t["rows"][-1]); n_bf += 1
-                data["conf_bf"] = data["conf_bf2"] = C.NOW
+                data["conf_bf"] = data["conf_bf2"] = data["conf_bf3"] = C.NOW
                 META_D["conf_hist"] = {"from": d0.strftime("%Y-%m-%d"), "events": len(ev), "added": n_bf, "named": n_ub}
             except Exception as e:
                 META_D["errors"].append("conf_hist: %s" % str(e)[:160])

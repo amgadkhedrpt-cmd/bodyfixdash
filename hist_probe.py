@@ -56,14 +56,20 @@ async def run(gql_call, page, cookie, headers, appts):
     print("appointments with status changes:", len(seq), "· not in fetched list:", miss)
     # ⏱️ فحص التوقيت: آخر تغيير حالة في سجل النشاط مقابل updatedAt بتاع الميعاد (الفرق بالدقايق)
     print("appt keys:", sorted(list(appts[0].keys()))[:40] if appts else None)
-    D = Counter()
+    D = Counter(); D2 = Counter()
     for aid, S in seq.items():
         a = A.get(aid)
-        if not a or not a.get("updatedAt"): continue
-        try: diff = round(((wall(a["updatedAt"]) - max(S)[0]).total_seconds()) / 60)
-        except Exception: continue
-        D[max(-300, min(300, (diff // 30) * 30))] += 1
-    print("updatedAt - last status event (min, bucket 30):", sorted(D.items()))
+        if not a: continue
+        cx = [x[0] for x in S if "CANCEL" in x[1]]
+        if a.get("cancel_at") and cx:
+            try: D[max(-300, min(300, (round((wall(a["cancel_at"]) - cx[-1]).total_seconds() / 60) // 30) * 30))] += 1
+            except Exception: pass
+        if a.get("upd"):
+            try: D2[max(-300, min(300, (round((wall(a["upd"]) - max(S)[0]).total_seconds() / 60) // 30) * 30))] += 1
+            except Exception: pass
+    print("upd sample type:", type(next((x.get("upd") for x in appts if x.get("upd")), None)).__name__, str(next((x.get("upd") for x in appts if x.get("upd")), ""))[:30])
+    print("cancel_at - CANCELED event:", sorted(D.items()))
+    print("upd - last event:", sorted(D2.items()))
     for by, k in sorted(R.items(), key=lambda x: -x[1]["n"]):
         if k["n"] < 3: continue
         n = k["n"]; print(f"===== {by}: n={n} · " + " · ".join(f"{b}: {k[b]} ({round(k[b]*100/n)}%)" for b in ("يوم قبلها أو أكتر", "نفس اليوم قبلها بساعتين+", "خلال ساعتين قبلها", "بعد ميعاده")))

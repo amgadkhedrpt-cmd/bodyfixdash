@@ -54,8 +54,18 @@ async def run(gql_call, page, cookie, headers, appts):
             NX[by]["قبلها كانت " + (prev[-1] if prev else "مفيش")] += 1
             if len(conf) > 1: NX[by]["اتعلّم Confirmed أكتر من مرة"] += 1
     print("appointments with status changes:", len(seq), "· not in fetched list:", miss)
+    # ⏱️ فحص التوقيت: آخر تغيير حالة في سجل النشاط مقابل updatedAt بتاع الميعاد (الفرق بالدقايق)
+    print("appt keys:", sorted(list(appts[0].keys()))[:40] if appts else None)
+    D = Counter()
+    for aid, S in seq.items():
+        a = A.get(aid)
+        if not a or not a.get("updatedAt"): continue
+        try: diff = round(((wall(a["updatedAt"]) - max(S)[0]).total_seconds()) / 60)
+        except Exception: continue
+        D[max(-300, min(300, (diff // 30) * 30))] += 1
+    print("updatedAt - last status event (min, bucket 30):", sorted(D.items()))
     for by, k in sorted(R.items(), key=lambda x: -x[1]["n"]):
         if k["n"] < 3: continue
         n = k["n"]; print(f"===== {by}: n={n} · " + " · ".join(f"{b}: {k[b]} ({round(k[b]*100/n)}%)" for b in ("يوم قبلها أو أكتر", "نفس اليوم قبلها بساعتين+", "خلال ساعتين قبلها", "بعد ميعاده")))
         if NX[by]: print("      بعد ميعاده:", dict(NX[by]))
-# run 9
+# run 9b

@@ -53,6 +53,11 @@ async def run(gql_call, page, cookie, headers, appts):
             prev = [x[1] for x in S if x[0] < t]
             NX[by]["قبلها كانت " + (prev[-1] if prev else "مفيش")] += 1
             if len(conf) > 1: NX[by]["اتعلّم Confirmed أكتر من مرة"] += 1
+        nxt = [x for x in S if x[0] > t and x[1] != "CONFIRMED"]
+        if nxt:
+            g = (nxt[0][0] - t).total_seconds() / 60
+            NX[by]["(" + b + ") بعده " + nxt[0][1] + (" خلال دقيقتين" if g <= 2 else " خلال 15 د" if g <= 15 else " بعد +15 د")] += 1
+        else: NX[by]["(" + b + ") مفيش بعده"] += 1
     print("appointments with status changes:", len(seq), "· not in fetched list:", miss)
     # ⏱️ فحص التوقيت: آخر تغيير حالة في سجل النشاط مقابل updatedAt بتاع الميعاد (الفرق بالدقايق)
     print("appt keys:", sorted(list(appts[0].keys()))[:40] if appts else None)

@@ -13435,23 +13435,53 @@ function planTasks(useAll){
   }
   sysAdd('office','stale','stale','اتقفل على السيستم','🧹',function(x){return 'stale|'+x.key;},function(x){ return alEsc(x.type||'')+' '+alEsc(alFmtDay(String(x.time).slice(0,10)))+' مع '+alEsc(doc(x.doctor)); });
   PLAN_AUD_AMG=[];
+  /* 🔍 أخطاء الكومبليت — نفس قاعدة وداتا تاب «أخطاء الكومبليت» (نفس جدول الخدمات · مواعيد Completed قصاد خطوات Completed)
+     · اليوم = آخر يوم شغل (السبت → الخميس) · الأيام اللي فاتت (آخر أسبوع) بتتراجع من التاب كل مرة: اللي اختفى من التاب = اتصلّح ✅
+     · د. أمجد: «موعد بدون كومبليت» بتاعه لوحده ومش محسوب · خطوة Completed باسمه = على السكرتارية
+       إلا لو المريض عنده إلغاء مفاجئ متكرر نفس اليوم (ده خصم الإلغاء — مش غلط) */
   if(typeof AUD_DATA!=='undefined'&&AUD_DATA&&AUD_DATA.appts){
-    var y=new Date(Date.now()-864e5), ys=y.getFullYear()+'-'+String(y.getMonth()+1).padStart(2,'0')+'-'+String(y.getDate()).padStart(2,'0');
-    var Lm=audMapLook(), brName={haram:'BODYFIX Center', dokki:'FIX ZONE'};
-    BRS.forEach(function(b){
-      var bn=b.key; var okb=function(r){ return r.d===ys&&r.b===bn; };
+    var audPrevW=function(d){ var x=new Date(d+'T12:00:00'); do{ x.setDate(x.getDate()-1); }while(x.getDay()===5); return x.toISOString().slice(0,10); };
+    var ys=audPrevW(today), Lm=audMapLook(), brName={haram:'BODYFIX Center', dokki:'FIX ZONE'};
+    var audSud={}; (D.sudden||[]).forEach(function(z){ if((z.prior_sudden||[]).length>=1) audSud[String(z.date||'').slice(0,10)+'|'+alPatNorm(z.name||'')]=1; });   // إلغاء مفاجئ متكرر
+    var audDisc=function(day, bn){
+      var okb=function(r){ return r.d===day&&r.b===bn; }, out=[];
       var aR=AUD_DATA.appts.filter(function(r){ return okb(r)&&Lm.A[audN(r.s)]; }).map(function(r){ return {Start:r.d,Patient:r.p,Doctor:r.dr,Type:r.s,_svc:Lm.A[audN(r.s)]}; });
-      var oR=AUD_DATA.steps.filter(function(r){ return okb(r)&&/complet/i.test(r.st||'')&&Lm.S[audN(r.s)]; }).map(function(r){ return {End:r.d,Patient:r.p,Doctor:r.dr,Name:r.s,_svc:Lm.S[audN(r.s)]}; });
-      // اتصلّح بعدين: «موعد بدون كومبليت» والخطوة بتاعته اتقفلت Completed بعد امبارح (نفس المريض ونفس الخدمة) → تتقفل 🤖
-      var later={}; AUD_DATA.steps.forEach(function(r){ if(r.b===bn&&r.d>ys&&/complet/i.test(r.st||'')&&Lm.S[audN(r.s)]){ var kk=r.p+'|'+Lm.S[audN(r.s)]; later[kk]=(later[kk]||[]).concat([r.d]); } });
+      var oR=AUD_DATA.steps.filter(function(r){ return okb(r)&&/complet|done|finish|منته|مكتمل/i.test(r.st||'')&&Lm.S[audN(r.s)]; }).map(function(r){ return {End:r.d,Patient:r.p,Doctor:r.dr,Name:r.s,_svc:Lm.S[audN(r.s)]}; });
+      var later={}; AUD_DATA.steps.forEach(function(r){ if(r.b===bn&&r.d>day&&/complet|done|finish|منته|مكتمل/i.test(r.st||'')&&Lm.S[audN(r.s)]){ var kk=r.p+'|'+Lm.S[audN(r.s)]; later[kk]=(later[kk]||[]).concat([r.d]); } });
       try{ _aud_doAudit(aR,oR).forEach(function(e){
-        if(/amgad|أمجد/i.test(String(e.doc||''))){ PLAN_AUD_AMG.push({key:'aud|'+ys+'|'+e.patient+'|'+e.svc+'|'+e.note, p:e.patient, svc:e.svc, note:e.note, br:b.key, ap:e.appt, op:e.oper}); return; }   // د. أمجد: لوحدهم ومش محسوبين
+        var amg=/amgad|أمجد/i.test(String(e.doc||'')), k='aud|'+day+'|'+e.patient+'|'+e.svc+'|'+e.note;
+        if(amg&&/موعد بدون كومبليت/.test(e.note)){ out.push({amg:1, e:e, k:k}); return; }                           // موعد د. أمجد لسه ما اتقفلش → لوحده
+        if(amg&&audSud[day+'|'+alPatNorm(e.patient)]) return;                                                      // خصم إلغاء مفاجئ متكرر → مش غلط
         var lk=e.patient+'|'+e.svc, fx=/موعد بدون كومبليت/.test(e.note)&&later[lk]&&later[lk].length?later[lk].shift():'';
-        add('office',{grp:['aud'], manOk:/اختلاف في الخدمة/.test(e.note), key:'aud|'+ys+'|'+e.patient+'|'+e.svc+'|'+e.note, icon:'🔍', kind:'كومبليت امبارح: '+alEsc(e.note), name:e.patient, br:b.key,
-          sys:fx?'اتصلّح — الخطوة اتقفلت Completed يوم '+alFmtDay(fx):'', what:fx?'✅ الخطوة اتقفلت '+alFmtDay(fx):'',
-          lines:[alEsc(e.svc)+' · '+alEsc(doc(e.doc))+' · مواعيد '+e.appt+' / خطوات '+e.oper, fx?'<span style="color:var(--g)">✅ اتصلّح: الخطوة اتقفلت Completed يوم '+alEsc(alFmtDay(fx))+'</span>':'']});
-      }); }catch(err){}
+        out.push({e:e, k:k, fx:fx}); }); }catch(err){}
+      return out; };
+    var audLines=function(o){ var e=o.e; return [alEsc(e.svc)+' · '+alEsc(doc(e.doc))+' · مواعيد '+e.appt+' / خطوات '+e.oper, o.fx?'<span style="color:var(--g)">✅ اتصلّح: الخطوة اتقفلت Completed يوم '+alEsc(alFmtDay(o.fx))+'</span>':'']; };
+    var AUDLIVE={};
+    BRS.forEach(function(b){ var bn=brName[b.key]||b.key;
+      audDisc(ys,bn).forEach(function(o){ var e=o.e;
+        if(o.amg){ PLAN_AUD_AMG.push({key:o.k, p:e.patient, svc:e.svc, note:e.note, br:b.key, ap:e.appt, op:e.oper}); return; }   // د. أمجد: لوحدهم ومش محسوبين
+        add('office',{grp:['aud'], manOk:/اختلاف في الخدمة/.test(e.note), key:o.k, icon:'🔍', kind:'كومبليت '+alEsc(alFmtDay(ys))+': '+alEsc(e.note), name:e.patient, br:b.key,
+          sys:o.fx?'اتصلّح — الخطوة اتقفلت Completed يوم '+alFmtDay(o.fx):'', what:o.fx?'✅ الخطوة اتقفلت '+alFmtDay(o.fx):'', lines:audLines(o)}); });
+      // ⏪ الأيام اللي فاتت (آخر أسبوع): من التاب كل مرة
+      for(var dd=audPrevW(ys); dd>=planPastDays(today,7)[0]&&dd>=(AUD_DATA.from||''); dd=audPrevW(dd)){ (function(day){
+        audDisc(day,bn).forEach(function(o){ if(o.amg) return; var e=o.e; AUDLIVE[day+'|'+o.k]=1;
+          var st0=PLAN_ST[o.k]; if(st0&&(st0.s==='done'||st0.s==='ref')) return;
+          var pk='past|'+day+'|'+o.k, sp=PLAN_ST[pk]; if(sp&&(sp.s==='done'||sp.s==='ref'||(o.fx&&sp.s==='auto'))&&String(sp.ts||'').slice(0,10)<today) return;
+          add('office',{grp:['aud'], pg:'aud', past:day, key:pk, icon:'🔍', name:e.patient, br:b.key, manOk:/اختلاف في الخدمة/.test(e.note),
+            sys:o.fx?'اتصلّح — الخطوة اتقفلت Completed يوم '+alFmtDay(o.fx):'', what:o.fx?'✅ الخطوة اتقفلت '+alFmtDay(o.fx):'',
+            kind:'كومبليت '+alEsc(alFmtDay(day))+': '+alEsc(e.note)+' <span style="background:rgba(245,158,11,.18);color:#f59e0b;border-radius:6px;padding:0 6px;font-size:.58rem">⏪ من '+alEsc(alFmtDay(day))+'</span>', lines:audLines(o)}); });
+      })(dd); }
     });
+    // ✅ اللي كان ظاهر في الأيام اللي فاتت واختفى من التاب دلوقتي = اتصلّح على Medicolize (بيظهر مقفول يوم ما السيستم يشوفه بس)
+    var audFrom=planPastDays(today,7)[0];
+    Object.keys(PLAN_ST).forEach(function(k){ var m=/^past\|(\d{4}-\d{2}-\d{2})\|/.exec(k); if(!m||m[1]<audFrom||m[1]<(AUD_DATA.from||'')) return;
+      ((PLAN_ST[k]||{}).L||[]).forEach(function(x){ if(x.g!=='aud'||act.indexOf(x.b)<0) return;
+        var p=String(x.k).split('|'), day=p[1]; if(!day||day>=ys||day<audFrom||AUDLIVE[day+'|'+x.k]) return;
+        var st0=PLAN_ST[x.k]; if(st0&&(st0.s==='done'||st0.s==='ref')) return;
+        var pk='past|'+day+'|'+x.k, sp=PLAN_ST[pk]; if(sp&&String(sp.ts||'').slice(0,10)<today) return; if(AUDLIVE['done|'+pk]) return; AUDLIVE['done|'+pk]=1;
+        add('office',{grp:['aud'], pg:'aud', past:day, key:pk, icon:'🔍', name:x.n, br:x.b, sys:'اتصلّح على Medicolize', what:'✅ مش ظاهر في تاب أخطاء الكومبليت دلوقتي',
+          kind:alEsc(String(x.kd||'أخطاء كومبليت').replace('امبارح',alFmtDay(day)))+' <span style="background:rgba(245,158,11,.18);color:#f59e0b;border-radius:6px;padding:0 6px;font-size:.58rem">⏪ من '+alEsc(alFmtDay(day))+'</span>',
+          lines:[(x.l?alEsc(x.l)+' · ':'')+'<span style="color:var(--g)">✅ اتصلّح — مش ظاهر في التاب</span>']}); }); });
   }
   /* 📞 تحصيل بالتليفون — عليهم 200 ج أو أكتر ومش جايين النهارده ولا خلال 7 أيام (اللي جاي قريب بيتحصّل منه وهو جاي)
      · المبالغ اللي عدّى عليها أكتر من 30 يوم → Dalia تراجع الفاتورة الأول (غالبًا غلط) وبعدها تتكلم
@@ -13785,6 +13815,7 @@ function planTasks(useAll){
       var st0=PLAN_ST[x.k], sp=PLAN_ST['past|'+d+'|'+x.k];
       if((st0&&(st0.s==='done'||st0.s==='ref')&&String(st0.ts||'').slice(0,10)<today)||(sp&&(sp.s==='done'||sp.s==='ref')&&String(sp.ts||'').slice(0,10)<today)) clsP[x.g+'|'+(x.p||x.n||'')]=1; }); }); });
     PD.forEach(function(d){ Object.keys(PLAN_ST).forEach(function(k){ if(k.indexOf('past|'+d+'|')!==0) return; ((PLAN_ST[k]||{}).L||[]).forEach(function(x){
+      if(x.g==='aud') return;   // 🔍 أخطاء الكومبليت: بتتحسب من التاب مباشرة (فوق) مش من النسخة المحفوظة
       var id=x.g+'|'+(x.p||x.n||''); if(seenP[id]||haveP[id]||clsP[id]||act.indexOf(x.b)<0) return;
       var st0=PLAN_ST[x.k]; if(st0&&(st0.s==='done'||st0.s==='ref')) return;  // اتقفلت بعد ما اتحفظت
       var sp=PLAN_ST['past|'+d+'|'+x.k]; if(sp&&(sp.s==='done'||sp.s==='ref')&&String(sp.ts||'').slice(0,10)<today) return;   // اتقفلت من يوم فات

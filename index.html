@@ -3594,6 +3594,11 @@ async function runAudit() {
     const oSheets=await Promise.all(operFiles.map(_aud_readXlsx));
     let oRows=oSheets.flat();
     _aud_addLog(`   ${oRows.length} سجل`);
+    // زي الأوتوماتيك: الكومبليت = الخطوات اللي حالتها Completed بس (Planned / Rejected مش كومبليت)
+    { const stOf=r=>String(r['Status']??r['status']??r['الحالة']??'').trim(), hasSt=oRows.some(r=>stOf(r));
+      if(hasSt){ const skip={}; oRows=oRows.filter(r=>{ const st=stOf(r); if(/complet|done|finish|منته|مكتمل/i.test(st)) return true; skip[st||'بدون حالة']=(skip[st||'بدون حالة']||0)+1; return false; });
+        const n=Object.values(skip).reduce((a,b)=>a+b,0);
+        if(n) _aud_addLog(`   🚫 اتشال ${n} خطوة مش Completed (${Object.entries(skip).map(([k,v])=>v+' '+k).join(' · ')})`); } }
     _aud_addLog('⚙️ توحيد أسماء الخدمات...');
     const L=audMapLook();
     aRows=aRows.map(r=>({...r,_svc:L.A[audN(r['Type'])]})).filter(r=>r._svc);

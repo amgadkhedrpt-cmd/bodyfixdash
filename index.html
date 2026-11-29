@@ -14864,6 +14864,7 @@ function planRenderV2(all,mineT,ALLN){
     '<span style="flex:1"></span><label style="font-size:.6rem;color:var(--mute)">السكرتيرة المسئولة <select id="planMeSel" onchange="planSetMe(this.value)" style="'+sel(';border-color:'+(PLAN_ME?'var(--brd)':'var(--r)'))+'"><option value=""'+(PLAN_ME?'':' selected')+'>— اختاري اسمك —</option>'+opts+'</select></label>'+
     (planMyCard()?'<button onclick="planCardShow(1)" style="background:#0f766e;color:#fff;border:0;border-radius:7px;padding:5px 10px;font-family:Cairo,sans-serif;font-size:.62rem;font-weight:800;cursor:pointer">📌 كارتي</button>':'')+
     '<button onclick="planV2Set(0)" style="background:transparent;border:1px solid var(--brd);color:var(--mute);border-radius:7px;padding:4px 10px;font-family:Cairo,sans-serif;font-size:.6rem;cursor:pointer">↩️ الشكل القديم</button></div>';
+  h+=planQBar(L); var PQ=planQN(PLAN_Q).trim(), PQN=0;
   h+=planLinkBanner(); try{ h+=mcLastUpTxt(planBR().map(function(b){ return b.key; })); }catch(e){}
   if(PLAN_V2TAB==='visit'){ PLAN_VISIT_OPEN=true; return h+planVisitCard(); }
   if(PLAN_V2TAB==='mgr'){ var m=''; try{ m+=planMgrOnlyPanel(all); }catch(e){} try{ m+=planSudAlerts(); }catch(e){} try{ m+=planTeamPanel(); }catch(e){} try{ m+=planSecPanel(); }catch(e){} try{ m+=planFuPanel(); }catch(e){} return h+m; }
@@ -14879,7 +14880,6 @@ function planRenderV2(all,mineT,ALLN){
   try{ uT=(L||[]).filter(function(t){ return t.urgent&&planState(t)!=='done'; }).slice(0,5); if(uT.length) urg=uT.map(planRow).join('')+urg; }catch(e){}
   if(urg) h+='<details'+(uT.length?' open':'')+' style="background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.4);border-radius:10px;padding:7px 11px;margin-bottom:10px"><summary style="cursor:pointer;font-weight:800;font-size:.68rem;color:var(--r)">⚠️ محتاج تتصرفي دلوقتي'+(uT.length?' ('+uT.length+')':'')+'</summary>'+urg+'</details>';
   if(typeof AUD_DATA!=='undefined'&&!AUD_DATA) h+='<div style="font-size:.62rem;color:#f59e0b;padding:6px 10px;border:1px dashed #f59e0b;border-radius:8px;margin-bottom:8px">⏳ لسه بيحمّل مهام الفلوس والتحصيل والكومبليت — ثواني وهتظهر</div>';
-  h+=planQBar(L); var PQ=planQN(PLAN_Q).trim(), PQN=0;
   // 🗂️ كل نوع مهام = كارت · دوسة تفتحه بعرض الصف (فيه المسئولة والفلاتر والمرضى — زي الشكل القديم بالظبط)
   var HOT={conf:1,conftoday:1,debt:1,sudden:1,late:1,mcall:1,nopkg:1,confsp:1,mgr:1};
   var SECS=[['mgr','👔 محتاج المدير'],['morning','☀️ أول الشيفت'],['rec','🧾 عند الاستقبال'],['office','📋 شغل مكتب'],['evening','🌙 آخر اليوم']];

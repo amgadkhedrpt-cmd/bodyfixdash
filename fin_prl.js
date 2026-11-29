@@ -22,17 +22,25 @@ const prlDoc=j=>{let d=j&&j.doc;if(d&&d.data&&typeof d.data==='object'&&!('s' in
 async function prlGet(name){const m=prlDoc(await prlCall({action:'get',path:'prl/m/'+name}));if(!m||!m.n)return null;
   const parts=await Promise.all(Array.from({length:m.n},(_,i)=>prlCall({action:'get',path:`prl/c/${name}/${m.slot}/${i}`}).then(j=>(prlDoc(j)||{}).s||'')));
   const ct=parts.join('');if(ct.length!==m.len)throw new Error('partial '+name);
-  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(m.iv)},NUT.cfgKey,b64(ct));return Object.assign(JSON.parse(await ungz(new Uint8Array(pt))),{_slot:m.slot})}
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(m.iv)},PRL.key,b64(ct));return Object.assign(JSON.parse(await ungz(new Uint8Array(pt))),{_slot:m.slot})}
 async function prlPut(name,obj,say){const o=Object.assign({},obj);const slot=o._slot==='A'?'B':'A';delete o._slot;
-  const iv=crypto.getRandomValues(new Uint8Array(12));const s=u8b64(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},NUT.cfgKey,await gz(JSON.stringify(o)))));
+  const iv=crypto.getRandomValues(new Uint8Array(12));const s=u8b64(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},PRL.key,await gz(JSON.stringify(o)))));
   const CH=40000,n=Math.max(1,Math.ceil(s.length/CH)),items=Array.from({length:n},(_,i)=>({path:`prl/c/${name}/${slot}/${i}`,data:{s:s.slice(i*CH,(i+1)*CH)}}));
   for(let i=0;i<items.length;i+=6){if(say)say(`بيحفظ… ${Math.min(i+6,items.length)}/${items.length}`);await prlCall({action:'batch',items:items.slice(i,i+6)})}
   await prlCall({action:'batch',items:[{path:'prl/m/'+name,data:{v:1,slot,n,len:s.length,iv:u8b64(iv),at:new Date().toISOString()}}]});
   obj._slot=slot;return true}
+// own key (PBKDF2 of the page password + a salt kept in the collection sheet) — doesn't wait for the requests store
+async function prlKeyInit(pw,saved){PRL.keyBusy=true;PRL.keySt='';try{if(!prlSheet()){PRL.keySt='nosheet';return}
+    const m=prlDoc(await prlCall({action:'get',path:'prl/m/salt'}));let salt=m&&m.salt;
+    if(!salt){if(!pw){PRL.keySt='lock';return}salt=u8b64(crypto.getRandomValues(new Uint8Array(16)));await prlCall({action:'batch',items:[{path:'prl/m/salt',data:{salt,at:new Date().toISOString()}}]})}
+    if(saved&&saved['prl:'+salt])PRL.key=await crypto.subtle.importKey('raw',b64(saved['prl:'+salt]),{name:'AES-GCM'},true,['encrypt','decrypt']);
+    else if(pw)PRL.key=await cfgKeyFrom(pw,salt);else{PRL.keySt='lock';return}
+    try{const k=JSON.parse(sessionStorage.getItem('fin_k')||'null');if(k){k['prl:'+salt]=u8b64(new Uint8Array(await crypto.subtle.exportKey('raw',PRL.key)));sessionStorage.setItem('fin_k',JSON.stringify(k))}}catch(e){}}
+  catch(e){PRL.keySt='err:'+(e.message||e)}finally{PRL.keyBusy=false;if(S.tab==='prl')render()}}
 async function prlLoad(force){
   if(PRL.busy||(PRL.loaded&&!force))return;
-  if(!NUT||!NUT.cfgKey){PRL.st=(NUT&&NUT.cfgState)||'بيستنى الإعدادات المشفّرة…';if(NUT&&!NUT.cfgState)setTimeout(()=>{if(S.tab==='prl')render()},1500);return}
   if(!prlSheet()){PRL.st='nosheet';return}
+  if(!PRL.key){PRL.st=PRL.keySt||'بيجهّز مفتاح التشفير…';if(!PRL.keySt||PRL.keyBusy)setTimeout(()=>{if(S.tab==='prl'&&!PRL.loaded)render()},1200);return}
   PRL.busy=true;PRL.st='بيحمّل إعدادات المرتبات…';
   try{const idx=await prlGet('idx');PRL.idx=idx||{mons:[],_slot:null};PRL.cfg=idx?await prlGet('cfg'):null;
     const ms=(PRL.idx.mons||[]);const docs=await Promise.all(ms.map(m=>prlGet('mon-'+m).catch(e=>({_err:String(e.message||e)}))));
@@ -239,6 +247,8 @@ function prlMonths(){const c=curK();const ms=new Set(Object.keys(PRL.mons));for(
 function prlDefYm(){const open=Object.keys(PRL.mons).filter(m=>PRL.mons[m].status!=='closed').sort();if(open.length)return open[0];const c=curK(),d=+todayC().slice(8,10);const k=d<=12?prlAddM(c,-1):c;return k<PRL_FROM?PRL_FROM:k}
 function vPrl(){
   if(!PRL.loaded){prlLoad();const s=PRL.st;
+    if(s==='lock')return `<div class="card"><h3>🧾 حساب المرتبات</h3><div class="note">محتاج الباسورد مرة واحدة: دوس 🔒 فوق (يقفل الصفحة) وافتحها تاني بالباسورد.</div></div>`;
+    if(String(s).startsWith('err:'))return `<div class="card"><h3>🧾 حساب المرتبات</h3><div class="note">ما قدرتش أوصل لشيت التحصيل (${esc(s.slice(4))}). اعمل Refresh وجرّب تاني.</div></div>`;
     if(s==='nosheet')return `<div class="card"><h3>🧾 حساب المرتبات</h3><div class="note">التاب ده بيحفظ إعدادات المرتبات مشفّرة في شيت التحصيل، والجهاز ده لسه مش متوصّل بيه. افتح «أداة التحصيل» مرة على نفس الجهاز (أو لينك الربط بتاعها) وارجع هنا.</div></div>`;
     return `<div class="card"><h3>🧾 حساب المرتبات</h3><div class="note">${esc(s||'بيحمّل…')}</div></div>`}
   if(PRL.st==='empty'||!PRL.cfg)return vPrlImport(true);

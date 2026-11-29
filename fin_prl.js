@@ -319,7 +319,8 @@ function vPrlEmps(){const E=PRL.cfg.employees||[];const F=['basic','annual','shi
 function vPrlImport(first){return `<div class="card" style="margin-top:10px"><h3>⇄ نقل البيانات من أداة المرتبات القديمة</h3>
    <div class="note">ارفع ملف النقل (prl_import.json) — فيه الموظفين وبروفايلاتهم، أرصدة السلف المرحّلة (المتبقي والقسط)، تارجت السكرتارية، والشهور المقفولة اللي فاتت (للمقارنة ومعدل البونص)، ومدخلات أكتوبر.
    بيتشفّر بالباسورد ويتحفظ — والملف نفسه امسحه من جهازك بعد كده.</div>${first?'<div class="note">لسه مفيش إعدادات مرتبات محفوظة هنا.</div>':''}
-   <label class="prl-drop pri" style="display:inline-block;margin-top:8px">📂 ارفع ملف النقل<input type="file" id="prImpF" accept=".json,.txt,application/json,text/plain" hidden></label><span id="prImpSt" class="sub"></span></div>`}
+   <div class="bar" style="margin-top:8px;gap:6px"><b>من غير ملف:</b><input id="prImpP" placeholder="الباسورد المؤقت اللي في الشات" style="width:230px" autocomplete="off"><button class="pri" id="prImpS">📥 انقل</button></div>
+   <div class="bar" style="gap:6px"><span class="sub">أو</span><label class="prl-drop">📂 ارفع ملف النقل<input type="file" id="prImpF" accept=".json,.txt,application/json,text/plain" hidden></label></div><span id="prImpSt" class="sub"></span></div>`}
 // ---------------- payslip ----------------
 function prlSlipHTML(ym,P){const n=PRL.emp;if(!n)return '';const x=P.emps.find(e=>e.name===n);if(!x)return '';const bd=PP.breakdown(x),fl=PP.bonusFlags(x),M=PRL.mons[ym],closed=M.status==='closed',I=(M.inputs||{})[n]||{};
   const f=P.fz&&P.fz.emps.find(e=>e.name===n);const sc=(P.perf||{})[n];
@@ -362,6 +363,11 @@ function prlCloseMonth(ym){const M=PRL.mons[ym];const P=prlCompute(ym);
   M.cfgUsed={employees:JSON.parse(JSON.stringify(PRL.cfg.employees)),rules:JSON.parse(JSON.stringify(PRL.cfg.rules)),aliases:Object.assign({},PRL.cfg.aliases),aptTypes:Object.assign({},PRL.cfg.aptTypes)};
   M.snap=prlSnapOf(P);const fr=Object.assign({},P);delete fr.cfg;M.frozen=JSON.parse(JSON.stringify(fr));M.frozen.cfg=Object.assign({},PRL.cfg,M.cfgUsed);
   M.status='closed';M.closedAt=new Date().toISOString();PRL.P=null;PRL.dirty=true}
+async function prlImportJ(getJ){const st=$('#prImpSt');try{st.textContent=' بيقرا…';const J=await getJ();if(!J||!J.cfg||!J.cfg.employees)throw new Error('ده مش ملف نقل المرتبات');
+    if(PRL.cfg&&!confirm('فيه إعدادات محفوظة هنا بالفعل — النقل هيكتب فوقها. كمّل؟')){st.textContent='';return}st.textContent=' بيشفّر ويحفظ…';
+    PRL.cfg=Object.assign({log:[]},J.cfg);PRL.idx=PRL.idx||{mons:[]};await prlPut('cfg',PRL.cfg,t=>st.textContent=' '+t);
+    for(const [m,doc] of Object.entries(J.mons||{})){PRL.mons[m]=doc;await prlPut('mon-'+m,doc,t=>st.textContent=` ${ml(m)}: ${t}`)}
+    PRL.idx.mons=[...new Set([...(PRL.idx.mons||[]),...Object.keys(J.mons||{})])].sort();await prlPut('idx',PRL.idx);PRL.st='';PRL.loaded=true;PRL.P=null;PRL.sub='main';st.textContent=' ✓ اتنقل';render()}catch(er){st.textContent=' ⚠️ '+(er.message||er)}}
 function cPrl(){const s=$('#prM');if(s)s.onchange=()=>{PRL.ym=s.value;PRL.emp=null;PRL.P=null;render()};
   document.querySelectorAll('[data-psub]').forEach(b=>b.onclick=()=>{PRL.sub=b.dataset.psub;render()});
   const ym=PRL.ym,M=PRL.mons[ym];
@@ -399,11 +405,13 @@ function cPrl(){const s=$('#prM');if(s)s.onchange=()=>{PRL.ym=s.value;PRL.emp=nu
     if($('#pnJ').value==='Secretary')e.sched.dynamic={cutoff:46800,starts:[39600,54000]};
     PRL.cfg.employees.push(e);(PRL.cfg.log=PRL.cfg.log||[]).push({at:new Date().toISOString(),emp:name,f:'موظف جديد',old:'',v:e.job+' · '+e.basic});PRL.stale=true;prlSaveCfg().then(()=>render())};
   const cs=$('#prCfgSave');if(cs)cs.onclick=e=>prlSaveCfg(e.currentTarget).then(()=>{PRL.cfgDirty=false;render()});
-  const imf=$('#prImpF');if(imf)imf.onchange=async e=>{const f=e.target.files[0];if(!f)return;const st=$('#prImpSt');try{const J=JSON.parse(await f.text());if(!J.cfg||!J.cfg.employees)throw new Error('ده مش ملف نقل المرتبات');
-    if(PRL.cfg&&!confirm('فيه إعدادات محفوظة هنا بالفعل — النقل هيكتب فوقها. كمّل؟'))return;st.textContent=' بيشفّر ويحفظ…';
-    PRL.cfg=Object.assign({log:[]},J.cfg);PRL.idx=PRL.idx||{mons:[]};await prlPut('cfg',PRL.cfg,t=>st.textContent=' '+t);
-    for(const [m,doc] of Object.entries(J.mons||{})){PRL.mons[m]=doc;await prlPut('mon-'+m,doc,t=>st.textContent=` ${ml(m)}: ${t}`)}
-    PRL.idx.mons=[...new Set([...(PRL.idx.mons||[]),...Object.keys(J.mons||{})])].sort();await prlPut('idx',PRL.idx);PRL.st='';PRL.loaded=true;PRL.P=null;PRL.sub='main';st.textContent=' ✓ اتنقل';render()}catch(er){st.textContent=' ⚠️ '+er.message}};
+  const imf=$('#prImpF');if(imf)imf.onchange=async e=>{const f=e.target.files[0];if(!f)return;prlImportJ(()=>f.text().then(JSON.parse))};
+  const ims=$('#prImpS');if(ims)ims.onclick=()=>{const pw=($('#prImpP').value||'').trim().toLowerCase();if(!pw)return alert('اكتب الباسورد المؤقت');
+    prlImportJ(async()=>{const r=await fetch('data/prl_import.enc?'+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('ملف النقل مش موجود على السيرفر');const E=await r.json();
+      const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+      const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(E.salt),iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
+      let pt;try{pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(E.iv)},k,b64(E.d))}catch(e){throw new Error('الباسورد المؤقت غلط')}
+      return JSON.parse(await ungz(new Uint8Array(pt)))})};
 }
 window.addEventListener('beforeunload',e=>{if(PRL.dirty||PRL.cfgDirty){e.preventDefault();e.returnValue=''}});
 {const st=document.createElement('style');st.textContent='.prl-drop{display:inline-block;padding:5px 12px;border:1px dashed var(--brd);border-radius:8px;cursor:pointer;margin:4px 0}';document.head.appendChild(st)}

@@ -14,6 +14,8 @@
 --male:#3b82f6;--fem:#ec4899;--txt:#dde6f0;--mute:#4e6680;
 }
 *{box-sizing:border-box;margin:0;padding:0}
+html{font-size:120%}
+@media(max-width:600px){#branch-title{display:none!important}#bf-fs button{padding:2px 6px!important;font-size:.62rem!important}#bf-fs{margin-inline-start:4px!important}}
 body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;overflow-x:hidden}
 body::before{content:'';position:fixed;inset:0;
 background:radial-gradient(ellipse at 10% 10%,rgba(0,198,255,.05)0,transparent 50%),
@@ -188,24 +190,24 @@ padding:7px 11px;font-family:'Cairo',sans-serif;font-size:.74rem;color:var(--txt
         #tab-secretary .max-w-7xl { max-w: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
         #tab-secretary header { background-color: #1e293b; padding: 24px; border: 1px solid #334155; text-align: center; border-radius: 16px; position: static !important; top: auto !important; z-index: auto !important; backdrop-filter: none !important; border-bottom: none !important; display: block !important; }
         #tab-secretary h1 { background: none !important; -webkit-background-clip: unset !important; -webkit-text-fill-color: #38bdf8 !important; white-space: normal !important; }
-        #tab-secretary h1 { color: #38bdf8; margin: 0; font-size: 26px; font-weight: bold; }
-        #tab-secretary header p { color: #94a3b8; margin: 8px 0 0 0; font-size: 14px; }
+        #tab-secretary h1 { color: #38bdf8; margin: 0; font-size: 1.625rem; font-weight: bold; }
+        #tab-secretary header p { color: #94a3b8; margin: 8px 0 0 0; font-size: 0.875rem; }
         #tab-secretary .filters-section { display: grid; grid-template-columns: 1fr; gap: 16px; background-color: #1e293b; padding: 20px; border-radius: 16px; border: 1px solid #334155; }
         @media (min-width: 768px) { #tab-secretary .filters-section {  grid-template-columns: 1fr 1fr;  } }
         #tab-secretary .filter-group { display: flex; flex-direction: column; gap: 8px; }
-        #tab-secretary label { font-weight: bold; color: #cbd5e1; font-size: 14px; }
-        #tab-secretary select, #tab-secretary input[type="text"] { width: 100%; padding: 12px; background-color: #0f172a; border: 1px solid #475569; border-radius: 12px; color: #f1f5f9; font-size: 14px; outline: none; cursor: pointer; box-sizing: border-box; }
+        #tab-secretary label { font-weight: bold; color: #cbd5e1; font-size: 0.875rem; }
+        #tab-secretary select, #tab-secretary input[type="text"] { width: 100%; padding: 12px; background-color: #0f172a; border: 1px solid #475569; border-radius: 12px; color: #f1f5f9; font-size: 0.875rem; outline: none; cursor: pointer; box-sizing: border-box; }
         #tab-secretary select:focus, #tab-secretary input[type="text"]:focus { border-color: #38bdf8; }
         #tab-secretary .absence-section { background-color: #1e293b; padding: 16px; border-radius: 16px; border: 1px solid #334155; display: flex; flex-wrap: wrap; gap: 20px; align-items: center; }
-        #tab-secretary .absence-title { font-weight: bold; color: #f43f5e; font-size: 14px; }
-        #tab-secretary .checkbox-group { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; }
+        #tab-secretary .absence-title { font-weight: bold; color: #f43f5e; font-size: 0.875rem; }
+        #tab-secretary .checkbox-group { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.8125rem; }
         #tab-secretary .checkbox-group input { width: 18px; height: 18px; cursor: pointer; }
         #tab-secretary .day-section { background-color: #1e293b; padding: 16px; border-radius: 16px; border: 1px solid #334155; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
         #tab-secretary .day-section .day-controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
         #tab-secretary .day-section select, #tab-secretary .day-section input[type="date"] { min-width: 160px; width: auto; }
-        #tab-secretary .day-note { color: #94a3b8; font-size: 12px; }
+        #tab-secretary .day-note { color: #94a3b8; font-size: 0.75rem; }
         #tab-secretary .admin-bar { background-color: #1e293b; padding: 16px; border-radius: 16px; border: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
-        #tab-secretary .admin-status { font-weight: bold; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+        #tab-secretary .admin-status { font-weight: bold; font-size: 0.875rem; display: flex; align-items: center; gap: 8px; }
         #tab-secretary .admin-form-panel { background-color: #1e293b; padding: 24px; border-radius: 16px; border: 2px dashed #38bdf8; display: none; flex-direction: column; gap: 16px; }
         #tab-secretary .form-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
         @media (min-width: 768px) { #tab-secretary .form-grid {  grid-template-columns: repeat(3, 1fr);  } }
@@ -213,38 +215,38 @@ padding:7px 11px;font-family:'Cairo',sans-serif;font-size:.74rem;color:var(--txt
         @media (min-width: 768px) { #tab-secretary .kpis-section { grid-template-columns: repeat(3, 1fr); } }
         @media (min-width: 1024px) { #tab-secretary .kpis-section { grid-template-columns: repeat(5, 1fr); } }
         #tab-secretary .kpi-card { padding: 16px; border-radius: 12px; text-align: center; border: 1px solid transparent; }
-        #tab-secretary .kpi-title { font-size: 12px; font-weight: 500; margin: 0; }
-        #tab-secretary .kpi-value { font-size: 24px; font-weight: bold; margin: 4px 0 0 0; }
+        #tab-secretary .kpi-title { font-size: 0.75rem; font-weight: 500; margin: 0; }
+        #tab-secretary .kpi-value { font-size: 1.5rem; font-weight: bold; margin: 4px 0 0 0; }
         #tab-secretary .bg-overall { background-color: rgba(5, 150, 105, 0.15); border-color: rgba(5, 150, 105, 0.3); color: #34d399; }
         #tab-secretary .bg-pending { background-color: rgba(225, 29, 72, 0.15); border-color: rgba(225, 29, 72, 0.3); color: #fb7185; }
         #tab-secretary .bg-blue-sec { background-color: rgba(2, 132, 199, 0.15); border-color: rgba(2, 132, 199, 0.3); color: #38bdf8; }
         #tab-secretary .bg-green-sec { background-color: rgba(22, 163, 74, 0.15); border-color: rgba(22, 163, 74, 0.3); color: #4ade80; }
         #tab-secretary .bg-amber-sec { background-color: rgba(217, 119, 6, 0.15); border-color: rgba(217, 119, 6, 0.3); color: #fbbf24; }
         #tab-secretary .table-section { background-color: #1e293b; padding: 24px; border-radius: 16px; border: 1px solid #334155; }
-        #tab-secretary h2 { color: #38bdf8; margin: 0 0 16px 0; font-size: 20px; }
+        #tab-secretary h2 { color: #38bdf8; margin: 0 0 16px 0; font-size: 1.25rem; }
         #tab-secretary .section-header-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
         #tab-secretary .section-header-row h2 { margin: 0; }
-        #tab-secretary .connection-status { font-size: 12px; font-weight: bold; }
+        #tab-secretary .connection-status { font-size: 0.75rem; font-weight: bold; }
         #tab-secretary .shift-banner { background-color: rgba(244, 63, 94, 0.12); border: 1px solid rgba(244, 63, 94, 0.4); color: #fb7185; padding: 12px 16px; border-radius: 12px; font-weight: bold; text-align: center; }
         #tab-secretary .activity-log { max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
-        #tab-secretary .log-entry { background-color: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 8px 12px; font-size: 12px; color: #cbd5e1; }
+        #tab-secretary .log-entry { background-color: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 8px 12px; font-size: 0.75rem; color: #cbd5e1; }
         #tab-secretary .log-time { color: #38bdf8; font-weight: bold; margin-left: 8px; }
         #tab-secretary .table-container { overflow-x: auto; border-radius: 12px; border: 1px solid #334155; }
-        #tab-secretary table { width: 100%; border-collapse: collapse; text-align: center; font-size: 13px; }
+        #tab-secretary table { width: 100%; border-collapse: collapse; text-align: center; font-size: 0.8125rem; }
         #tab-secretary th { background-color: #0f172a; color: #94a3b8; font-weight: bold; padding: 12px; border-bottom: 1px solid #334155; }
         #tab-secretary td { padding: 10px; border-bottom: 1px solid rgba(51, 65, 85, 0.5); color: #e2e8f0; }
         /* ===================== لوحة الموظفين (Kanban Board) ===================== */
         #tab-secretary .board { display: flex; gap: 16px; align-items: flex-start; overflow-x: auto; padding-bottom: 12px; }
         #tab-secretary .column { background-color: #0f172a; border: 1px solid #334155; border-radius: 12px; min-width: 270px; flex: 1 1 270px; max-width: 380px; display: flex; flex-direction: column; }
         #tab-secretary .column-header { padding: 12px; background-color: rgba(56,189,248,0.08); border-radius: 12px 12px 0 0; border-bottom: 2px solid #38bdf8; text-align: center; }
-        #tab-secretary .column-header .col-title { color: #38bdf8; font-weight: bold; font-size: 14px; }
-        #tab-secretary .column-header .column-count { color: #94a3b8; font-size: 11px; margin-top: 4px; }
-        #tab-secretary .col-name-input { margin-top: 8px; width: 100%; padding: 8px; background-color: #0f172a; border: 1px solid #475569; border-radius: 8px; color: #f1f5f9; font-size: 12px; text-align: center; box-sizing: border-box; }
+        #tab-secretary .column-header .col-title { color: #38bdf8; font-weight: bold; font-size: 0.875rem; }
+        #tab-secretary .column-header .column-count { color: #94a3b8; font-size: 0.6875rem; margin-top: 4px; }
+        #tab-secretary .col-name-input { margin-top: 8px; width: 100%; padding: 8px; background-color: #0f172a; border: 1px solid #475569; border-radius: 8px; color: #f1f5f9; font-size: 0.75rem; text-align: center; box-sizing: border-box; }
         #tab-secretary .col-name-input::placeholder { color: #64748b; }
         #tab-secretary .col-name-input:focus { border-color: #38bdf8; outline: none; }
         #tab-secretary .column-body { padding: 10px; display: flex; flex-direction: column; gap: 10px; min-height: 140px; flex: 1; transition: background-color 0.15s; }
         #tab-secretary .column-body.drag-over { background-color: rgba(56,189,248,0.07); border: 1px dashed #38bdf8; border-radius: 8px; }
-        #tab-secretary .empty-column { color: #64748b; font-size: 12px; text-align: center; padding: 20px 8px; }
+        #tab-secretary .empty-column { color: #64748b; font-size: 0.75rem; text-align: center; padding: 20px 8px; }
         #tab-secretary .task-card { background-color: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 10px; cursor: grab; }
         #tab-secretary .task-card:active { cursor: grabbing; }
         #tab-secretary .task-card.dragging { opacity: 0.35; }
@@ -259,32 +261,33 @@ padding:7px 11px;font-family:'Cairo',sans-serif;font-size:.74rem;color:var(--txt
             0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.35); }
             50% { box-shadow: 0 0 0 5px rgba(244, 63, 94, 0.12); }
         }
-        #tab-secretary .task-card-section { font-size: 11px; font-weight: bold; color: #94a3b8; margin-bottom: 6px; }
+        #tab-secretary .task-card-section { font-size: 0.6875rem; font-weight: bold; color: #94a3b8; margin-bottom: 6px; }
         #tab-secretary .task-card-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
-        #tab-secretary .drag-handle { cursor: grab; color: #94a3b8; font-size: 11px; padding: 3px 8px; border: 1px solid #334155; border-radius: 6px; user-select: none; background-color: #0f172a; white-space: nowrap; }
+        #tab-secretary .drag-handle { cursor: grab; color: #94a3b8; font-size: 0.6875rem; padding: 3px 8px; border: 1px solid #334155; border-radius: 6px; user-select: none; background-color: #0f172a; white-space: nowrap; }
         #tab-secretary .drag-handle:active { cursor: grabbing; }
         #tab-secretary .task-card-badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
         #tab-secretary .task-card-footer { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-        #tab-secretary .editable-task-area { background: transparent; border: 1px solid transparent; color: #f1f5f9; width: 100%; padding: 6px; font-size: 13px; text-align: right; font-weight: 500; outline: none; border-radius: 6px; resize: none; overflow: auto; display: block; box-sizing: border-box; font-family: inherit; line-height: 1.6; min-height: 48px; height: auto; }
+        #tab-secretary .editable-task-area { background: transparent; border: 1px solid transparent; color: #f1f5f9; width: 100%; padding: 6px; font-size: 0.8125rem; text-align: right; font-weight: 500; outline: none; border-radius: 6px; resize: none; overflow: auto; display: block; box-sizing: border-box; font-family: inherit; line-height: 1.6; min-height: 48px; height: auto; }
         #tab-secretary .editable-task-area.admin-active { border-bottom: 1px dashed #38bdf8; background-color: rgba(56, 189, 248, 0.03); }
         #tab-secretary .editable-task-area.admin-active:focus { background-color: #0f172a; border-color: #38bdf8; }
-        #tab-secretary .badge { background-color: #0f172a; color: #94a3b8; padding: 4px 8px; border-radius: 6px; border: 1px solid #334155; font-size: 11px; font-weight: 600; }
+        #tab-secretary .badge { background-color: #0f172a; color: #94a3b8; padding: 4px 8px; border-radius: 6px; border: 1px solid #334155; font-size: 0.6875rem; font-weight: 600; }
         #tab-secretary .badge-branch { color: #22d3ee; border-color: rgba(34, 211, 238, 0.3); background-color: rgba(34, 211, 238, 0.05); }
         #tab-secretary .badge-transfer { color: #fbbf24; border-color: rgba(251, 191, 36, 0.3); background-color: rgba(251, 191, 36, 0.1); font-weight: bold; }
         #tab-secretary .badge-danger-transfer { color: #f43f5e; border-color: rgba(244, 63, 94, 0.3); background-color: rgba(244, 63, 94, 0.1); font-weight: bold; }
         #tab-secretary .badge-manual { color: #c084fc; border-color: rgba(192, 132, 252, 0.35); background-color: rgba(192, 132, 252, 0.1); font-weight: bold; }
-        #tab-secretary .btn { padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: bold; border: none; cursor: pointer; transition: all 0.2s; min-width: 90px; }
+        #tab-secretary .btn { padding: 6px 12px; border-radius: 6px; font-size: 0.75rem; font-weight: bold; border: none; cursor: pointer; transition: all 0.2s; min-width: 90px; }
         #tab-secretary .btn-success { background-color: #059669; color: white; }
         #tab-secretary .btn-danger { background-color: #f43f5e; color: white; }
         #tab-secretary .btn-slate { background-color: #475569; color: #cbd5e1; }
         #tab-secretary .btn-warning { background-color: #ea580c; color: white; }
         #tab-secretary .btn-info { background-color: #0284c7; color: white; }
         #tab-secretary .btn:hover { transform: scale(1.05); }
-        #tab-secretary .btn-small { min-width: auto; padding: 4px 8px; font-size: 11px; }
+        #tab-secretary .btn-small { min-width: auto; padding: 4px 8px; font-size: 0.6875rem; }
 @media (max-width:640px){ header{flex-wrap:wrap} #bf-sync-btn{order:-2;width:100%} #bf-last{order:-1;width:100%;text-align:center;margin-top:-4px} }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>document.write('<script src="calls_core.js?v='+Math.floor(Date.now()/6e5)+'"><\/script>');</script>
+<script>try{var _fs=+localStorage.getItem('bf_fs');if(_fs>=90&&_fs<=160)document.documentElement.style.fontSize=_fs+'%';}catch(e){}</script>
 </head>
 <body>
 
@@ -293,7 +296,7 @@ padding:7px 11px;font-family:'Cairo',sans-serif;font-size:.74rem;color:var(--txt
     <div style="font-size:1.5rem;font-weight:900;letter-spacing:-1px"><span style="color:#ec4899">BODY</span><span style="color:#06b6d4">FIX</span></div>
     <div style="width:1px;height:18px;background:var(--brd)"></div>
     <div id="branch-title" style="font-size:.7rem;font-weight:700;flex:1">🏥 كشف تثبيت الحالات — Haram</div>
-    <button id="bf-sync-btn" onclick="bfSyncNow()" title="يسحب كل حاجة من Medicolize دلوقتي: الداشبورد والتنبيهات والتحصيل" style="padding:7px 16px;border-radius:10px;font-family:Cairo,sans-serif;font-size:.78rem;font-weight:800;cursor:pointer;border:0;background:linear-gradient(135deg,#ec4899,#06b6d4);color:#fff;box-shadow:0 2px 10px rgba(236,72,153,.35);white-space:nowrap">⚡ تحديث فوري</button>
+    <button id="bf-sync-btn" onclick="bfSyncNow()" title="يسحب كل حاجة من Medicolize دلوقتي: الداشبورد والتنبيهات والتحصيل" style="padding:7px 16px;border-radius:10px;font-family:Cairo,sans-serif;font-size:.78rem;font-weight:800;cursor:pointer;border:0;background:linear-gradient(135deg,#ec4899,#06b6d4);color:#fff;box-shadow:0 2px 10px rgba(236,72,153,.35);white-space:nowrap">⚡ تحديث فوري</button><span id="bf-fs" style="display:inline-flex;gap:4px;align-items:center;margin-inline-start:8px" title="حجم الخط — بيتحفظ على الجهاز ده"><button onclick="bfFont(-1)" aria-label="صغّر الخط" style="padding:4px 9px;border-radius:8px;border:1px solid var(--brd);background:transparent;color:var(--txt);font-family:Cairo,sans-serif;font-size:.72rem;font-weight:800;cursor:pointer">A−</button><button onclick="bfFont(1)" aria-label="كبّر الخط" style="padding:4px 9px;border-radius:8px;border:1px solid var(--brd);background:transparent;color:var(--txt);font-family:Cairo,sans-serif;font-size:.86rem;font-weight:800;cursor:pointer">A+</button></span>
     <span id="bf-last" style="font-size:.6rem;color:var(--mute);line-height:1.3;white-space:nowrap"></span>
     <button onclick="switchBranch('haram')" id="btn-haram" style="padding:2px 10px;border-radius:6px;font-family:Cairo,sans-serif;font-size:.6rem;font-weight:700;cursor:pointer;border:1px solid var(--male);background:var(--male);color:#fff">Haram</button>
     <button onclick="switchBranch('dokki')" id="btn-dokki" style="padding:2px 10px;border-radius:6px;font-family:Cairo,sans-serif;font-size:.6rem;font-weight:700;cursor:pointer;border:1px solid var(--brd);background:transparent;color:var(--mute)">Dokki</button>
@@ -3740,13 +3743,13 @@ function audMapAddName(kind,name,sel){
 }
 function audMapRender(){
   var el=document.getElementById('audMapRows'); if(!el) return;
-  var m=AUD_MAP||audMapBuild(), ta='width:100%;min-height:74px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:8px;color:#E2E8F0;padding:6px;font-family:inherit;font-size:12px;resize:vertical';
-  el.innerHTML='<div id="audMapSt" style="font-size:12px;color:#00C9A7;min-height:18px;margin-bottom:6px"></div>'+
-    '<div style="display:grid;grid-template-columns:40px 150px 1fr 1fr 90px;gap:8px;font-size:12px;color:#00C9A7;font-weight:700;padding:0 4px 6px">'+
+  var m=AUD_MAP||audMapBuild(), ta='width:100%;min-height:74px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:8px;color:#E2E8F0;padding:6px;font-family:inherit;font-size:0.75rem;resize:vertical';
+  el.innerHTML='<div id="audMapSt" style="font-size:0.75rem;color:#00C9A7;min-height:18px;margin-bottom:6px"></div>'+
+    '<div style="display:grid;grid-template-columns:40px 150px 1fr 1fr 90px;gap:8px;font-size:0.75rem;color:#00C9A7;font-weight:700;padding:0 4px 6px">'+
     '<div>✓</div><div>الخدمة / الفلتر</div><div>أسامي المواعيد</div><div>أسامي خطوات العمليات</div><div></div></div>'+
     m.map(function(r,i){ return '<div id="audMapR'+i+'" style="display:grid;grid-template-columns:40px 150px 1fr 1fr 90px;gap:8px;align-items:start;padding:8px 4px;border-top:1px solid rgba(255,255,255,0.06);'+(r.on?'':'opacity:.55')+'">'+
       '<input type="checkbox" class="am-on" '+(r.on?'checked':'')+' style="width:18px;height:18px;margin-top:6px">'+
-      '<div style="display:flex;flex-direction:column;gap:6px"><input class="am-g search-input" value="'+_aud_esc(r.g)+'" style="padding:6px;font-size:13px"><select class="am-c search-input" style="padding:4px;font-size:11px">'+_audCatOpts(r.cat||'')+'</select></div>'+
+      '<div style="display:flex;flex-direction:column;gap:6px"><input class="am-g search-input" value="'+_aud_esc(r.g)+'" style="padding:6px;font-size:0.8125rem"><select class="am-c search-input" style="padding:4px;font-size:0.6875rem">'+_audCatOpts(r.cat||'')+'</select></div>'+
       '<textarea class="am-a" style="'+ta+'">'+_aud_esc(r.a.join('\n'))+'</textarea>'+
       '<textarea class="am-s" style="'+ta+'">'+_aud_esc(r.s.join('\n'))+'</textarea>'+
       '<div style="display:flex;flex-direction:column;gap:6px"><button class="export-btn" style="padding:6px 10px" onclick="audMapSaveRow('+i+')">💾 حفظ</button>'+
@@ -3767,16 +3770,16 @@ function audNewSvc(kind,name){
   box.innerHTML='<div style="border:1px solid rgba(0,201,167,.4);background:rgba(0,201,167,.06);border-radius:12px;padding:14px;margin-bottom:16px">'+
     '<div style="font-weight:700;color:#00C9A7;margin-bottom:10px">🆕 خدمة جديدة</div>'+
     '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">'+
-      '<label style="font-size:12px;color:#94A3B8">اسم الخدمة<br><input id="anG" class="search-input" style="width:100%;padding:6px" value="'+_aud_esc(name)+'"></label>'+
-      '<label style="font-size:12px;color:#94A3B8">'+(kind==='a'?'اسم الموعد':'اسم الخطوة')+'<br><input id="anMain" class="search-input" style="width:100%;padding:6px" value="'+_aud_esc(name)+'"></label>'+
-      '<label style="font-size:12px;color:#94A3B8">الفلتر<br><select id="anC" class="search-input" style="width:100%;padding:6px">'+_audCatOpts('')+'</select></label>'+
+      '<label style="font-size:0.75rem;color:#94A3B8">اسم الخدمة<br><input id="anG" class="search-input" style="width:100%;padding:6px" value="'+_aud_esc(name)+'"></label>'+
+      '<label style="font-size:0.75rem;color:#94A3B8">'+(kind==='a'?'اسم الموعد':'اسم الخطوة')+'<br><input id="anMain" class="search-input" style="width:100%;padding:6px" value="'+_aud_esc(name)+'"></label>'+
+      '<label style="font-size:0.75rem;color:#94A3B8">الفلتر<br><select id="anC" class="search-input" style="width:100%;padding:6px">'+_audCatOpts('')+'</select></label>'+
     '</div>'+
-    '<div style="font-size:12px;color:#94A3B8;margin:12px 0 6px">'+lbl+' — علّم على اللي بيقابلها (الشبيهة فوق):</div>'+
+    '<div style="font-size:0.75rem;color:#94A3B8;margin:12px 0 6px">'+lbl+' — علّم على اللي بيقابلها (الشبيهة فوق):</div>'+
     '<div style="max-height:180px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px">'+
       (ks.length?ks.slice(0,60).map(function(n,i){ var sim=_audSim(name,n)>0;
-        return '<label style="font-size:12px;color:'+(sim?'#E2E8F0':'#94A3B8')+';display:flex;gap:6px;align-items:center"><input type="checkbox" class="anOpt" value="'+_aud_esc(n)+'"'+(sim&&i<3?' checked':'')+'>'+_aud_esc(n)+(other[n]?' <span style="color:#475569">('+other[n]+')</span>':'')+'</label>'; }).join(''):'<span style="font-size:12px;color:#475569">مفيش أسامي برا الجدول — اكتبها تحت</span>')+
+        return '<label style="font-size:0.75rem;color:'+(sim?'#E2E8F0':'#94A3B8')+';display:flex;gap:6px;align-items:center"><input type="checkbox" class="anOpt" value="'+_aud_esc(n)+'"'+(sim&&i<3?' checked':'')+'>'+_aud_esc(n)+(other[n]?' <span style="color:#475569">('+other[n]+')</span>':'')+'</label>'; }).join(''):'<span style="font-size:0.75rem;color:#475569">مفيش أسامي برا الجدول — اكتبها تحت</span>')+
     '</div>'+
-    '<label style="font-size:12px;color:#94A3B8;display:block;margin-top:10px">أسامي تانية مش في القايمة (كل اسم في سطر)<br><textarea id="anExtra" class="search-input" style="width:100%;min-height:50px;padding:6px"></textarea></label>'+
+    '<label style="font-size:0.75rem;color:#94A3B8;display:block;margin-top:10px">أسامي تانية مش في القايمة (كل اسم في سطر)<br><textarea id="anExtra" class="search-input" style="width:100%;min-height:50px;padding:6px"></textarea></label>'+
     '<div style="display:flex;gap:8px;margin-top:10px"><button class="export-btn" onclick="audNewSave(\''+kind+'\')">💾 حفظ الخدمة</button>'+
     '<button class="export-btn" style="background:rgba(255,255,255,.08)" onclick="document.getElementById(\'audNewBox\').remove()">إلغاء</button></div></div>';
   document.getElementById('audMapBox').style.display='block';
@@ -3798,7 +3801,7 @@ function audNewSave(kind){
 }
 function audMapUnkRender(){
   var el=document.getElementById('audMapUnk'); if(!el) return;
-  if(!AUD_DATA){ el.innerHTML='<div style="font-size:12px;color:#475569">أسامي المواعيد والخطوات اللي مش في الجدول هتظهر هنا بعد أول مزامنة.</div>'; return; }
+  if(!AUD_DATA){ el.innerHTML='<div style="font-size:0.75rem;color:#475569">أسامي المواعيد والخطوات اللي مش في الجدول هتظهر هنا بعد أول مزامنة.</div>'; return; }
   var all={}, ca={}, cs={}, cat=AUD_DATA.catalog||{};
   (AUD_MAP||[]).forEach(function(r){ r.a.forEach(function(x){all['a'+audN(x)]=1;}); r.s.forEach(function(x){all['s'+audN(x)]=1;}); });
   var addTo=function(obj,kind,name,n){ var k=audN(name); if(!k||all[kind+k]) return; var nm=String(name).replace(/[\s\d.]+$/,'').trim(); obj[nm]=(obj[nm]||0)+(n||0); };
@@ -3809,14 +3812,14 @@ function audMapUnkRender(){
   AUD_UNK={a:ca,s:cs};
   var opts='<option value="">➕ ضيفه لـ...</option><option value="__new__">🆕 خدمة جديدة (موعد + خطوات)</option>'+(AUD_MAP||[]).map(function(r){return '<option value="'+_aud_esc(r.g)+'">'+_aud_esc(r.g)+'</option>';}).join('');
   var list=function(obj,kind){ var ks=Object.keys(obj).sort(function(a,b){return obj[b]-obj[a];});
-    if(!ks.length) return '<div style="font-size:12px;color:#475569">كله متغطي ✅</div>';
-    return ks.map(function(n){ return '<div style="display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.04);font-size:12px">'+
+    if(!ks.length) return '<div style="font-size:0.75rem;color:#475569">كله متغطي ✅</div>';
+    return ks.map(function(n){ return '<div style="display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.04);font-size:0.75rem">'+
       '<span style="flex:1;color:#CBD5E1">'+(obj[n]?'<span title="اتعملت ومش في الجدول" style="color:#F59E0B">🆕 </span>':'')+_aud_esc(n)+'</span><span style="color:#94A3B8" title="اتعملت كام مرة">'+(obj[n]?obj[n]+' مرة':'ما اتعملتش')+'</span>'+
-      '<select class="search-input" style="padding:3px;font-size:11px;max-width:140px" onchange="audMapAddName(\''+kind+'\',this.getAttribute(\'data-n\'),this)" data-n="'+_aud_esc(n)+'">'+opts+'</select></div>'; }).join(''); };
-  el.innerHTML='<div class="card-title" style="font-size:14px">🔎 كل الخدمات اللي في Medicolize ومش في الجدول — مش بتتقارن</div>'+
-    '<div style="font-size:12px;color:#94A3B8;margin-bottom:10px">المواعيد: كل الأنواع من إعدادات Medicolize · الخطوات: كل الأسامي اللي اتعملت آخر سنة + قايمة العمليات. اللي مش خدمة ضيفه لـ "🚫 مش خدمة (تجاهل)" عشان يختفي من هنا.</div>'+
-    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px"><div><div style="color:#00C9A7;font-size:12px;font-weight:700;margin-bottom:6px">أنواع المواعيد <span style="color:#475569;font-weight:400">(العدد = Completed)</span></div>'+list(ca,'a')+
-    '</div><div><div style="color:#00C9A7;font-size:12px;font-weight:700;margin-bottom:6px">خطوات العمليات <span style="color:#475569;font-weight:400">(العدد = آخر سنة)</span></div>'+list(cs,'s')+'</div></div>';
+      '<select class="search-input" style="padding:3px;font-size:0.6875rem;max-width:140px" onchange="audMapAddName(\''+kind+'\',this.getAttribute(\'data-n\'),this)" data-n="'+_aud_esc(n)+'">'+opts+'</select></div>'; }).join(''); };
+  el.innerHTML='<div class="card-title" style="font-size:0.875rem">🔎 كل الخدمات اللي في Medicolize ومش في الجدول — مش بتتقارن</div>'+
+    '<div style="font-size:0.75rem;color:#94A3B8;margin-bottom:10px">المواعيد: كل الأنواع من إعدادات Medicolize · الخطوات: كل الأسامي اللي اتعملت آخر سنة + قايمة العمليات. اللي مش خدمة ضيفه لـ "🚫 مش خدمة (تجاهل)" عشان يختفي من هنا.</div>'+
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px"><div><div style="color:#00C9A7;font-size:0.75rem;font-weight:700;margin-bottom:6px">أنواع المواعيد <span style="color:#475569;font-weight:400">(العدد = Completed)</span></div>'+list(ca,'a')+
+    '</div><div><div style="color:#00C9A7;font-size:0.75rem;font-weight:700;margin-bottom:6px">خطوات العمليات <span style="color:#475569;font-weight:400">(العدد = آخر سنة)</span></div>'+list(cs,'s')+'</div></div>';
 }
 /* ⚡ تحميل أخف: الملفات الكبيرة بتتحمّل بنسخة السحب (last_updated من summary.json الصغير) + cache:'no-cache'
    → المتصفح بيسأل السيرفر «اتغير؟» — لو نفس السحب بيرد 304 من غير ما يحمّل تاني · لو سحب جديد → لينك جديد = نسخة جديدة على طول */
@@ -3852,11 +3855,11 @@ function audUnpaidRender(){
   if(!AUD_UNPAID.length){ el.innerHTML='<div class="empty">✅ مفيش خدمات غير مدفوعة في الفترة دي</div>'; return; }
   var br=function(b){ return b==='FIX ZONE'?'الدقي':b==='BODYFIX Center'?'الهرم':b; };
   var firstOld=AUD_UNPAID.findIndex(function(r){return r.old;});
-  el.innerHTML=AUD_UNPAID.map(function(r,i){ return (i===firstOld?'<div style="padding:10px 16px;background:rgba(245,158,11,0.12);color:#F59E0B;font-size:12px;font-weight:700;border-top:1px solid rgba(245,158,11,0.3)">⬇️ مرضى جم في الفترة اللي اخترتها، وعليهم خدمات من قبلها لسه مش مدفوعة</div>':'')+'<div class="table-row" style="grid-template-columns:'+AUD_UP_COLS+';background:'+(r.old?'rgba(245,158,11,0.06)':(i%2?'transparent':'rgba(255,255,255,0.01)'))+'">'+
+  el.innerHTML=AUD_UNPAID.map(function(r,i){ return (i===firstOld?'<div style="padding:10px 16px;background:rgba(245,158,11,0.12);color:#F59E0B;font-size:0.75rem;font-weight:700;border-top:1px solid rgba(245,158,11,0.3)">⬇️ مرضى جم في الفترة اللي اخترتها، وعليهم خدمات من قبلها لسه مش مدفوعة</div>':'')+'<div class="table-row" style="grid-template-columns:'+AUD_UP_COLS+';background:'+(r.old?'rgba(245,158,11,0.06)':(i%2?'transparent':'rgba(255,255,255,0.01)'))+'">'+
     '<div class="col-date">'+_aud_fmtDate(r.d)+'</div><div class="col-patient">'+_aud_esc(r.p)+'</div><div class="col-doctor">'+_aud_esc(r.dr)+'</div>'+
     '<div class="col-svc">'+_aud_esc(r.s)+'</div><div class="col-date">'+_aud_esc(br(r.b))+'</div>'+
     '<div class="col-num" style="color:#94A3B8">'+_audMoney(r.pd)+'</div><div class="col-num" style="color:#E74C3C">'+_audMoney(r.rem)+'</div>'+
-    '<div style="display:flex;gap:4px;align-items:center">'+(r.id?'<input class="search-input" style="flex:1;min-width:0;padding:5px 8px;font-size:12px" placeholder="✏️ ملحوظة..." value="'+_aud_esc(AUD_NOTES[r.id]||'')+'" onchange="audNoteSave(\''+r.id+'\',this)" onkeydown="if(event.key===\'Enter\')this.blur()"><span class="an-st" style="font-size:12px;width:16px"></span>':'')+'</div></div>'; }).join('');
+    '<div style="display:flex;gap:4px;align-items:center">'+(r.id?'<input class="search-input" style="flex:1;min-width:0;padding:5px 8px;font-size:0.75rem" placeholder="✏️ ملحوظة..." value="'+_aud_esc(AUD_NOTES[r.id]||'')+'" onchange="audNoteSave(\''+r.id+'\',this)" onkeydown="if(event.key===\'Enter\')this.blur()"><span class="an-st" style="font-size:0.75rem;width:16px"></span>':'')+'</div></div>'; }).join('');
 }
 function audAutoLoad(force){
   if(AUD_LOADING||(AUD_DATA&&!force)) return;
@@ -3996,7 +3999,7 @@ function _aud_renderTable() {
       <div class="col-num" style="color:${r.appt?'#00C9A7':'#475569'}">${r.appt}</div>
       <div class="col-num" style="color:${r.oper?'#00C9A7':'#475569'}">${r.oper}</div>
       <div class="col-badge"><span class="badge" style="background:${c.dot}22;border:1px solid ${c.dot}55;color:${c.dot}">${r.note}</span>${(()=>{ const z=sdOf(r); if(!z) return '';
-        const ns=z.every(x=>x.kind==='noshow'); return `<div style="margin-top:5px;font-size:11px;font-weight:700;color:#F59E0B">⚡ عنده ${ns?'No Show':'إلغاء مفاجئ'} اليوم ده — الجلسة غالبًا اتخصمت عن قصد</div>`; })()}</div>
+        const ns=z.every(x=>x.kind==='noshow'); return `<div style="margin-top:5px;font-size:0.6875rem;font-weight:700;color:#F59E0B">⚡ عنده ${ns?'No Show':'إلغاء مفاجئ'} اليوم ده — الجلسة غالبًا اتخصمت عن قصد</div>`; })()}</div>
     </div>`;
   }).join('');
   const sep=(t,n)=>`<div style="padding:12px 14px;font-weight:800;font-size:.85rem;background:rgba(6,182,212,.10);border-top:2px solid rgba(6,182,212,.45);border-bottom:1px solid var(--brd)">${t} (${n})</div>`;
@@ -4897,46 +4900,46 @@ position: sticky; top: 0; z-index: 100;
 width: 44px; height: 44px; border-radius: 12px;
 background: linear-gradient(135deg, #00C9A7, #0099FF);
 display: flex; align-items: center; justify-content: center;
-font-size: 22px; flex-shrink: 0;
-}#tab-audit .header-title{ font-weight: 800; font-size: 20px; color: #F8FAFC; }#tab-audit .header-sub{ font-size: 12px; color: #64748B; margin-top: 2px; }#tab-audit .status-dot{ width: 8px; height: 8px; border-radius: 50%; background: #475569; transition: all 0.3s; margin-right: auto; }#tab-audit .status-dot.running{ background: #F59E0B; box-shadow: 0 0 8px #F59E0B; }#tab-audit .status-dot.done{ background: #00C9A7; box-shadow: 0 0 8px #00C9A7; }#tab-audit .status-label{ font-size: 12px; color: #64748B; }#tab-audit .container{ max-width: 1200px; margin: 0 auto; padding: 32px 24px; }#tab-audit .card{ background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); border-radius: 20px; padding: 28px; margin-bottom: 24px; }#tab-audit .card-title{ font-weight: 700; font-size: 16px; color: #CBD5E1; margin-bottom: 20px; }#tab-audit .drop-grid{ display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+font-size: 1.375rem; flex-shrink: 0;
+}#tab-audit .header-title{ font-weight: 800; font-size: 1.25rem; color: #F8FAFC; }#tab-audit .header-sub{ font-size: 0.75rem; color: #64748B; margin-top: 2px; }#tab-audit .status-dot{ width: 8px; height: 8px; border-radius: 50%; background: #475569; transition: all 0.3s; margin-right: auto; }#tab-audit .status-dot.running{ background: #F59E0B; box-shadow: 0 0 8px #F59E0B; }#tab-audit .status-dot.done{ background: #00C9A7; box-shadow: 0 0 8px #00C9A7; }#tab-audit .status-label{ font-size: 0.75rem; color: #64748B; }#tab-audit .container{ max-width: 1200px; margin: 0 auto; padding: 32px 24px; }#tab-audit .card{ background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); border-radius: 20px; padding: 28px; margin-bottom: 24px; }#tab-audit .card-title{ font-weight: 700; font-size: 1rem; color: #CBD5E1; margin-bottom: 20px; }#tab-audit .drop-grid{ display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
 @media(max-width:600px){ .drop-grid { grid-template-columns: 1fr; }#tab-audit }
 .drop-zone{
 border: 2px dashed #334155; border-radius: 16px; padding: 28px 20px;
 text-align: center; cursor: pointer; background: rgba(255,255,255,0.02);
 transition: all 0.2s; min-height: 120px;
 display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
-}#tab-audit .drop-zone:hover, #tab-audit .drop-zone.drag{ border-color: #00C9A7; background: rgba(0,201,167,0.07); }#tab-audit .drop-zone.has-files{ border-color: #00C9A7; background: rgba(0,201,167,0.04); }#tab-audit .drop-icon{ font-size: 32px; }#tab-audit .drop-label{ color: #94A3B8; font-weight: 600; font-size: 14px; }#tab-audit .drop-label.filled{ color: #00C9A7; }#tab-audit .drop-hint{ color: #475569; font-size: 12px; }#tab-audit .drop-file{ color: #CBD5E1; font-size: 12px; }#tab-audit .run-btn{
+}#tab-audit .drop-zone:hover, #tab-audit .drop-zone.drag{ border-color: #00C9A7; background: rgba(0,201,167,0.07); }#tab-audit .drop-zone.has-files{ border-color: #00C9A7; background: rgba(0,201,167,0.04); }#tab-audit .drop-icon{ font-size: 2rem; }#tab-audit .drop-label{ color: #94A3B8; font-weight: 600; font-size: 0.875rem; }#tab-audit .drop-label.filled{ color: #00C9A7; }#tab-audit .drop-hint{ color: #475569; font-size: 0.75rem; }#tab-audit .drop-file{ color: #CBD5E1; font-size: 0.75rem; }#tab-audit .run-btn{
 width: 100%; padding: 14px 0; border-radius: 12px; border: none;
 background: linear-gradient(135deg, #00C9A7, #0099FF);
-color: #fff; font-weight: 800; font-size: 16px; cursor: pointer;
+color: #fff; font-weight: 800; font-size: 1rem; cursor: pointer;
 letter-spacing: 0.5px; transition: all 0.2s; font-family: inherit;
 }#tab-audit .run-btn:disabled{ background: rgba(100,116,139,0.3); cursor: not-allowed; }#tab-audit .run-btn:not(:disabled):hover{ transform: translateY(-1px); box-shadow: 0 8px 24px rgba(0,201,167,0.3); }#tab-audit .logs{
 background: rgba(0,0,0,0.4); border: 1px solid rgba(0,201,167,0.15);
 border-radius: 16px; padding: 20px; margin-bottom: 24px;
 max-height: 180px; overflow-y: auto;
-}#tab-audit .logs-title{ font-weight: 700; font-size: 13px; color: #00C9A7; margin-bottom: 10px; }#tab-audit .log-line{ font-size: 13px; color: #94A3B8; line-height: 1.8; font-family: monospace; }#tab-audit .summary-grid{ display: grid; gap: 16px; margin-bottom: 24px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }#tab-audit .summary-card{ border-radius: 16px; padding: 20px 24px; }#tab-audit .summary-num{ font-size: 36px; font-weight: 800; }#tab-audit .summary-label{ font-size: 12px; color: #94A3B8; margin-top: 4px; }#tab-audit .controls{ display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; align-items: center; }#tab-audit .search-input{
+}#tab-audit .logs-title{ font-weight: 700; font-size: 0.8125rem; color: #00C9A7; margin-bottom: 10px; }#tab-audit .log-line{ font-size: 0.8125rem; color: #94A3B8; line-height: 1.8; font-family: monospace; }#tab-audit .summary-grid{ display: grid; gap: 16px; margin-bottom: 24px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }#tab-audit .summary-card{ border-radius: 16px; padding: 20px 24px; }#tab-audit .summary-num{ font-size: 2.25rem; font-weight: 800; }#tab-audit .summary-label{ font-size: 0.75rem; color: #94A3B8; margin-top: 4px; }#tab-audit .controls{ display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; align-items: center; }#tab-audit .search-input{
 flex: 1; min-width: 200px;
 background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
 border-radius: 10px; padding: 10px 16px; color: #E2E8F0;
-font-size: 14px; font-family: inherit; outline: none;
+font-size: 0.875rem; font-family: inherit; outline: none;
 }#tab-audit .search-input:focus{ border-color: rgba(0,201,167,0.4); }#tab-audit .filter-btns{ display: flex; gap: 8px; flex-wrap: wrap; }#tab-audit .filter-btn{
 padding: 8px 14px; border-radius: 8px; border: none; cursor: pointer;
-font-family: inherit; font-size: 12px; font-weight: 600;
+font-family: inherit; font-size: 0.75rem; font-weight: 600;
 background: rgba(255,255,255,0.07); color: #94A3B8; transition: all 0.15s;
 }#tab-audit .filter-btn.active{ background: #00C9A7; color: #fff; }#tab-audit .export-btn{
 padding: 10px 20px; border-radius: 10px; border: none; cursor: pointer;
 background: linear-gradient(135deg, #1D6F42, #2E7D32); color: #fff;
-font-weight: 700; font-size: 14px; font-family: inherit;
+font-weight: 700; font-size: 0.875rem; font-family: inherit;
 box-shadow: 0 4px 12px rgba(0,0,0,0.3); transition: all 0.2s; white-space: nowrap;
 }#tab-audit .export-btn:hover{ transform: translateY(-1px); }#tab-audit .table-wrap{ background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.07); border-radius: 16px; overflow: hidden; }#tab-audit .table-head{
 display: grid; grid-template-columns: 110px 1fr 1fr 1fr 70px 70px 170px;
 background: rgba(0,201,167,0.1); border-bottom: 1px solid rgba(255,255,255,0.08);
-padding: 12px 16px; gap: 8px; font-size: 12px; font-weight: 700; color: #00C9A7;
+padding: 12px 16px; gap: 8px; font-size: 0.75rem; font-weight: 700; color: #00C9A7;
 }#tab-audit .table-head div{ text-align: center; }#tab-audit .table-body{ max-height: 500px; overflow-y: auto; }#tab-audit .table-row{
 display: grid; grid-template-columns: 110px 1fr 1fr 1fr 70px 70px 170px;
 padding: 10px 16px; gap: 8px; border-bottom: 1px solid rgba(255,255,255,0.04);
-font-size: 13px; align-items: center; transition: background 0.1s;
-}#tab-audit .table-row:hover{ background: rgba(255,255,255,0.03) !important; }#tab-audit .col-date{ color: #94A3B8; text-align: center; }#tab-audit .col-patient{ color: #CBD5E1; font-weight: 600; }#tab-audit .col-doctor, #tab-audit .col-svc{ color: #94A3B8; font-size: 12px; }#tab-audit .col-num{ text-align: center; font-weight: 700; }#tab-audit .col-badge{ text-align: center; }#tab-audit .badge{ border-radius: 6px; padding: 3px 8px; font-size: 11px; font-weight: 600; white-space: nowrap; display: inline-block; }#tab-audit .table-footer{ padding: 10px 16px; border-top: 1px solid rgba(255,255,255,0.06); color: #475569; font-size: 12px; text-align: center; }#tab-audit .empty{ text-align: center; padding: 40px; color: #475569; }
+font-size: 0.8125rem; align-items: center; transition: background 0.1s;
+}#tab-audit .table-row:hover{ background: rgba(255,255,255,0.03) !important; }#tab-audit .col-date{ color: #94A3B8; text-align: center; }#tab-audit .col-patient{ color: #CBD5E1; font-weight: 600; }#tab-audit .col-doctor, #tab-audit .col-svc{ color: #94A3B8; font-size: 0.75rem; }#tab-audit .col-num{ text-align: center; font-weight: 700; }#tab-audit .col-badge{ text-align: center; }#tab-audit .badge{ border-radius: 6px; padding: 3px 8px; font-size: 0.6875rem; font-weight: 600; white-space: nowrap; display: inline-block; }#tab-audit .table-footer{ padding: 10px 16px; border-top: 1px solid rgba(255,255,255,0.06); color: #475569; font-size: 0.75rem; text-align: center; }#tab-audit .empty{ text-align: center; padding: 40px; color: #475569; }
 @media(max-width:768px){
 .table-head, .table-row { grid-template-columns: 90px 1fr 1fr 130px; }#tab-audit .table-head div:nth-child(3), #tab-audit .table-row .col-doctor, #tab-audit .table-head div:nth-child(5), #tab-audit .table-row div:nth-child(5), #tab-audit .table-head div:nth-child(6), #tab-audit .table-row div:nth-child(6){ display: none; }#tab-audit }</style>
 <div class="header">
@@ -4986,19 +4989,19 @@ font-size: 13px; align-items: center; transition: background 0.1s;
   <div class="card" id="audAutoCard">
     <div class="card-title">⚡ مطابقة أوتوماتيك من Medicolize</div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px">
-      <label style="font-size:12px;color:#94A3B8">الفرع<br><select id="audBr" class="search-input" style="min-width:150px;padding:8px"><option value="">الفرعين</option><option value="BODYFIX Center">الهرم (BODYFIX Center)</option><option value="FIX ZONE">الدقي (FIX ZONE)</option></select></label>
-      <label style="font-size:12px;color:#94A3B8">من<br><input type="date" id="audFrom" class="search-input" style="padding:8px"></label>
-      <label style="font-size:12px;color:#94A3B8">إلى<br><input type="date" id="audTo" class="search-input" style="padding:8px"></label>
-      <label style="font-size:12px;color:#94A3B8">الخدمات<br><select id="audCat" class="search-input" style="min-width:190px;padding:8px" onchange="audAutoRun()"><option value="">كل الخدمات</option><option value="pt">علاج طبيعي (+ ريكفري + حجامة)</option><option value="dev">أجهزة وجلسات تخسيس</option><option value="nut">كشوفات ومتابعات تغذية</option><option value="inj">حقن ميزوثيرابي ومونجارو</option><option value="home">جلسات منزلية</option></select></label>
-      <label style="font-size:12px;color:#94A3B8">حالة الخطوة<br><select id="audSt" class="search-input" style="min-width:130px;padding:8px"></select></label>
+      <label style="font-size:0.75rem;color:#94A3B8">الفرع<br><select id="audBr" class="search-input" style="min-width:150px;padding:8px"><option value="">الفرعين</option><option value="BODYFIX Center">الهرم (BODYFIX Center)</option><option value="FIX ZONE">الدقي (FIX ZONE)</option></select></label>
+      <label style="font-size:0.75rem;color:#94A3B8">من<br><input type="date" id="audFrom" class="search-input" style="padding:8px"></label>
+      <label style="font-size:0.75rem;color:#94A3B8">إلى<br><input type="date" id="audTo" class="search-input" style="padding:8px"></label>
+      <label style="font-size:0.75rem;color:#94A3B8">الخدمات<br><select id="audCat" class="search-input" style="min-width:190px;padding:8px" onchange="audAutoRun()"><option value="">كل الخدمات</option><option value="pt">علاج طبيعي (+ ريكفري + حجامة)</option><option value="dev">أجهزة وجلسات تخسيس</option><option value="nut">كشوفات ومتابعات تغذية</option><option value="inj">حقن ميزوثيرابي ومونجارو</option><option value="home">جلسات منزلية</option></select></label>
+      <label style="font-size:0.75rem;color:#94A3B8">حالة الخطوة<br><select id="audSt" class="search-input" style="min-width:130px;padding:8px"></select></label>
       <button class="export-btn" onclick="audAutoRun()">🔄 طابق</button>
     </div>
-    <div id="audAutoInfo" style="font-size:12px;color:#94A3B8">⏳ بيحمل بيانات المزامنة...</div>
+    <div id="audAutoInfo" style="font-size:0.75rem;color:#94A3B8">⏳ بيحمل بيانات المزامنة...</div>
   </div>
 
   <div class="card" id="audUnpaidCard">
     <div class="card-title">💸 خدمات غير مدفوعة <span id="audUnpaidN" style="color:#E74C3C"></span></div>
-    <div style="font-size:12px;color:#94A3B8;margin-bottom:10px">خطوات C المدفوع جنبها أقل من (الـ Total − الخصم)، ومفيش فلوس على خطوات P في نفس الباقة تغطيها. «مدفوع» = اللي اتدفع للخدمة (شامل اللي اتغطى من P) · «باقي» = اللي ناقص عشان تتغطى.</div>
+    <div style="font-size:0.75rem;color:#94A3B8;margin-bottom:10px">خطوات C المدفوع جنبها أقل من (الـ Total − الخصم)، ومفيش فلوس على خطوات P في نفس الباقة تغطيها. «مدفوع» = اللي اتدفع للخدمة (شامل اللي اتغطى من P) · «باقي» = اللي ناقص عشان تتغطى.</div>
     <div class="table-wrap">
       <div class="table-head" style="grid-template-columns:95px 1.2fr 1fr 0.8fr 60px 80px 80px 1.4fr"><div>التاريخ</div><div>المريض</div><div>الدكتور</div><div>الخدمة</div><div>الفرع</div><div>مدفوع</div><div>باقي</div><div>ملحوظة السكرتيرة</div></div>
       <div class="table-body" id="audUnpaidBody"><div class="empty">⏳</div></div>
@@ -5024,9 +5027,9 @@ font-size: 13px; align-items: center; transition: background 0.1s;
   </div>
 
   <div class="card">
-    <div class="card-title" style="cursor:pointer" onclick="var b=document.getElementById('audMapBox');b.style.display=b.style.display==='none'?'block':'none'">⚙️ جدول الخدمات اللي بتتقارن <span style="font-size:12px;color:#94A3B8;font-weight:400">(اضغط تفتح / تقفل)</span></div>
+    <div class="card-title" style="cursor:pointer" onclick="var b=document.getElementById('audMapBox');b.style.display=b.style.display==='none'?'block':'none'">⚙️ جدول الخدمات اللي بتتقارن <span style="font-size:0.75rem;color:#94A3B8;font-weight:400">(اضغط تفتح / تقفل)</span></div>
     <div id="audMapBox" style="display:none">
-      <div style="font-size:12px;color:#94A3B8;margin-bottom:10px;line-height:1.8">
+      <div style="font-size:0.75rem;color:#94A3B8;margin-bottom:10px;line-height:1.8">
         كل سطر = خدمة واحدة. اكتب أسامي المواعيد وأسامي خطوات العمليات اللي بتقابلها — <b>كل اسم في سطر</b>.
         الأرقام في آخر الاسم بتتشال لوحدها (ج ع ط 3 = ج ع ط)، وكمان ة/ه و ى/ي و أ/ا مش بتفرق.
         الخدمة اللي مش متعلّم عليها ✓ أو مش في الجدول مش بتتقارن خالص.
@@ -8846,7 +8849,7 @@ function manaTop() {
 
         <section class="admin-bar">
             <div class="admin-status" id="adminStatusText">
-                <span style="color: #f43f5e; font-size: 18px;">🔒</span> 
+                <span style="color: #f43f5e; font-size: 1.125rem;">🔒</span> 
                 <span style="color: #94a3b8;">وضع الموظف (عرض وتنفيذ الحالات فقط)</span>
             </div>
             <div class="connection-status" id="connectionStatus"></div>
@@ -8856,7 +8859,7 @@ function manaTop() {
         </section>
 
         <section class="admin-form-panel" id="adminFormPanel">
-            <h3 style="margin: 0 0 16px 0; color: #38bdf8; font-size: 16px;">➕ إضافة مهمة تكتيكية جديدة للمنظومة (تُضاف لكل أيام الأسبوع):</h3>
+            <h3 style="margin: 0 0 16px 0; color: #38bdf8; font-size: 1rem;">➕ إضافة مهمة تكتيكية جديدة للمنظومة (تُضاف لكل أيام الأسبوع):</h3>
             <div class="form-grid">
                 <div class="filter-group">
                     <label>👤 المكلف بالمهمة الأصلي:</label>
@@ -8933,7 +8936,7 @@ function manaTop() {
             <div class="filter-group" style="grid-column: 1 / -1;">
                 <label>&#x1F50D; البحث عن مهمة (هتظهرلك مع مين هي):</label>
                 <input type="text" id="taskSearchInput" placeholder="اكتب كلمة أو جزء من نص المهمة..." oninput="renderDashboard()">
-                <div id="taskSearchResult" style="margin-top:8px;font-size:12px;color:#94a3b8;min-height:20px;"></div>
+                <div id="taskSearchResult" style="margin-top:8px;font-size:0.75rem;color:#94a3b8;min-height:20px;"></div>
             </div>
         </section>
 
@@ -9727,7 +9730,7 @@ const SEC_START = "في بدايه الشيفت";
                 document.getElementById('adminToggleBtn').innerText = "🔓 فتح لوحة التحكم الإدارية";
                 document.getElementById('adminToggleBtn').className = "btn btn-warning";
                 document.getElementById('adminFormPanel').style.display = "none";
-                document.getElementById('adminStatusText').innerHTML = `<span style="color: #f43f5e; font-size: 18px;">🔒</span> <span style="color: #94a3b8;">وضع الموظف (عرض وتنفيذ الحالات فقط)</span>`;
+                document.getElementById('adminStatusText').innerHTML = `<span style="color: #f43f5e; font-size: 1.125rem;">🔒</span> <span style="color: #94a3b8;">وضع الموظف (عرض وتنفيذ الحالات فقط)</span>`;
                 renderDashboard();
             } else {
                 let inputPass = prompt("برجاء إدخال كلمة المرور الإدارية الخاصة بـ عيادات BodyFix:");
@@ -9736,7 +9739,7 @@ const SEC_START = "في بدايه الشيفت";
                     document.getElementById('adminToggleBtn').innerText = "🔒 قفل لوحة الإدارة";
                     document.getElementById('adminToggleBtn').className = "btn btn-danger";
                     document.getElementById('adminFormPanel').style.display = "flex";
-                    document.getElementById('adminStatusText').innerHTML = `<span style="color: #34d399; font-size: 18px;">🔓</span> <span style="color: #34d399; font-weight: bold;">وضع المسؤول نشط (يمكنك التعديل والإضافة الآن)</span>`;
+                    document.getElementById('adminStatusText').innerHTML = `<span style="color: #34d399; font-size: 1.125rem;">🔓</span> <span style="color: #34d399; font-weight: bold;">وضع المسؤول نشط (يمكنك التعديل والإضافة الآن)</span>`;
                     renderDashboard();
                 } else if (inputPass !== null) {
                     alert("⚠️ خطأ في كلمة المرور! ليس لديك صلاحيات إدارية.");
@@ -10591,7 +10594,7 @@ function planMgrPanel(){
   var card=function(o){ var gt=PLAN_GT[o.g]||['•',o.g], op=!!MGR_OPEN[o.g], pc=o.L.length?Math.round(o.done*100/o.L.length):100, ow=Object.keys(o.owners).filter(function(x){ return x!=='—'; });
     var col=o.late?'var(--r)':o.open?'#f59e0b':'var(--g)';
     var h='<div onclick="planMgrTog(\''+o.g+'\')" style="cursor:pointer;background:var(--card);border:1px solid '+(o.late?'var(--r)':op?'#2563eb':'var(--brd)')+';border-radius:12px;padding:9px 11px;'+(op?'grid-column:1/-1;':'')+'">'+
-      '<div style="display:flex;gap:6px;align-items:baseline"><span>'+gt[0]+'</span><b style="font-size:.68rem;flex:1;line-height:1.45">'+alEsc(String(gt[1]).split(' — ')[0])+'</b>'+(o.dl!=null&&o.open?'<span style="font-size:.56rem;color:'+(o.late?'var(--r)':'var(--mute)')+';white-space:nowrap">'+(o.late?'⏰ '+o.lateN+' متأخر · ':'')+Object.keys(o.dls).map(function(w){ return (Object.keys(o.dls).length>1?alEsc(w)+' ':'')+'لحد '+hL(o.dls[w]); }).join(' · ')+'</span>':'')+'</div>'+
+      '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;min-width:0"><span>'+gt[0]+'</span><b style="font-size:.68rem;flex:1;min-width:0;line-height:1.45">'+alEsc(String(gt[1]).split(' — ')[0])+'</b>'+(o.dl!=null&&o.open?'<span style="font-size:.56rem;color:'+(o.late?'var(--r)':'var(--mute)')+'">'+(o.late?'⏰ '+o.lateN+' متأخر · ':'')+Object.keys(o.dls).map(function(w){ return (Object.keys(o.dls).length>1?alEsc(w)+' ':'')+'لحد '+hL(o.dls[w]); }).join(' · ')+'</span>':'')+'</div>'+
       '<div style="font-size:.64rem;margin-top:3px"><b style="color:var(--g)">✅ '+o.done+'</b> اتعمل'+(o.nr?' · <b style="color:var(--am)">📞 '+o.nr+'</b> ما ردش':'')+(o.open-o.nr>0?' · <b style="color:var(--r)">⬜ '+(o.open-o.nr)+'</b> لسه':'')+' <span style="color:var(--mute)">من '+o.L.length+' · 👤 '+alEsc(ow.join(' / ')||'—')+'</span></div>'+
       '<div style="height:5px;background:var(--bg);border-radius:3px;margin-top:5px;overflow:hidden"><div style="height:100%;width:'+pc+'%;background:'+col+'"></div></div>';
     if(op){ var hw={}; o.L.forEach(function(t){ if(planState(t)==='done'){ var k=planHow(t); hw[k]=(hw[k]||0)+1; } });
@@ -16383,6 +16386,13 @@ function bfStaleCheck(){
 }
 function bfAgo(m){ if(m<60) return m+' دقيقة'; var h=Math.floor(m/60), r=m%60; return h+' ساعة'+(r?' و'+r+' دقيقة':''); }
 bfLastLoad(); setInterval(bfLastRender,30000); setInterval(bfLastLoad,5*60000);
+</script>
+<script>
+var BF_FS=[100,110,120,135,150];
+function bfFont(d){ var cur=120; try{ cur=+localStorage.getItem('bf_fs')||120; }catch(e){}
+  var i=BF_FS.indexOf(cur); if(i<0) i=2; i=Math.max(0,Math.min(BF_FS.length-1,i+d)); var v=BF_FS[i];
+  document.documentElement.style.fontSize=v+'%'; try{ localStorage.setItem('bf_fs',v); }catch(e){}
+  try{ window.dispatchEvent(new Event('resize')); }catch(e){} }
 </script>
 </body>
 </html>

@@ -64,6 +64,27 @@ async def run(gql_call, page, cookie, headers, appts):
         for j in range(len(S)):
             if olds[j] != "CONFIRMED" and olds[j + 1] == "CONFIRMED":
                 ev.append((aid, S[j][0], S[j][2])); break
+    # 📊 PROBE 11: نسبة مواعيد الدقي اللي اتأكدت قبلها بيوم (Medicolize) لكل يوم + مين أكد في كل فترة
+    CF = {e[0]: (e[1], e[2]) for e in ev}
+    perD = defaultdict(Counter); who = defaultdict(Counter)
+    for aid, a in A.items():
+        if (a.get("branch") or {}).get("name") != "FIX ZONE": continue
+        ty = str(a.get("type") or "")
+        if not any(k in ty for k in ("جلس", "تقييم", "كشف")): continue
+        try: st = wall(a["start"]); cr = wall(a.get("createdAt"))
+        except Exception: continue
+        if not (dt.date(2026, 11, 1) <= st.date() <= dt.date(2026, 11, 25)) or cr.date() >= st.date(): continue
+        k = perD[st.date()]; k["n"] += 1
+        c = CF.get(aid)
+        if c and c[0].date() < st.date():
+            k["قبلها"] += 1; who["موجودة 1–15" if st.date() <= dt.date(2026, 11, 15) else "غايبة 16–24"][c[1]] += 1
+        elif c: k["نفس اليوم"] += 1
+    for D in sorted(perD):
+        k = perD[D]; print("DAY", D.isoformat()[5:], k["n"], k["قبلها"], k["نفس اليوم"], round(100 * k["قبلها"] / k["n"]) if k["n"] else 0)
+    for p, w in who.items(): print("WHO", p, w.most_common())
+    for p, (d1, d2) in {"موجودة": (1, 15), "غايبة": (16, 24)}.items():
+        n = sum(perD[D]["n"] for D in perD if d1 <= D.day <= d2); q = sum(perD[D]["قبلها"] for D in perD if d1 <= D.day <= d2)
+        print("PERIOD", p, n, q, round(100 * q / n) if n else 0)
     def prevw(d):
         p = d - dt.timedelta(days=1)
         return p - dt.timedelta(days=1) if p.weekday() == 4 else p

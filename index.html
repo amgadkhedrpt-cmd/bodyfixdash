@@ -10858,6 +10858,7 @@ function alertsRender(){
         return '<div onclick="event.stopPropagation();alOpenPick(\'milestones\',\''+n+'\')" title="اضغط لأسامي الرقم ده بس" style="flex:1;background:rgba(255,255,255,.03);border:1px solid var(--brd);border-radius:8px;padding:6px;text-align:center;cursor:pointer">'+
                '<div style="font-size:1.1rem;font-weight:900;color:'+(c?'#a78bfa':'var(--mute)')+'">'+c+'</div><div style="font-size:.52rem;color:var(--mute)">الجلسة '+n+'</div></div>';
       }).join('')+'</div>'+
+      '<div id="al-imp" onclick="event.stopPropagation()">'+alImpHTML()+'</div>'+
       '<div style="font-size:.56rem;color:var(--mute)">'+alActiveBranches().map(function(b){ return b.label+': '+(ms.by[b.key]||0); }).join(' · ')+' · العد من أول جلسة علاج طبيعي، وبعد 12 بيرجع 1</div>',
       'alertsOpenMilestones()');
   }
@@ -11911,6 +11912,35 @@ function alertsOpenSvcGap(fromNotes){
 
 
 /* ── جلسة رقم 3 / 6 / 9 / 12 النهارده ── */
+/* ⭐ مهم تشوفهم النهارده: مرضى النهارده اللي عدّوا 6 جلسات من غير إعادة تقييم، أو كشفوا مع دكتور غير د. أمجد ولسه ما دخلوش له
+   ترتيب: علامة bad الأول ← 6 جلسات (الأكتر الأول) ← كشف مع دكتور تاني · 🟢 = ميعاده شغال دلوقتي (جوه البارتيشن) */
+function alImpRows(){
+  if(!ALERTS_DATA||!ALERTS_DATA.eval_pending) return [];
+  var td=ALERTS_DATA.today||'', act={}; alActiveBranches().forEach(function(b){ act[b.key]=1; });
+  var now=Date.now();
+  return ALERTS_DATA.eval_pending.filter(function(x){ return x.next&&String(x.next.time).slice(0,10)===td&&act[x.branch]&&(x.n6>=6||x.kashf_other); })
+    .map(function(x){ var st=new Date(x.next.time).getTime(), en=x.next.end?new Date(x.next.end).getTime():st+60*60000;
+      return Object.assign({_st:st, _now:now>=st&&now<en, _done:now>=en},x); })
+    .sort(function(a,b){ return (b.bad?1:0)-(a.bad?1:0) || ((b.n6>=6)?1:0)-((a.n6>=6)?1:0) || (b.n6||0)-(a.n6||0) || a._st-b._st; });
+}
+function alImpHTML(){
+  var L=alImpRows(); if(!L.length) return '';
+  var hm=function(t){ var d=new Date(t); return d.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit',timeZone:'Africa/Cairo'}); };
+  var dn=function(d){ return alEsc(alDocAr(d)||d||''); };
+  var IN=L.filter(function(x){ return x._now; });
+  var row=function(x){ var why=[]; if(x.n6>=6) why.push('🩺 '+x.n6+' جلسات من غير إعادة تقييم'); if(x.kashf_other) why.push('كشف مع '+dn(x.kashf_other.doctor)+' يوم '+alEsc(alFmtDay(x.kashf_other.date))+' ولسه ما دخلش لك');
+    return '<div style="display:flex;gap:6px;align-items:flex-start;padding:5px 0;border-bottom:1px solid var(--brd);font-size:.66rem;'+(x._done?'opacity:.55':'')+'">'+
+      '<div style="flex:1"><b>'+alEsc(x.name)+'</b>'+(x.bad?' <span style="background:#ef4444;color:#fff;border-radius:6px;padding:0 6px;font-size:.58rem;font-weight:900">🔴 bad</span>':'')+
+      (x._now?' <span style="background:#10b981;color:#fff;border-radius:6px;padding:0 6px;font-size:.58rem;font-weight:900">🟢 جوه دلوقتي</span>':'')+
+      '<div style="color:var(--mute);font-size:.6rem">'+why.join(' · ')+'</div></div>'+
+      '<div style="text-align:left;white-space:nowrap;font-size:.62rem"><b>'+hm(x.next.time)+'</b><div style="color:var(--mute);font-size:.58rem">'+dn(x.next.doctor)+'</div></div></div>'; };
+  return '<div style="background:rgba(167,139,250,.07);border:1px solid rgba(167,139,250,.35);border-radius:9px;padding:7px 9px;margin:6px 0">'+
+    '<div style="font-weight:800;font-size:.72rem;margin-bottom:3px">⭐ مهم تشوفهم النهارده ('+L.length+')</div>'+
+    (IN.length?'<div style="font-size:.64rem;margin-bottom:4px;color:#10b981;font-weight:700">🟢 جوه البارتيشن دلوقتي: '+IN.map(function(x){ return alEsc(x.name)+(x.bad?' 🔴':''); }).join('، ')+'</div>'
+             :'<div style="font-size:.6rem;color:var(--mute);margin-bottom:4px">محدش منهم جوه دلوقتي</div>')+
+    L.map(row).join('')+'</div>';
+}
+setInterval(function(){ var e=document.getElementById('al-imp'); if(e) e.innerHTML=alImpHTML(); },60000);
 function alMilestones(){
   if(!ALERTS_DATA||!ALERTS_DATA.milestones) return null;
   var act=alActiveBranches(), out={rows:[], by:{}};

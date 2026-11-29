@@ -170,7 +170,9 @@ def _norm(a):
         bdate = pat.get("birthDate") or ""
         pnote = pat.get("pnote") or ""
         pupd = pat.get("pupd") or ""
+        bad = bool(pat.get("bad"))
     else:
+        bad = False
         bdate = ""
         pnote = ""
         pupd = ""
@@ -194,6 +196,7 @@ def _norm(a):
         "upd": _parse_dt(a.get("upd")),
         "reason": str(a.get("reason") or "").strip(),
         "room": str(a.get("room") or "").strip(),
+        "bad": bad, "end": _parse_dt(a.get("end")),
     }
 
 
@@ -1497,8 +1500,9 @@ def build_alerts(appointments, now=None, packages=None):
                 continue
             ref = ex if item.get("kashf_other") else max((a for a in appts if a["start"].date() <= today), key=lambda a: a["start"])
             item["last"] = max((a["start"].date() for a in appts if a["status"] in ATTENDED and a["start"].date() <= today), default=today).isoformat()   # آخر حضور — عشان العدد الفعلي (اللي لسه بييجي)
-            item.update({"name": ref["name"], "phone": ref["phone"], "pid": ref["pid"],
-                         "next": ({"time": nx["start"].isoformat(), "type": nx["type"], "doctor": nx["doctor"]} if nx else None)})
+            item.update({"name": ref["name"], "phone": ref["phone"], "pid": ref["pid"], "bad": any(a.get("bad") for a in appts),
+                         "next": ({"time": nx["start"].isoformat(), "type": nx["type"], "doctor": nx["doctor"],
+                                   "end": (nx["end"].astimezone(CAIRO).isoformat() if nx.get("end") else None)} if nx else None)})
             eval_pending.append(item)
         eval_pending.sort(key=lambda x: (x["next"] is None, x["next"]["time"] if x["next"] else "", not x.get("kashf_other")))
     except Exception as e:

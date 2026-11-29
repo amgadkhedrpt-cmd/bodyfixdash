@@ -1388,6 +1388,14 @@ async def sync_steps(page, cookie_str, extra_headers, appointments, packages=Non
             q = q2; print(f"[{ts()}] ✏️ خانة مين قفل الخطوة: {f}"); break
         except Exception as e:
             print(f"[{ts()}] ℹ️ step field '{f}': {str(e)[:100]}")
+    # 🏷️ علامات المريض (tags) — عشان «bad» يظهر في قايمة المهمين
+    try:
+        qt = q.replace("patient{id firstName lastName phoneNumber}", "patient{id firstName lastName phoneNumber tags{name}}", 1)
+        if qt != q:
+            await gql_call(page, cookie_str, extra_headers, qt, {"orderBy": "createdAt", "skip": 0, "take": 5, "rangeDate": rng})
+            q = qt; print(f"[{ts()}] 🏷️ علامات المريض: شغالة")
+    except Exception as e:
+        print(f"[{ts()}] ℹ️ patient tags: {str(e)[:120]}")
     rows, skip = [], 0
     while True:
         d = await gql_call(page, cookie_str, extra_headers, q,
@@ -1418,6 +1426,26 @@ async def sync_steps(page, cookie_str, extra_headers, appointments, packages=Non
         print(f"[{ts()}] 🧩 خطوات اتقفلت مؤخراً واتعملت من بدري: +{n_add}")
     except Exception as e:
         print(f"[{ts()}] ℹ️ steps by end date: {str(e)[:150]}")
+    # 🏷️ المرضى اللي عليهم علامة «bad» → تتعلّم على مواعيدهم (build_alerts بيقراها من patient.bad)
+    try:
+        bad = set()
+        for x in rows:
+            pt = (x or {}).get("patient") if isinstance(x, dict) else None
+            if not isinstance(pt, dict):
+                continue
+            for t in (pt.get("tags") or []):
+                nm = t.get("name") if isinstance(t, dict) else t
+                if isinstance(nm, str) and nm.strip().lower() == "bad":
+                    bad.add(str(pt.get("id") or "")); break
+        bad.discard("")
+        n_b = 0
+        for a in appointments or []:
+            pt = a.get("patient") if isinstance(a, dict) else None
+            if isinstance(pt, dict) and str(pt.get("id") or "") in bad:
+                pt["bad"] = True; n_b += 1
+        print(f"[{ts()}] 🏷️ علامة bad: {len(bad)} مريض · {n_b} موعد")
+    except Exception as e:
+        print(f"[{ts()}] ℹ️ bad tags: {str(e)[:150]}")
     statuses = collections.Counter(str(x.get("status") or "") for x in rows)
     has_done = any(_RE_DONE.search(k) for k in statuses)
     pay, n_rem = _cover_unpaid(rows, has_done)

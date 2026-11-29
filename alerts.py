@@ -305,6 +305,26 @@ def _noinv(today):
         pass
     return out
 
+
+_HOLI_CACHE = None
+def _holidays():
+    """أيام القفل من شيت الطلبات (PLANCFG|holidays) — لو الشيت ما ردش: مفيش أيام (زي الأول)."""
+    global _HOLI_CACHE
+    if _HOLI_CACHE is not None:
+        return _HOLI_CACHE
+    _HOLI_CACHE = set()
+    try:
+        import urllib.request, json as _json
+        url = "https://script.google.com/macros/s/AKfycbzy1UbUmQmVOLnrgP69vALV_RH8VlejQ5Npo9a9xS1u9Hhz5oRiPKF7GIgSVYAxCp_m/exec?action=getAll&callback=cb"
+        raw = urllib.request.urlopen(url, timeout=40).read().decode("utf-8")
+        m = _re.search(r"cb\((.*)\)\s*;?\s*$", raw, _re.S)
+        v = (_json.loads(m.group(1) if m else raw).get("reasons") or {}).get("PLANCFG|holidays") or "[]"
+        _HOLI_CACHE = {str(d)[:10] for d in (_json.loads(v) or [])}
+        print(f"🗓️ أيام القفل: {len(_HOLI_CACHE)}")
+    except Exception as e:
+        print(f"holidays: {str(e)[:120]}")
+    return _HOLI_CACHE
+
 DAY_CUTOFF_H = 2   # قبل الساعة دي بعد نص الليل = لسه نفس يوم الشغل
 
 def build_alerts(appointments, now=None, packages=None):
@@ -1316,7 +1336,14 @@ def build_alerts(appointments, now=None, packages=None):
     # أول يوم شغل بعد النهارده (الجمعة مثلاً مقفول) = أقرب يوم فيه 5 مواعيد أو أكتر
     _dc = Counter(a["start"].date() for v in patients.values() for a in v
                   if a["start"].date() > today and a["status"] in LIVE_TODAY)
-    next_work = min([d for d, c in _dc.items() if c >= 5] or [today + timedelta(days=1)])
+    # 🗓️ أيام القفل اللي المدير اختارها من الداشبورد (أجازة رسمية / قفل فرع) — بنعدّيها · الجمعة قفل دايمًا
+    HOLI = _holidays()
+    _cands = [d for d, c in _dc.items() if c >= 5 and d.isoformat() not in HOLI]
+    next_work = min(_cands) if _cands else None
+    if next_work is None:
+        next_work = today + timedelta(days=1)
+        while next_work.weekday() == 4 or next_work.isoformat() in HOLI:
+            next_work += timedelta(days=1)
 
     # ── تنبيه: 6 جلسات علاج طبيعي من غير أي تقييم (الجلسه الأخيره / اعادة تقييم) — على جلسة النهارده أو بكره ──
     EVAL_DUE_N = 6

@@ -10583,6 +10583,8 @@ function planTaskDL(t,g,ow){ var sh=PLAN_SHIFT_HRS[ow]; if(!sh) return null;
   return null; }
 function planMgrGo(sec,g){ PLAN_VIEW=''; try{ localStorage.setItem('planView',''); }catch(e){} PLAN_V2OPEN[sec+'|'+g]=true; swTab('plan'); setTimeout(function(){ try{ planRender(); }catch(e){} },60); }
 function planMgrTog(g){ MGR_OPEN[g]=!MGR_OPEN[g]; alertsRender(); }
+/* 👩‍💼 نسبة إنجاز كل سكرتيرة — نفس الحساب في «خطة اليوم» و«نظرة عامة» */
+function planOwnPerf(all){ var own={}; all.forEach(function(t){ var s0=planState(t); if(s0==='snz') return; (t.grp&&t.grp.length?t.grp:['other']).forEach(function(g){ var o=planNormName(planPerfOwner(t,g)); if(!o||!planIsReg(o)) return; var z=own[o]=own[o]||{n:0,d:0,k:{}}; if(z.k[t.key]) return; z.k[t.key]=1; z.n++; if(s0==='done') z.d++; }); }); return own; }
 function planMgrPanel(){
   var T=planTasks(); if(!T) return '<div style="font-size:.62rem;color:var(--mute);margin:8px 0">⏳ بيحمّل المهام…</div>';
   var all=[].concat(T.mgr,T.morning,T.rec,T.office,T.evening), G={}, order=[], own={};
@@ -10591,7 +10593,8 @@ function planMgrPanel(){
     if(!G[g]){ G[g]={g:g, sec:t.sec, L:[], done:0, nr:0, owners:{}}; order.push(g); }
     var o=G[g], ow=planNormName(planOwner(t,g)||'')||'—'; o.L.push(t); o.owners[ow]=1;
     if(st==='done') o.done++; else if(st==='nr') o.nr++;
-    var pw=planNormName(planPerfOwner(t,g)||'')||'—'; if(pw!=='—'){ var z=own[pw]=own[pw]||{n:0,d:0,late:0}; z.n++; if(st==='done') z.d++; } });
+  });
+  (function(){ var P0=planOwnPerf(all); Object.keys(P0).forEach(function(n){ own[n]={n:P0[n].n, d:P0[n].d, late:0}; }); })();
   var cards=order.map(function(g){ var o=G[g], open=o.L.length-o.done, dls={}; o.open=open; o.lateN=0;
     o.L.forEach(function(t){ var ow=planNormName(planOwner(t,g)||''), dl=planTaskDL(t,g,ow); if(dl==null) return; dls[ow]=dl;
       if(planState(t)!=='done'&&nowH>=dl){ o.lateN++; if(own[ow]) own[ow].late++; } });
@@ -13084,6 +13087,7 @@ function planLoad(){
       if(k==='PLANCFG|names'){ try{ var a=JSON.parse(v); if(a&&a.length){ PLAN_NAMES=a; localStorage.setItem('planNames',JSON.stringify(a)); if(!r['PLANCFG|names|BODYFIX Center']) PLAN_NAMES_BR['BODYFIX Center']=a.slice(); } }catch(e){} return; }
       if(k.indexOf('PLANCFG|phcol|')===0){ PLAN_PHCOL[k.slice(14)]=v; return; }
       if(k==='PLANCFG|amgday'){ PLAN_AMGDAY=String(v||''); return; }
+      if(k==='PLANCFG|holidays'){ try{ var hh=JSON.parse(v)||[]; PLAN_HOLI={}; hh.forEach(function(d){ PLAN_HOLI[d]=1; }); localStorage.setItem('planHoli',JSON.stringify(hh)); }catch(e){} return; }
       if(k==='PLANCFG|roles'){ try{ var rr=JSON.parse(v); if(rr){ PLAN_ROLES=rr; localStorage.setItem('planRoles',v); } }catch(e){} return; }
       if(k.indexOf('PLANCFG|names|')===0){ try{ var b=JSON.parse(v); if(b) PLAN_NAMES_BR[k.slice(14)]=b; }catch(e){} return; }
       if(k.indexOf('PLAN|')===0){ try{ st[k.slice(5)]=JSON.parse(v); }catch(e){} }
@@ -13244,6 +13248,7 @@ function planTasks(useAll){
   var T={mgr:[], morning:[], rec:[], office:[], evening:[]};
   var add=function(sec,t){ t.br=t.br||''; t.sec=sec; T[sec].push(t); };
   var P=D.plan||{}, FU=D.followups||{};
+  if(PLAN_HOLI[today]) return T;   // 🗓️ النهارده يوم قفل — مفيش مهام
   PLAN_FREE_C={};
   // ملحوظة النهارده بس: ملحوظة الخطة (مفتاحها فيه تاريخ النهارده) أو تعليق التنبيهات اللي اتكتب النهارده
   var hasNote=function(x,k){ var a=(typeof AL_NOTES!=='undefined'&&AL_NOTES[alNoteId(x)])||{}; var p=PLAN_ST[k]||{}; return !!((p.note||'').trim()||((a.text||'').trim()&&String(a.at||'').slice(0,10)===today)); };
@@ -13439,11 +13444,6 @@ function planTasks(useAll){
   });
   // ⏰ اتأخر ربع ساعة من غير Check In — للمعلومية بس (مش مهمة ومش بتتعد) → بتتعرض في مربع لوحدها فوق
   PLAN_LATE=(P.late||[]).filter(inb);
-  if(false) (P.late||[]).filter(inb).forEach(function(x){
-    var gd=(typeof resolveDocGender==='function')?resolveDocGender(x.doctor):'';
-    add('rec',{grp:['late'], sys:x.done?'اتكتبت ملحوظة بالمتابعة':'', what:x.done?('📝 '+(x.note||x.reason||'')):'', key:today+'|late|'+x.pid+'|'+x.time, icon:'⏰', kind:'ميعاده '+alEsc(planT(x.time))+' · '+alEsc(x.type||'')+' مع '+alEsc(doc(x.doctor))+' · '+(gd==='female'?'ستات':'رجالي'), name:x.name, phone:x.phone, br:brOf(x), time:x.time, doctor:x.doctor,
-      lines:['اتشاف متأخر الساعة '+alEsc(x.seen||'')+' · حالته دلوقتي: <b>'+alEsc(x.status||'')+'</b>', x.note?'📝 '+alEsc(x.note):'<span style="color:var(--r)">مفيش ملحوظة — اكتبي قدام الموعد على Medicolize هيوصل امتى أو ما ردش</span>']});
-  });
   // 📋 شغل مكتب
   (P.stale_open||[]).filter(inb).forEach(function(x){
     add('office',{grp:['stale'], key:'stale|'+x.pid+'|'+x.time, icon:'🧹', kind:'موعد عدى ولسه '+alEsc(x.status)+' — اقفله في Medicolize', name:x.name, br:brOf(x),
@@ -13468,7 +13468,7 @@ function planTasks(useAll){
      · د. أمجد: «موعد بدون كومبليت» بتاعه لوحده ومش محسوب · خطوة Completed باسمه = على السكرتارية
        إلا لو المريض عنده إلغاء مفاجئ متكرر نفس اليوم (ده خصم الإلغاء — مش غلط) */
   if(typeof AUD_DATA!=='undefined'&&AUD_DATA&&AUD_DATA.appts){
-    var audPrevW=function(d){ var x=new Date(d+'T12:00:00'); do{ x.setDate(x.getDate()-1); }while(x.getDay()===5); return x.toISOString().slice(0,10); };
+    var audPrevW=function(d){ var x=new Date(d+'T12:00:00'); do{ x.setDate(x.getDate()-1); }while(planIsOff(x.toISOString().slice(0,10))); return x.toISOString().slice(0,10); };
     var ys=audPrevW(today), Lm=audMapLook(), brName={haram:'BODYFIX Center', dokki:'FIX ZONE'};
     var audSud={}; (D.sudden||[]).forEach(function(z){ if((z.prior_sudden||[]).length>=1) audSud[String(z.date||'').slice(0,10)+'|'+alPatNorm(z.name||'')]=1; });   // إلغاء مفاجئ متكرر
     var audDisc=function(day, bn){
@@ -13520,7 +13520,8 @@ function planTasks(useAll){
     var dayDiff=function(a,b){ return Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5); };
     var OFFd=audOffSvc();
     AUD_DATA.debts.forEach(function(r){ if(todayPids[r.pid]||OFFd[audN(r.s)]) return; var o=ph[r.pid]||(ph[r.pid]={r:r,n:0,sum:0,old:r.d}); o.n++; o.sum+=(+r.rem||0); if(r.d<o.old) o.old=r.d; if(r.d>o.r.d) o.r=r; });
-    Object.keys(ph).forEach(function(pid){ var o=ph[pid]; if(o.sum<20) return; var bk=o.r.b||'';
+    var lastBr={}; (AUD_DATA.appts||[]).forEach(function(r){ var z=lastBr[r.pid]; if(r.b&&(!z||r.d>z.d)) lastBr[r.pid]={d:r.d,b:r.b}; });
+    Object.keys(ph).forEach(function(pid){ var o=ph[pid]; if(o.sum<20) return; var bk=(lastBr[pid]&&lastBr[pid].b)||o.r.b||'';
       if(act.indexOf(bk)<0||SOON[pid]) return;
       var iv=INVF[pid];
       if(iv){ add('office',{grp:['debtph'], sys:'كتبت إن الفاتورة محتاجة تتعدل', what:'🧾 '+(iv.by||'')+': '+iv.note+' → اتحولت لـ '+PLAN_INV_OWNER_DEF, key:'debtph|'+pid, icon:'💸', kind:'تحصيل بالتليفون', name:o.r.p, br:bk, lines:['عليه '+planMoney(o.sum)+' ج']}); return; }
@@ -13532,6 +13533,7 @@ function planTasks(useAll){
           lines:[line, planPayNotes(pid), '<span style="font-size:.58rem;color:var(--mute)">لو الفاتورة صح دوسي ✅ وهيتحول للتحصيل بالتليفون · لو غلط عدّليها على Medicolize وهتتقفل لوحدها</span>']});
         return;
       }
+      if(o.sum<200) return;   // 📞 التحصيل بالتليفون: 200 ج أو أكتر بس (قرار المدير 29/11) — الأقل بيتحصّل لما ييجي
       var k='debtph|'+pid, st=PLAN_ST[k]||{}, tsd=String(st.ts||'').slice(0,10), tries=st.tries||0;
       if(st.s==='nr'&&tries>=3){   // 3 محاولات ما ردش → المدير
         add('mgr',{grp:['mgr'], key:'mgr|debt|'+pid, icon:'💸', kind:'تحصيل — ما ردش 3 مرات', name:o.r.p, phone:o.r.ph||'', br:bk, lines:[line, planPayNotes(pid), 'آخر محاولة '+alEsc(st.at||'')+' ('+alEsc(st.by||'')+')']});
@@ -13561,11 +13563,6 @@ function planTasks(useAll){
         (x.next?' · ميعاده الجاي '+alEsc(alFmtDay(String(x.next.time).slice(0,10)))+' مع '+alEsc(alDocAr(x.next.doctor)||x.next.doctor):' · <span style="color:var(--r)">مالوش ميعاد جاي</span>')]});
   });
   // 🩺 الهرم: محتاج تقييم (6 جلسات / إعادة تقييم مع د. أمجد) ومالوش ميعاد خالص → كلمه واحجزله
-  if(false) (D.eval_pending||[]).forEach(function(x){ if(x.branch!=='BODYFIX Center'||x.next||evd[x.pid]) return;   // اتلغت: التقييم بيتحجز للي جاي النهارده بس (من الاستقبال) — مفيش مكالمات
-    var k=x.kashf_other; if(!(k&&recent(k.date))&&!(x.n6!=null&&x.n6<=8)) return;
-    add('office',{grp:['evalamg'], key:'evalamg|'+x.pid, icon:'🩺', kind:'محتاج تقييم ومالوش ميعاد — كلمه واحجزله'+(k?' إعادة تقييم مع د. أمجد':''), name:x.name, phone:x.phone||'', br:'BODYFIX Center',
-      lines:[(k?'كشف مع '+alEsc(alDocAr(k.doctor)||k.doctor)+' يوم '+alEsc(alFmtDay(k.date))+(k.after?' · حضر '+k.after+' مرة بعده':''):'')+(k&&x.n6!=null?' · ':'')+(x.n6!=null?x.n6+' جلسات من غير تقييم':'')]});
-  });
   // 🔍 ملفات مريض مكررة على Medicolize (نفس التليفون / نفس الاسم) — على المشرفة · بتختفي لما الملفات تتدمج
   var dupTok=function(n){ var w=ptNorm(n).split(' '), o=[]; for(var i=0;i<w.length;i++){ if(/^(عبد|ابو|بن|ابن|ال)$/.test(w[i])&&i+1<w.length){ o.push(w[i]+' '+w[i+1]); i++; } else o.push(w[i]); } return o; };
   var dupSim=function(a,b,ph){ var A=dupTok(a), B=dupTok(b); if(A.length<2||B.length<2) return false; var pre=A.slice(0,B.length).join('|')===B.join('|')||B.slice(0,A.length).join('|')===A.join('|');
@@ -13641,7 +13638,7 @@ function planTasks(useAll){
     var PS=D.pt_sched||[], IXL={}; (D.pt_index||[]).forEach(function(r){ if(r[15]) IXL[r[15]]=r; });
     var dIso=function(dt){ return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0'); };
     var t0=new Date(today+'T12:00:00'), days=[], k0, dd;
-    days.push(today); dd=new Date(t0); var nw=0; while(nw<1){ dd.setDate(dd.getDate()+1); if(dd.getDay()!==5){ days.push(dIso(dd)); nw++; } }
+    days.push(today); dd=new Date(t0); var nw=0; while(nw<1){ dd.setDate(dd.getDate()+1); if(!planIsOff(dIso(dd))){ days.push(dIso(dd)); nw++; } }
     var absC={}, isAbs=function(dr,day){ var kk=dr+'|'+day; if(!(kk in absC)){ var r=getDocAttStatus(dr,day,dr); absC[kk]=!!(r&&r.status==='absent'&&!r.unmatched&&!r.nodata); } return absC[kk]; };
     var SKL=/^follow up$/i, byLeave={};
     PS.forEach(function(r){ var day=String(r[3]).slice(0,10); if(!r[0]||!r[4]||SKL.test(r[4])||days.indexOf(day)<0||act.indexOf(r[2])<0) return; if(!isAbs(r[4],day)) return;
@@ -13666,17 +13663,6 @@ function planTasks(useAll){
       });
     });
   } }catch(e){ console.log('leave',e); }
-  // 🎓 دكاترة حضروا ترينينج معانا (من 1/9) ومش شغالين معانا — على داليا: ملحوظة لكل واحد + رسالة واتساب · بتفضل لحد ما تتكتب الملحوظة
-  if(today===PLAN_TRCALL.from&&act.indexOf('BODYFIX Center')>=0){ planTrnLoad();   /* النهارده بس */
-    PLAN_TRCALL.list.forEach(function(d){ var k='trcall|'+d[0], st=PLAN_ST[k]||{}; if(st.s==='done'&&String(st.ts||'').slice(0,10)<today) return;
-      var ph=planTrnPhone(d[0]), dg=String(ph||'').replace(/\D/g,''); if(dg.length===11&&dg[0]==='0') dg='2'+dg; else if(dg.length===10&&dg[0]==='1') dg='20'+dg;
-      var wa=PLAN_ST[k+'|wa'], first=d[0].split(' ')[0];
-      var msg='Dear Dr. '+first+',\n\nWe are excited to invite you to our upcoming internal workshop at the BODYFIX Center - Haram branch on Friday, 20/11/2026, from 10 am to 3 pm.\n\nLed by Dr. Mohammad Reda, this session, titled "SHOULDER DECODED: Beyond Anatomy, Into Clinical Practice," will cover functional anatomy, biomechanics, impingement, MRI interpretation, and post-operative RC rehabilitation.\n\nOur goal is to bridge the gap between anatomical knowledge and clinical application to help you make better clinical decisions and deliver evidence-based rehabilitation. We look forward to seeing you there!\n\nPlease confirm your attendance.';
-      var waBtn=dg?'<a href="https://wa.me/'+dg+'?text='+encodeURIComponent(msg)+'" target="_blank" onclick="planWa(\''+k+'\')" style="display:inline-block;margin-top:4px;background:#25D366;color:#06281a;border-radius:7px;padding:3px 10px;font-size:.62rem;font-weight:800;text-decoration:none">📲 ابعت الدعوة على واتساب</a>'+(wa?' <span style="font-size:.58rem;color:var(--mute)">اتفتحت '+alEsc(wa.by||'')+' '+alEsc(wa.at||'')+'</span>':''):'<span style="font-size:.6rem;color:var(--mute)">⏳ بيجيب الرقم من شيت الترينينج…</span>';
-      add('office',{grp:['trcall'], key:k, icon:'🎓', kind:'دكتور'+(d[1]==='F'?'ة':'')+' حضر'+(d[1]==='F'?'ت':'')+' ترينينج معانا ومش شغال'+(d[1]==='F'?'ة':'')+' — ادعيه لورشة الكتف بكره (الجمعة 20/11) واكتبي هييجي ولا لأ', name:'د. '+d[0], phone:ph||'', br:'BODYFIX Center',
-        lines:[(d[1]==='F'?'👩 Female':'👨 Male')+' · التدريب من '+d[2]+' لـ '+d[3]+(ph?' · 📞 <bdi>'+alEsc(ph)+'</bdi>':''), waBtn]});
-    });
-  }
   // 🧾 فاتورة محتاجة تتعدل (الخزنة كتبت كده في شيت التحصيلات) — على مسئولة الفواتير · بتتقفل لما المتبقي على المريض يقل في Medicolize
   if(PLAN_COLROWS){ var curRem={}; if(typeof AUD_DATA!=='undefined'&&AUD_DATA&&AUD_DATA.debts) AUD_DATA.debts.forEach(function(r){ curRem[r.pid]=(curRem[r.pid]||0)+(+r.rem||0); });
     Object.keys(INVF).forEach(function(pid){ var iv=INVF[pid]; if(act.indexOf(iv.br)<0) return;
@@ -13698,22 +13684,11 @@ function planTasks(useAll){
                (back||fixed)?'':'<span style="font-size:.58rem;color:var(--mute)">لو الكلام صح: شيلي الفاتورة على Medicolize وهتتقفل لوحدها · لو غلط:</span> <button onclick="event.stopPropagation();planWrongBack(\''+pa+'\')" style="background:#7c2d12;color:#fff;border:0;border-radius:7px;padding:3px 10px;font-size:.6rem;font-weight:800;cursor:pointer;font-family:Cairo,sans-serif">↩️ ترجع مطلوبة</button>']});
     });
   }
-  var HV=null;   // 📋 مهمة «زيارة د. أمجد للهرم بكره» اتشالت بطلب المدير (25/11) — planHVisit متسابة بس مش بتتنده
   // 📞 آخر جلسة في الباقة يوم الشغل الجاي → «تقييم الجلسة الأخيرة» يتحجز النهارده (قبلها بيوم) — نفس مسئولة «اعرض التجديد»
   (D.renew_next||[]).filter(inb).forEach(function(x){ var eb=x.eval_booked;
     add('rec',{grp:['renewnx'], key:today+'|renewnext|'+x.pid, sys:eb?'اتحجز تقييم الجلسة الأخيرة':'', what:eb?('تقييم الجلسة الأخيرة '+alFmtDay(String(eb).slice(0,10))+' '+planT(eb)):'', icon:'📞',
       kind:'آخر جلسة في الباقة '+alEsc(alFmtDay(String(x.time).slice(0,10)))+' '+alEsc(planT(x.time))+' مع '+alEsc(doc(x.doctor))+' — احجزيله «تقييم الجلسة الأخيرة» معاها من النهارده', name:x.name, phone:x.phone, br:brOf(x), time:x.time, doctor:x.doctor,
-      lines:['🔁 جلسة '+x.session_no+' من '+x.size+' — كلّميه واحجزي التقييم في نفس يوم آخر جلسة (قبلها أو بعدها على طول)'].concat(!eb&&HV&&HV.rn[x.pid]?['📍 مكان فاضي مع د. أمجد '+alFmtDay(HV.date)+' الساعة <b>'+HV.rn[x.pid]+'</b> (بعد جلسته)']:[])}); });
-  // 📋 زيارة د. أمجد للهرم بكره — المشرفة
-  if(HV){ var dl=alFmtDay(HV.date);
-    add('rec',{grp:['hvisit'], key:today+'|hvisit|sum|'+HV.date, icon:'📋', kind:'زيارة د. أمجد للهرم '+alEsc(dl)+' — من '+HV.hm(HV.w0)+' لـ '+HV.hm(HV.w1), name:'محجوز '+HV.booked+' · فاضي '+HV.free, br:'BODYFIX Center',
-      sys:HV.free===0&&!HV.wl.length?'اتملت':'', what:HV.free===0&&!HV.wl.length?'كل الأماكن اتحجزت واتأكدت':'',
-      lines:['الساعات محسوبة من مواعيده في الهرم'+' — ولو عنده دقي نفس اليوم بتبدأ بعد آخر ميعاد هناك بنص ساعة',
-        'الترتيب: آخر جلسة في الباقة الأول (مهام «📞 آخر جلسة بكره») ← كشف مع دكتور تاني ← 6 جلسات من غير تقييم'].concat(HV.wl.length?['⏳ أكدي مواعيده اللي لسه ويتنج / Open: '+HV.wl.map(function(z){ return '<b>'+alEsc(z[3])+'</b> '+alEsc(planT(z[0]))+' ('+alEsc(z[2])+')'; }).join(' · ')]:[])});
-    HV.rows.forEach(function(r){ var x=r.x;
-      add('rec',{grp:['hvisit'], key:today+'|hvisit|'+x.pid, icon:r.call?'📞':'🩺', kind:(r.call?'مش جاي '+alEsc(dl)+' — اتصلي واعرضي عليه تقييم مع د. أمجد ':'احجزيله تقييم مع د. أمجد '+alEsc(dl)+' ')+'الساعة '+r.t, name:x.name, phone:x.phone, br:'BODYFIX Center',
-        sys:r.done?'اتحجز مع د. أمجد':'', what:r.done?('اتحجز '+r.t):'',
-        lines:[(x.why==='kashf'?'🩺 كشف مع '+alEsc(doc(x.kdr||''))+' ولسه ما اتقيّمش مع د. أمجد':'🔁 '+(x.n6||6)+' جلسات من غير تقييم')+(x.come?' · جلسته '+alEsc(planT(x.come.t))+' مع '+alEsc(doc(x.come.dr)):'')]}); }); }
+      lines:['🔁 جلسة '+x.session_no+' من '+x.size+' — كلّميه واحجزي التقييم في نفس يوم آخر جلسة (قبلها أو بعدها على طول)']}); });
   // 🗓️ ظبطي جدول التقييمات النهارده: تقييم برا ساعات الدكتور · تقييم متحجز مرتين
   EVS.outside.forEach(function(o){ add('morning',{grp:['evfix'], key:today+'|evfix|out|'+o.name+'|'+o.t, icon:'🗓️', kind:'موعد تقييم برا ساعات '+alEsc(doc(o.doc))+' (موجود من '+o.from+' لـ '+o.upto+')', name:o.name, br:o.br, doctor:o.doc,
     lines:[alEsc(o.type)+' '+o.t+' — انقليه لوقت '+alEsc(doc(o.doc))+' موجود فيه، أو لدكتور تقييم تاني موجود']}); });
@@ -13820,7 +13795,7 @@ function planTasks(useAll){
           lines:['آخر رفع: '+(last?alEsc(new Date(last.at).toLocaleString('ar-EG',{timeZone:'Africa/Cairo',weekday:'long',hour:'numeric',minute:'2-digit'})):'ولا مرة')+' — المكالمات الفايتة من ساعتها مش باينة لحد ما يترفع']});
       });
       // 🌙 سجل آخر الشيفت امبارح (يوم الشغل اللي فات): لازم يبقى فيه ملف آخر مكالمة فيه بعد 7 بالليل — غير كده المكالمات اللي بعد آخر رفع مش باينة
-      var yd=planPastDays(today,1)[0]; if(new Date(yd+'T12:00:00').getDay()===5) yd=planPastDays(today,2)[0];
+      var yd=planPastDays(today,1)[0], ydn=1; while(planIsOff(yd)&&ydn<7){ ydn++; yd=planPastDays(today,ydn)[0]; }
       Object.keys(MC.lines).forEach(function(ln){ var cf=MC.lines[ln]||{}, br=cf.br||'BODYFIX Center'; if(act.indexOf(br)<0) return;
         var mine=(MC.upl||[]).filter(function(x){ return x.ln===ln; });
         var maxT=mine.reduce(function(m,x){ var t=x.mx?mcUpT(x,'mx'):(x.at||0); return t>m?t:m; },0), cut=Date.parse(yd+'T19:00:00+02:00');
@@ -14815,7 +14790,23 @@ function planMgrOnlyPanel(all){ var KC=''; try{ KC=planStaffKpiCard(); }catch(e)
   var open=L.filter(function(t){ return planState(t)!=='done'; });
   return '<div style="background:var(--card);border:1px solid var(--brd);border-radius:12px;padding:9px 11px;margin-bottom:10px"><div style="font-weight:800;font-size:.74rem">👔 تنبيهات ليك إنت بس ('+open.length+' مفتوحة من '+L.length+')</div><div style="font-size:.58rem;color:var(--mute);margin-bottom:4px">منقطع نهائي من غير 3 مكالمات · ما حسش بتحسن · مكالمات مش مطابقة لسجل الموبايل — مش محسوبة على السكرتارية</div>'+
     L.sort(function(a,b){ return (planState(a)==='done'?1:0)-(planState(b)==='done'?1:0); }).map(planRow).join('')+'</div>'+KC; }
+var PLAN_PIDG={};
+/* 🗓️ أيام القفل (أجازات رسمية / قفل فرع) — المدير بيختارها · مفيش مهام يومها · «يوم الشغل الجاي» بيعدّيها (الجمعة قفل دايمًا) */
+var PLAN_HOLI={}; try{ (JSON.parse(localStorage.getItem('planHoli')||'[]')||[]).forEach(function(d){ PLAN_HOLI[d]=1; }); }catch(e){}
+function planIsOff(iso){ return !!PLAN_HOLI[iso]||new Date(iso+'T12:00:00').getDay()===5; }
+function planHoliList(){ return Object.keys(PLAN_HOLI).sort(); }
+function planHoliSave(){ var L=planHoliList(); try{ localStorage.setItem('planHoli',JSON.stringify(L)); }catch(e){} planSaveRaw('PLANCFG|holidays', JSON.stringify(L), function(ok){ if(!ok) alert('⚠️ ما اتحفظش — جرّب تاني'); }); planRender(); }
+function planHoliAdd(){ var e=document.getElementById('planHoliIn'); var d=e&&e.value; if(!d) return; PLAN_HOLI[d]=1; planHoliSave(); }
+function planHoliDel(d){ delete PLAN_HOLI[d]; planHoliSave(); }
+function planHoliUI(){ var td=(ALERTS_DATA&&ALERTS_DATA.today)||'', L=planHoliList().filter(function(d){ return d>=td; });
+  return '<div style="background:var(--card);border:1px solid var(--brd);border-radius:12px;padding:9px 11px;margin-bottom:10px"><div style="font-weight:800;font-size:.74rem">🗓️ أيام القفل (أجازة رسمية / قفل فرع)</div>'+
+    '<div style="font-size:.58rem;color:var(--mute);margin:3px 0 6px">اليوم ده مفيش فيه مهام، و«يوم الشغل الجاي» (التأكيد · أجازات الدكاترة · أخطاء الكومبليت) بيعدّيه. الجمعة قفل دايمًا.</div>'+
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+L.map(function(d){ return '<span style="border:1px solid #f59e0b;color:#f59e0b;border-radius:999px;padding:2px 9px;font-size:.62rem">'+alEsc(alFmtDay(d))+' <button onclick="planHoliDel(\''+d+'\')" style="background:none;border:0;color:var(--r);cursor:pointer">✖</button></span>'; }).join('')+
+    '<input id="planHoliIn" type="date" min="'+td+'" style="background:var(--bg);border:1px solid var(--brd);color:var(--txt);border-radius:7px;padding:3px 6px;font-size:.62rem"><button onclick="planHoliAdd()" style="background:#2563eb;color:#fff;border:0;border-radius:7px;padding:4px 10px;font-family:Cairo,sans-serif;font-size:.62rem;font-weight:800;cursor:pointer">➕ ضيف يوم</button></div></div>'; }
+function planSameLine(t){ try{ var pid=t.pid||planPidOfKey(t.key), g=(t.grp||[])[0]; if(!pid) return ''; var seen={}, L=(PLAN_PIDG[pid]||[]).filter(function(x){ var gx=(x.grp||[])[0]; if(x.key===t.key||gx===g||seen[gx]||planState(x)==='done'||planState(x)==='snz') return false; seen[gx]=1; return true; });
+  return L.length?'<span style="font-size:.6rem;color:#38bdf8">📌 نفس المريض عنده كمان النهارده: '+L.map(function(x){ return alEsc(String((PLAN_GT[(x.grp||[])[0]]||['',''])[1]).split(' — ')[0])+(planOwner(x,(x.grp||[])[0])?' ('+alEsc(planOwner(x,(x.grp||[])[0]))+')':''); }).join(' · ')+' — خلّصيهم في نفس المكالمة</span>':''; }catch(e){ return ''; } }
 function planRow(t){
+  var sl0=planSameLine(t); if(sl0) t=Object.assign({},t,{lines:(t.lines||[]).concat([sl0])});
   var mn=planMedNote(t); if(mn) t=Object.assign({},t,{lines:(t.lines||[]).concat(['<span style="font-size:.6rem;color:#a78bfa">📝 ملحوظة النهارده على Medicolize'+(mn[1]?' ('+alEsc(mn[1])+')':'')+': '+alEsc(mn[0])+(planMedNoteOk(t)?' — <b>اتحسبت اتعملت</b>':'')+'</span>'])});
   var st=PLAN_ST[t.key]||{}, h=planHash(t.key), state=planState(t), phone=(t.phone||'').replace(/_/g,''), k=t.key.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
   var ci0=(t.grp&&t.grp[0])?planCoverInfo(t,t.grp[0]):{};
@@ -14921,11 +14912,11 @@ function planRenderV2(all,mineT,ALLN){
   h+=planQBar(L); var PQ=planQN(PLAN_Q).trim(), PQN=0;
   h+=planLinkBanner(); try{ h+=mcLastUpTxt(planBR().map(function(b){ return b.key; })); }catch(e){}
   if(PLAN_V2TAB==='visit'){ PLAN_VISIT_OPEN=true; return h+planVisitCard(); }
-  if(PLAN_V2TAB==='mgr'){ var m=''; try{ m+=planMgrOnlyPanel(all); }catch(e){} try{ m+=planSudAlerts(); }catch(e){} try{ m+=planTeamPanel(); }catch(e){} try{ m+=planSecPanel(); }catch(e){} try{ m+=planFuPanel(); }catch(e){} return h+m; }
+  if(PLAN_V2TAB==='mgr'){ var m=''; try{ m+=planHoliUI(); }catch(e){} try{ m+=planMgrOnlyPanel(all); }catch(e){} try{ m+=planSudAlerts(); }catch(e){} try{ m+=planTeamPanel(); }catch(e){} try{ m+=planSecPanel(); }catch(e){} try{ m+=planFuPanel(); }catch(e){} return h+m; }
   // 👩‍💼 نسبة إنجاز كل سكرتيرة (سطر واحد) + شريط الإنجاز الكبير — باهتة لحد ما حالة المهام الجديدة توصل من الشيت (عشان محدش يتضايق من رقم قديم)
   var PFR=planFresh(), PFW=PFR?'':'<div style="font-size:.6rem;color:#f59e0b;margin-bottom:4px">⏳ النسب بتتحدث… (بتجيب آخر حالة للمهام من الشيت)</div>';
   h+=PFW; if(!PFR) h+='<div style="opacity:.4;filter:grayscale(1);pointer-events:none">';
-  try{ var own={}; all.forEach(function(t){ var s0=planState(t); if(s0==='snz') return; (t.grp&&t.grp.length?t.grp:['other']).forEach(function(g){ var o=planNormName(planPerfOwner(t,g)); if(!o||!planIsReg(o)) return; var z=own[o]=own[o]||{n:0,d:0,k:{}}; if(z.k[t.key]) return; z.k[t.key]=1; z.n++; if(s0==='done') z.d++; }); });
+  try{ var own=planOwnPerf(all);
     var nm=Object.keys(own).sort(function(a,b){ return own[b].n-own[a].n; });
     if(nm.length) h+='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px;font-size:.62rem"><span style="color:var(--mute)">👩‍💼 الإنجاز:</span>'+nm.map(function(n){ var z=own[n], pc=z.n?Math.round(z.d*100/z.n):0, col=pc>=80?'var(--g)':pc>=40?'#f59e0b':'var(--r)';
       return '<span onclick="PLAN_VIEW=\''+alEsc(n)+'\';PLAN_V2TAB=\'mine\';planRender()" style="cursor:pointer;border:1px solid '+(n===PLAN_VIEW?col:'var(--brd)')+';border-radius:999px;padding:2px 9px'+(n===PLAN_ME?';font-weight:800':'')+'">'+alEsc(n)+' <b style="color:'+col+'">'+pc+'%</b> <span style="color:var(--mute)">'+z.d+'/'+z.n+'</span></span>'; }).join('')+'</div>'; }catch(e){}
@@ -14972,6 +14963,7 @@ function planRender(){
   if(!T){ box.innerHTML='<div style="padding:30px;text-align:center;color:var(--mute)">⏳ بيحمل التنبيهات...</div>'; if(typeof alertsLoad==='function'&&!ALERTS_DATA) alertsLoad(); return; }
   var all=[].concat(T.mgr,T.morning,T.rec,T.office,T.evening), today=(ALERTS_DATA&&ALERTS_DATA.today)||'';
   PLAN_TASKIDX={}; all.forEach(function(t){ PLAN_TASKIDX[t.key]=t; });
+  PLAN_PIDG={}; all.forEach(function(t){ var pid=t.pid||planPidOfKey(t.key), g=(t.grp||[])[0]; if(!pid||!g||t.past||t.carry) return; (PLAN_PIDG[pid]=PLAN_PIDG[pid]||[]).push(t); });
   try{ planAutoSave(all); planSummarySave(); planCarrySave(); planPastSave(); }catch(e){}
   /* 📅 فلتر اليوم: يوم فات → المهام اللي ما اتعملتش في اليوم ده ولسه ينفع تتقفل (⏪ فاتت) بس */
   var d7=planPastDays(today)[0], d14=planPastDays(today,14)[0], yd=planPastDays(today,1)[0];

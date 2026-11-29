@@ -1,0 +1,106 @@
+# 🧾 قناة Claude لتعديل بيانات «حساب المرتبات» من غير ما حد يشوف الباسورد.
+# الباسورد = FIN_PASS (سر في GitHub). الأوامر بتيجي متشفّرة لمفتاح القناة (مشتق من FIN_PASS)، والرد بيرجع متشفّر لمفتاح جلسة Claude.
+# السجل العام ما بيطبعش غير «تم / فشل» ونص متشفّر. ما بيعدلش غير المطلوب بالاسم.
+import base64, gzip, json, os, sys, urllib.request as U
+from datetime import datetime, timezone
+from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey, X25519PublicKey
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+PASS, URL, KEY = os.environ["FIN_PASS"], os.environ["SHEET_URL"], os.environ["SHEET_KEY"]
+b64e = lambda b: base64.b64encode(b).decode()
+b64d = base64.b64decode
+raw = lambda k: k.public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+
+def hk(secret, info):
+    return HKDF(algorithm=hashes.SHA256(), length=32, salt=b"bodyfix-prl", info=info).derive(secret)
+
+CH = X25519PrivateKey.from_private_bytes(hk(PASS.encode(), b"channel-v1"))
+
+def open_box(box):
+    sh = CH.exchange(X25519PublicKey.from_public_bytes(b64d(box["epk"])))
+    return json.loads(gzip.decompress(AESGCM(hk(sh, b"cmd")).decrypt(b64d(box["iv"]), b64d(box["ct"]), None)))
+
+def seal_to(pub_b64, obj):
+    e = X25519PrivateKey.generate(); sh = e.exchange(X25519PublicKey.from_public_bytes(b64d(pub_b64))); iv = os.urandom(12)
+    return {"epk": b64e(raw(e.public_key())), "iv": b64e(iv), "ct": b64e(AESGCM(hk(sh, b"reply")).encrypt(iv, gzip.compress(json.dumps(obj, ensure_ascii=False).encode()), None))}
+
+def call(body):
+    body = dict(body, key=KEY)
+    r = U.Request(URL, data=json.dumps(body).encode(), headers={"Content-Type": "text/plain;charset=utf-8"})
+    j = json.loads(U.urlopen(r, timeout=120).read())
+    if j.get("error"): raise RuntimeError(j["error"])
+    return j
+
+def doc(j):
+    d = j.get("doc")
+    if isinstance(d, dict) and isinstance(d.get("data"), dict) and "s" not in d and "n" not in d: d = d["data"]
+    return d
+
+_K = None
+def key():
+    global _K
+    if _K is None:
+        salt = (doc(call({"action": "get", "path": "prl/m/salt"})) or {}).get("salt")
+        if not salt: raise RuntimeError("no salt")
+        _K = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=b64d(salt), iterations=250000).derive(PASS.encode())
+    return _K
+
+def get(name):
+    m = doc(call({"action": "get", "path": "prl/m/" + name}))
+    if not m or not m.get("n"): return None, None
+    ct = "".join((doc(call({"action": "get", "path": f"prl/c/{name}/{m['slot']}/{i}"})) or {}).get("s", "") for i in range(m["n"]))
+    if len(ct) != m["len"]: raise RuntimeError("partial " + name)
+    return json.loads(gzip.decompress(AESGCM(key()).decrypt(b64d(m["iv"]), b64d(ct), None))), m
+
+def put(name, obj, m):
+    slot = "B" if (m or {}).get("slot") == "A" else "A"; iv = os.urandom(12)
+    s = b64e(AESGCM(key()).encrypt(iv, gzip.compress(json.dumps(obj, ensure_ascii=False).encode()), None))
+    CHN = 40000; n = max(1, -(-len(s) // CHN))
+    items = [{"path": f"prl/c/{name}/{slot}/{i}", "data": {"s": s[i * CHN:(i + 1) * CHN]}} for i in range(n)]
+    for i in range(0, len(items), 6): call({"action": "batch", "items": items[i:i + 6]})
+    call({"action": "batch", "items": [{"path": "prl/m/" + name, "data": {"v": 1, "slot": slot, "n": n, "len": len(s), "iv": b64e(iv), "at": datetime.now(timezone.utc).isoformat()}}]})
+
+def walk(o, path, create=True):
+    for p in path[:-1]:
+        if isinstance(o, list): o = o[int(p)]
+        else:
+            if p not in o or o[p] is None:
+                if not create: raise KeyError(p)
+                o[p] = {}
+            o = o[p]
+    return o
+
+def main():
+    box = json.load(open("data/prl_cmd.enc"))
+    if box.get("mode") == "pub":
+        print("CHANNEL_PUB:" + b64e(raw(CH.public_key()))); return
+    cmd = open_box(box); reply = {"id": cmd.get("id"), "results": []}
+    docs, metas, dirty = {}, {}, set()
+    def D(name):
+        if name not in docs: docs[name], metas[name] = get(name)
+        return docs[name]
+    for op in cmd.get("ops", []):
+        t = op["op"]
+        if t == "read":
+            reply["results"].append({"read": op["doc"], "data": D(op["doc"])})
+        elif t in ("set", "del", "add"):
+            d = D(op["doc"])
+            if d is None: raise RuntimeError("missing doc " + op["doc"])
+            if d.get("status") == "closed" and not op.get("allowClosed"): raise RuntimeError("closed month " + op["doc"])
+            o = walk(d, op["path"]); k = op["path"][-1]; old = o.get(k) if isinstance(o, dict) else None
+            if t == "set": o[k] = op["value"]
+            elif t == "del": o.pop(k, None)
+            else: o[k] = round((float(o.get(k) or 0) + float(op["value"])) * 100) / 100
+            (d.setdefault("claudeLog", [])).append({"at": datetime.now(timezone.utc).isoformat(), "path": op["path"], "old": old, "new": o.get(k), "why": op.get("why", "")})
+            dirty.add(op["doc"]); reply["results"].append({"ok": op["path"], "old": old, "new": o.get(k)})
+    for n in dirty: put(n, docs[n], metas[n])
+    print("RESULT: ok, %d ops, %d docs saved" % (len(cmd.get("ops", [])), len(dirty)))
+    if cmd.get("reply"): print("REPLY:" + json.dumps(seal_to(cmd["reply"], reply)))
+
+try:
+    main()
+except Exception as e:
+    print("RESULT: failed —", type(e).__name__, str(e)[:120]); sys.exit(1)

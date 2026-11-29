@@ -64,28 +64,30 @@ const PRL_FILE=/^ج\s*ع\s*ط\s*\d+$|^جلسه علاج طبيعي$/;
 const prlN=s=>String(s||'').replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim();
 function prlData(ym,M){
   const BR=PRL_BR(),out={appointments:[],attendance:[],operations:[],encounters:[],notes:[],loans:[],nutpay:[],tracker:[],docerr:[]},T=RAW.types||(typeof TYPE_MAP!=='undefined'?TYPE_MAP:{}),info={};
+  // closed month: ignore anything entered in Medicolize after the month was closed
+  const AS=M&&M.asOf?M.asOf:null,ok=o=>!AS||!o.createdAt||String(o.createdAt)<=AS,okT=v=>!AS||!v||String(v)<=AS;
   // appointments (completed) + assistants
   for(const b of Object.keys(BR)){const t=prlT('apt',b,ym);if(!t)continue;const as={};const ta=prlT('pr_asst',b,ym);
     if(ta)for(const a of prlObj(ta))as[String(a.pid||'')+'|'+a.start]=a.assistants||'';
-    for(const a of prlObj(t)){if(prlSt(a.status)!=='Completed')continue;const st=prlLoc(a.start);if(st.slice(0,7)!==ym)continue;const pid=a['patient.referenceId']||'';
+    for(const a of prlObj(t)){if(!ok(a)||prlSt(a.status)!=='Completed')continue;const st=prlLoc(a.start);if(st.slice(0,7)!==ym)continue;const pid=a['patient.referenceId']||'';
       out.appointments.push({Start:st,Status:'Completed',Type:T[a.type]||a.type||'',Doctor:a['doctor.name']||'',Branch:BR[b],'Patient ID':pid,Assistants:as[pid+'|'+a.start]||''})}}
   // fingerprint
   for(const b of Object.keys(((RAW.kinds||{}).att)||{})){const t=prlT('att',b,ym);if(!t)continue;
-    for(const a of prlObj(t)){const c=prlLoc(a.createdAt);if(c.slice(0,7)!==ym)continue;out.attendance.push({Created:c,Duration:a.duration,User:a['user.name']||'',Branch:a['branch.name']||'',Details:a.details||''})}}
+    for(const a of prlObj(t)){if(!ok(a))continue;const c=prlLoc(a.createdAt);if(c.slice(0,7)!==ym)continue;out.attendance.push({Created:c,Duration:a.duration,User:a['user.name']||'',Branch:a['branch.name']||'',Details:a.details||''})}}
   // operation steps: completed physio steps ended this month (files) · nutrition / slimming paid this month
   const po=((RAW.kinds||{}).pr_ops||{}).all||{};
   for(const t of Object.values(po))for(const o of prlObj(t)){const st=prlSt(o.status);
-    if(st==='Completed'&&PRL_FILE.test(prlN(o.name))&&prlYm(o.end)===ym)out.operations.push({Status:'Completed',Name:o.name,Doctor:o.doctor||'',End:prlLoc(o.end)});
-    if(o.paidAt&&prlYm(o.paidAt)===ym&&!PRL_FILE.test(prlN(o.name)))out.nutpay.push({Name:o.name,Doctor:o.doctor||'',Paid:o.paid,Total:o.total,Discount:o.discount,'Paid Date':prlLoc(o.paidAt),'Patient ID':o.pid||'',Branch:o.branch||'',Status:st})}
+    if(st==='Completed'&&okT(o.end)&&PRL_FILE.test(prlN(o.name))&&prlYm(o.end)===ym)out.operations.push({Status:'Completed',Name:o.name,Doctor:o.doctor||'',End:prlLoc(o.end)});
+    if(ym>=PRL_FROM&&o.paidAt&&okT(o.paidAt)&&prlYm(o.paidAt)===ym&&!PRL_FILE.test(prlN(o.name)))out.nutpay.push({Name:o.name,Doctor:o.doctor||'',Paid:o.paid,Total:o.total,Discount:o.discount,'Paid Date':prlLoc(o.paidAt),'Patient ID':o.pid||'',Branch:o.branch||'',Status:st})}
   info.opsMonths=Object.keys(po).length;
   // encounters (from a set month: only the ones the doctor wrote himself count)
   const self=(PRL.cfg&&PRL.cfg.rules&&PRL.cfg.rules.encSelfFrom)||'2026-11';let encOther=0;
-  for(const b of Object.keys(BR)){const t=prlT('pr_enc',b,ym);if(!t)continue;for(const e of prlObj(t)){if(ym>=self&&e.by&&e.doctor&&e.by!==e.doctor){encOther++;continue}out.encounters.push({Doctor:e.doctor||'','Created By':e.by||''})}}
+  for(const b of Object.keys(BR)){const t=prlT('pr_enc',b,ym);if(!t)continue;for(const e of prlObj(t)){if(!ok(e))continue;if(ym>=self&&e.by&&e.doctor&&e.by!==e.doctor){encOther++;continue}out.encounters.push({Doctor:e.doctor||'','Created By':e.by||''})}}
   info.encOther=encOther;
   // penalty / bonus notes: this month and the next (a note written early next month about this month)
-  const pn=((RAW.kinds||{}).pr_notes||{}).all||{};for(const k of [ym,prlAddM(ym,1)]){const t=pn[k];if(t&&t.rows)for(const n of prlObj(t))out.notes.push({Details:n.details||'',Users:n.users||'',Created:prlLoc(n.createdAt)})}
+  const pn=((RAW.kinds||{}).pr_notes||{}).all||{};for(const k of [ym,prlAddM(ym,1)]){const t=pn[k];if(t&&t.rows)for(const n of prlObj(t))if(ok(n))out.notes.push({Details:n.details||'',Users:n.users||'',Created:prlLoc(n.createdAt)})}
   // loans: expense payments named «سلفه»
-  for(const b of Object.keys(BR)){const t=prlT('exp',b,ym);if(!t)continue;for(const x of prlObj(t)){const n=x['expense.name']||'';if(!/سلف/.test(n))continue;out.loans.push({Amount:x.amount,'Expense Info':n,Details:x.details||'',Refunded:x.refunded,Created:prlLoc(x.createdAt)})}}
+  for(const b of Object.keys(BR)){const t=prlT('exp',b,ym);if(!t)continue;for(const x of prlObj(t)){if(!ok(x))continue;const n=x['expense.name']||'';if(!/سلف/.test(n))continue;out.loans.push({Amount:x.amount,'Expense Info':n,Details:x.details||'',Refunded:x.refunded,Created:prlLoc(x.createdAt)})}}
   // absence sheet / leave requests / complete errors: saved with the month (auto-filled, or uploaded)
   out.tracker=((M&&M.trk&&M.trk.rows)||[]).map(r=>[r[0],r[1],r[2]]);
   if(M&&M.docerr&&M.docerr.files&&M.docerr.files.length)out.docerr=M.docerr.files;
@@ -377,7 +379,7 @@ async function prlReadBook(file){if(!window.XLSX&&!(await loadLib('XLSX')))throw
 function prlCloseMonth(ym){const M=PRL.mons[ym];const P=prlCompute(ym);
   M.cfgUsed={employees:JSON.parse(JSON.stringify(PRL.cfg.employees)),rules:JSON.parse(JSON.stringify(PRL.cfg.rules)),aliases:Object.assign({},PRL.cfg.aliases),aptTypes:Object.assign({},PRL.cfg.aptTypes)};
   M.snap=prlSnapOf(P);const fr=Object.assign({},P);delete fr.cfg;M.frozen=JSON.parse(JSON.stringify(fr));M.frozen.cfg=Object.assign({},PRL.cfg,M.cfgUsed);
-  M.status='closed';M.closedAt=new Date().toISOString();PRL.P=null;PRL.dirty=true}
+  M.status='closed';M.closedAt=M.asOf=new Date().toISOString();PRL.P=null;PRL.dirty=true}
 async function prlImportJ(getJ){const st=$('#prImpSt');try{st.textContent=' بيقرا…';const J=await getJ();if(J&&J.patch&&J.mons){if(!PRL.cfg)throw new Error('انقل البيانات الأساسية الأول');st.textContent=' بيحدّث…';
       for(const [m,doc] of Object.entries(J.mons)){PRL.mons[m]=Object.assign(PRL.mons[m]||{},doc);await prlPut('mon-'+m,PRL.mons[m],t=>st.textContent=` ${ml(m)}: ${t}`)}
       PRL.idx.mons=[...new Set([...(PRL.idx.mons||[]),...Object.keys(J.mons)])].sort();await prlPut('idx',PRL.idx);PRL.P=null;PRL.stale=true;st.textContent=' ✓ اتحدّث';PRL.sub='tool';render();return}

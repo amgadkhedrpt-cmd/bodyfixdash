@@ -63,7 +63,7 @@ const PRL_BR=()=>Object.fromEntries(Object.entries((RAW&&RAW.branches)||{}).map(
 const PRL_FILE=/^ج\s*ع\s*ط\s*\d+$|^جلسه علاج طبيعي$/;
 const prlN=s=>String(s||'').replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim();
 function prlData(ym,M){
-  const BR=PRL_BR(),out={appointments:[],attendance:[],operations:[],encounters:[],notes:[],loans:[],nutpay:[],tracker:[],docerr:[]},T=RAW.types||{},info={};
+  const BR=PRL_BR(),out={appointments:[],attendance:[],operations:[],encounters:[],notes:[],loans:[],nutpay:[],tracker:[],docerr:[]},T=RAW.types||(typeof TYPE_MAP!=='undefined'?TYPE_MAP:{}),info={};
   // appointments (completed) + assistants
   for(const b of Object.keys(BR)){const t=prlT('apt',b,ym);if(!t)continue;const as={};const ta=prlT('pr_asst',b,ym);
     if(ta)for(const a of prlObj(ta))as[String(a.pid||'')+'|'+a.start]=a.assistants||'';

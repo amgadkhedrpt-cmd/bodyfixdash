@@ -25,3 +25,4 @@ raw=lambda k:k.public_bytes(serialization.Encoding.Raw,serialization.PublicForma
 json.dump({"epk":base64.b64encode(raw(e.public_key())).decode(),"iv":base64.b64encode(iv).decode(),
   "ct":base64.b64encode(AESGCM(key).encrypt(iv,gzip.compress(json.dumps(out,ensure_ascii=False).encode()),None)).decode()},open('hand.enc','w'))
 print('size',os.path.getsize('hand.enc'))
+# cleanup

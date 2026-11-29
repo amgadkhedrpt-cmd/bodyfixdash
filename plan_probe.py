@@ -23,7 +23,7 @@ def run(b, fn):
     pg.close(); return r, chips, ov, errs
 with sync_playwright() as p:
     b=p.chromium.launch()
-    A=run(b,"index_old.html"); B=run(b,"index.html")
+    A=run(b,"index_old.html"); B=run(b,"index_new.html")
     a,n=A[0],B[0]
     print("TOTAL old",len(a),"new",len(n))
     print("GONE",dict(C.Counter((a[k][0],a[k][3]) for k in a if k not in n)))

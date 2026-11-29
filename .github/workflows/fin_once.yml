@@ -1,0 +1,48 @@
+name: fin sync once (temporary)
+on:
+  push:
+    paths: ['.github/workflows/fin_once.yml']
+permissions:
+  contents: write
+concurrency:
+  group: medicolize-sync
+  cancel-in-progress: false
+jobs:
+  f:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-v2
+      - run: pip install playwright cryptography && (command -v google-chrome >/dev/null 2>&1 || python -m playwright install --with-deps chromium)
+      - name: Restore Medicolize session
+        uses: actions/cache/restore@v4
+        with:
+          path: .session
+          key: medicolize-session-${{ github.run_id }}
+          restore-keys: medicolize-session-
+      - name: Finance sync
+        timeout-minutes: 13
+        env:
+          MZ_STATE: .session/state.json
+          FIN_PASS:        ${{ secrets.FIN_PASS }}
+          MEDICOLIZE_USER: ${{ secrets.MEDICOLIZE_USER }}
+          MEDICOLIZE_PASS: ${{ secrets.MEDICOLIZE_PASS }}
+          GMAIL_USER:      ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASS:  ${{ secrets.GMAIL_APP_PASS }}
+          SHEET_KEY:       ${{ secrets.SHEET_KEY }}
+          SHEET_URL: https://script.google.com/macros/s/AKfycbzZGsDjI5dBNQi5YrD2nFQtlayUmhNmj0PO68nJeqPNL4qhYTqNk-YZJg5obR-gEAA/exec
+        run: python fin_sync.py > /tmp/fin.log 2>&1; tail -c 300 /tmp/fin.log | grep -o '"secs": [0-9]*' ; python -c "import json;m=json.load(open('data/fin_meta.json'));print('errors',m.get('errors'));print('payroll',m.get('payroll'));print('written',m.get('written'));print('secs',m.get('secs'))"
+      - name: Commit
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/fin.enc data/fin_c.enc data/fin_meta.json
+          git diff --staged --quiet || git commit -m "🔄 fin sync (payroll inputs)"
+          for i in 1 2 3 4 5; do git pull --rebase=false -X ours origin main && git push origin main && break; sleep $((i*5)); done

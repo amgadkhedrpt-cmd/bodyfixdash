@@ -341,6 +341,128 @@ def run_paged(ctx, qs, root, var, rng):
     raise last
 
 
+
+# ---------- 💼 payroll-tab inputs (encrypted with the rest; from Oct 2026) ----------
+PR_FROM, PR_OPS_FROM = "2026-10", "2026-05"
+PR_ENC_Q = ("query E($orderBy:String!,$skip:Int!,$take:Int!,$rangeDate:[DateTime!]!,$branchId:ID)"
+            "{patientEncounters(orderBy:$orderBy,skip:$skip,take:$take,rangeDate:$rangeDate,branchId:$branchId)"
+            "{createdAt doctor{name} createdBy{name} patient{referenceId} appointment{start}}}")
+PR_ASST_Q = ("query A($orderBy:String!,$skip:Int!,$take:Int!,$rangeDate:[DateTime!]!,$filters:Filter,$branchId:ID)"
+             "{createdAppointments(branchId:$branchId,orderBy:$orderBy,skip:$skip,take:$take,rangeDate:$rangeDate,filters:$filters)"
+             "{start status type doctor{name} assistants{name} patient{referenceId}}}")
+PR_OPS_Q = ("query Q($orderBy:String!,$skip:Int!,$take:Int!,$rangeDate:[DateTime!]!)"
+            "{createdOperationSteps(orderBy:$orderBy skip:$skip take:$take rangeDate:$rangeDate)"
+            "{name end paidAt status total paid discount doctor{name} patient{referenceId} branch{name}}}")
+PR_FILE_RX = re.compile(r"^ج\s*ع\s*ط\s*\d+$|^جلسه علاج طبيعي$")
+PR_NUT_EX = re.compile(r"ماجنتك|مجناتي|ليزر")
+PR_NUT_RX = re.compile(r"حقن|كشف التغذ|تغذيه|^(م ت |متابعه ت )|كافيت|كرايو|كر ايو|راديو|فريكونس|rf|اكسيليس|excilis|هيدروفيشيال|بشره|تخسيس|تيارات", re.I)
+PR_NOTE_RX = re.compile(r"مخالف|جزاء|مكاف|بونص|حافز")
+
+
+def _pr_txt(h):
+    import html as _h
+    h = re.sub(r"<(br|/p|/h\d|/li)[^>]*>", " ", str(h or ""))
+    return re.sub(r"\s+", " ", _h.unescape(re.sub(r"<[^>]+>", " ", h))).strip()[:1500]
+
+
+def pr_inputs(ctx, pg, data, ALL, t0):
+    """Encounters (file completion), assistants on appointments, penalty / bonus notes, operation steps for files and
+    nutrition pay. Each part is separate: one failing doesn't stop the others or the rest of the sync."""
+    K = data["kinds"]
+    mons = [k for k in ALL if k >= PR_FROM]
+    late = lambda k, st: k not in st or k in ALL[-2:]           # missing, or current / last month (late edits)
+    info = {}
+    def tl():
+        return time.time() - t0 > 11 * 60
+    # Encounters + assistants: per branch, per month
+    for kind in ("pr_enc", "pr_asst"):
+        n = 0
+        try:
+            for key, b in data["branches"].items():
+                st = K.setdefault(kind, {}).setdefault(key, {})
+                for k in mons:
+                    if not late(k, st) or tl():
+                        continue
+                    if kind == "pr_enc":
+                        rows = run_paged(ctx, [PR_ENC_Q], "patientEncounters", {"branchId": b["id"], "orderBy": "createdAt-asc"}, mrange(k))
+                        out = [[r.get("createdAt"), (r.get("doctor") or {}).get("name"), (r.get("createdBy") or {}).get("name"),
+                                (r.get("patient") or {}).get("referenceId"), (r.get("appointment") or {}).get("start")] for r in rows if isinstance(r, dict)]
+                        st[k] = {"cols": ["createdAt", "doctor", "by", "pid", "aptStart"], "rows": out, "at": C.NOW}
+                    else:
+                        rows = run_paged(ctx, [PR_ASST_Q], "createdAppointments",
+                                         {"branchId": b["id"], "orderBy": "start-asc", "filters": {"status": [], "rangeDateKey": "start"}}, mrange(k))
+                        out = [[r.get("start"), r.get("status"), r.get("type"), (r.get("doctor") or {}).get("name"),
+                                ", ".join(x.get("name") or "" for x in (r.get("assistants") or []) if isinstance(x, dict)),
+                                (r.get("patient") or {}).get("referenceId")] for r in rows if isinstance(r, dict) and r.get("assistants")]
+                        st[k] = {"cols": ["start", "status", "type", "doctor", "assistants", "pid"], "rows": out, "at": C.NOW}
+                    n += len(out)
+        except Exception as e:
+            META_D["errors"].append("%s: %s" % (kind, str(e)[:160]))
+        info[kind] = n
+    # penalty / bonus notes: the query the Logs → Notes page uses
+    try:
+        st = K.setdefault("pr_notes", {}).setdefault("all", {})
+        need = [k for k in mons if late(k, st)]
+        if need and not tl():
+            n0 = len(CAPT)
+            nq = None
+            pg.goto(C.SITE + "/logs/notes", wait_until="domcontentloaded", timeout=60000)
+            for _ in range(15):
+                pg.wait_for_timeout(1000)
+                nq = next((x for x in CAPT[n0:] if re.search(r"\buserNotes\s*\(", x.get("query") or "")
+                           and not re.search(r"total", x.get("operationName") or "", re.I)), None)
+                if nq:
+                    break
+            if not nq:
+                raise RuntimeError("notes query not seen")
+            v0 = dict(nq.get("variables") or {})
+            n = 0
+            for k in need:
+                rows, sk = [], 0
+                while True:
+                    part = gql1(ctx, nq["query"], dict(v0, skip=sk, take=500, rangeDate=mrange(k)), "userNotes") or []
+                    rows += part
+                    if len(part) < 500 or sk > 20000:
+                        break
+                    sk += 500
+                out = []
+                for r in rows:
+                    t = _pr_txt(r.get("details")) if isinstance(r, dict) else ""
+                    if not PR_NOTE_RX.search(t):
+                        continue
+                    us = r.get("users") if isinstance(r.get("users"), list) else []
+                    out.append([r.get("createdAt"), ", ".join(u.get("name") or "" for u in us if isinstance(u, dict)), t])
+                st[k] = {"cols": ["createdAt", "users", "details"], "rows": out, "at": C.NOW}
+                n += len(out)
+            info["pr_notes"] = n
+    except Exception as e:
+        META_D["errors"].append("pr_notes: %s" % str(e)[:160])
+    # operation steps by creation month: completed physio steps (file completion) + nutrition / slimming (nutrition pay)
+    try:
+        st = K.setdefault("pr_ops", {}).setdefault("all", {})
+        n = 0
+        for k in [k for k in ALL if k >= PR_OPS_FROM]:
+            if not (k not in st or k in ALL[-4:]) or tl():
+                continue
+            rows = run_paged(ctx, [PR_OPS_Q], "createdOperationSteps", {"orderBy": "createdAt"}, mrange(k))
+            out = []
+            for r in rows:
+                if not isinstance(r, dict):
+                    continue
+                nm, stt = _norm_ar(r.get("name")), str(r.get("status") or "").upper()
+                fil = PR_FILE_RX.search(nm) and stt == "COMPLETED"
+                nut = PR_NUT_RX.search(nm) and not PR_NUT_EX.search(nm) and stt != "REJECTED"
+                if fil or nut:
+                    out.append([r.get("name"), r.get("end"), r.get("paidAt"), r.get("status"), r.get("total"), r.get("paid"), r.get("discount"),
+                                (r.get("doctor") or {}).get("name"), (r.get("patient") or {}).get("referenceId"), (r.get("branch") or {}).get("name")])
+            st[k] = {"cols": ["name", "end", "paidAt", "status", "total", "paid", "discount", "doctor", "pid", "branch"], "rows": out, "at": C.NOW}
+            n += len(out)
+        info["pr_ops"] = n
+    except Exception as e:
+        META_D["errors"].append("pr_ops: %s" % str(e)[:160])
+    META_D["payroll"] = info
+
+
 def today_snapshot(branches):
     """light run (every 30 min): today's payments + appointments into a small encrypted file"""
     import hashlib
@@ -764,6 +886,10 @@ def main():
             META_D["conf"] = {"confirmed_now": n_conf, "new": n_new, "cx_changed": n_cx}
         except Exception as e:
             META_D["errors"].append("conf: %s" % str(e)[:160])
+        try:
+            pr_inputs(ctx, pg, data, ALL, t0)
+        except Exception as e:
+            META_D["errors"].append("payroll: %s" % str(e)[:160])
         br.close()
     # complete-errors snapshot (nightly): errors still open at the end of the session day are kept even if fixed later
     cai2 = NOW.astimezone(TZ)
@@ -839,7 +965,7 @@ def main():
     cur_ops = set(ALL[-4:])
     old_h = json.load(open(META)).get("hash", {}) if os.path.exists(META) else {}
     META_D["hash"] = {}
-    for fn, keep in ((ENC, lambda k, kd: k not in (cur_ops if kd == "ops" else cur)), (ENC_C, lambda k, kd: k in (cur_ops if kd == "ops" else cur))):
+    for fn, keep in ((ENC, lambda k, kd: k not in (cur_ops if kd in ("ops", "pr_ops") else cur)), (ENC_C, lambda k, kd: k in (cur_ops if kd in ("ops", "pr_ops") else cur))):
         part = {"v": 1, "start": START, "branches": data["branches"], "at": data["at"], "types": data.get("types", {}), "exp_types": data.get("exp_types", {}), "xpv": data.get("xpv", 0), "aptv": data.get("aptv", 0), "opsv": data.get("opsv", 0), "invv": data.get("invv", 0), "att_op": data.get("att_op", ""),
                 "kinds": {kd: {b: {k: v for k, v in ms.items() if keep(k, kd)} for b, ms in bs.items()} for kd, bs in data["kinds"].items()}}
         body = dict(part, at="")

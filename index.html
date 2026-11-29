@@ -13631,12 +13631,12 @@ function planTasks(useAll){
         lines:['آخر جلسة مع '+alEsc(M.label)+': '+alEsc(alFmtDay(lastW))+(ix?' · الباقة '+ix[9]+' من '+ix[8]:''),
                'من ساعتها حضر مع: '+docList(afS)+' · محجوز مع: '+(upD.length?upD.map(function(d){ return alEsc(doc(d)); }).join('، '):'<b style="color:var(--r)">مفيش ميعاد جاي</b>')]});
     }); }); } }catch(e){ console.log('drmove',e); }
-  // 🏖️ دكتور أجازة (من شيت الغيابات: غ ط / غ ئ) → مرضاه المحجوزين يتنقلوا قبلها بيومين (اليوم الأخير = عاجل) · الهرم: إنجي · الدقي: بسنت
+  // 🏖️ دكتور أجازة (من شيت الغيابات: غ ط / غ ئ) → مرضاه المحجوزين يتنقلوا قبلها بيوم شغل واحد (عاجل) · الهرم: إنجي · الدقي: بسنت
   try{ if(typeof getDocAttStatus==='function'&&ATT_DATA&&Object.keys(ATT_DATA).length){
     var PS=D.pt_sched||[], IXL={}; (D.pt_index||[]).forEach(function(r){ if(r[15]) IXL[r[15]]=r; });
     var dIso=function(dt){ return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0'); };
     var t0=new Date(today+'T12:00:00'), days=[], k0, dd;
-    days.push(today); dd=new Date(t0); var nw=0; while(nw<2){ dd.setDate(dd.getDate()+1); if(dd.getDay()!==5){ days.push(dIso(dd)); nw++; } }
+    days.push(today); dd=new Date(t0); var nw=0; while(nw<1){ dd.setDate(dd.getDate()+1); if(dd.getDay()!==5){ days.push(dIso(dd)); nw++; } }
     var absC={}, isAbs=function(dr,day){ var kk=dr+'|'+day; if(!(kk in absC)){ var r=getDocAttStatus(dr,day,dr); absC[kk]=!!(r&&r.status==='absent'&&!r.unmatched&&!r.nodata); } return absC[kk]; };
     var SKL=/^follow up$/i, byLeave={};
     PS.forEach(function(r){ var day=String(r[3]).slice(0,10); if(!r[0]||!r[4]||SKL.test(r[4])||days.indexOf(day)<0||act.indexOf(r[2])<0) return; if(!isAbs(r[4],day)) return;

@@ -1389,13 +1389,26 @@ async def sync_steps(page, cookie_str, extra_headers, appointments, packages=Non
         except Exception as e:
             print(f"[{ts()}] ℹ️ step field '{f}': {str(e)[:100]}")
     # 🏷️ علامات المريض (tags) — عشان «bad» يظهر في قايمة المهمين
-    try:
-        qt = q.replace("patient{id firstName lastName phoneNumber}", "patient{id firstName lastName phoneNumber tags{name}}", 1)
-        if qt != q:
-            await gql_call(page, cookie_str, extra_headers, qt, {"orderBy": "createdAt", "skip": 0, "take": 5, "rangeDate": rng})
-            q = qt; print(f"[{ts()}] 🏷️ علامات المريض: شغالة")
+    TAG_KEY = None
+    try:   # اسم خانة العلامات على المريض مش معروف — نشوف أسماء خانات Patient (أسماء بس) ونجرب
+        it = await gql_call(page, cookie_str, extra_headers, '{__type(name:"Patient"){fields{name type{kind name ofType{kind name ofType{name}}}}}}', {})
+        fl = [f.get("name") for f in (((it or {}).get("__type") or {}).get("fields") or []) if isinstance(f, dict)]
+        print(f"[{ts()}] 🏷️ خانات المريض ({len(fl)}): {', '.join(x for x in fl if x)[:900]}")
     except Exception as e:
-        print(f"[{ts()}] ℹ️ patient tags: {str(e)[:120]}")
+        fl = []; print(f"[{ts()}] ℹ️ patient fields: {str(e)[:120]}")
+    cands = [f for f in fl if re.search(r"tag|label|flag|mark|badge|alert|sign", f or "", re.I)] + \
+            ["labels", "flags", "patientTags", "patientLabels", "marks", "badges", "tags"]
+    for f in dict.fromkeys(cands):
+        for sub in ("{name}", "{title}", "{label}", ""):
+            qt = q.replace("patient{id firstName lastName phoneNumber}", "patient{id firstName lastName phoneNumber %s%s}" % (f, sub), 1)
+            if qt == q: break
+            try:
+                await gql_call(page, cookie_str, extra_headers, qt, {"orderBy": "createdAt", "skip": 0, "take": 5, "rangeDate": rng})
+                q = qt; TAG_KEY = f; print(f"[{ts()}] 🏷️ علامات المريض: {f}{sub}"); break
+            except Exception as e:
+                pass
+        if TAG_KEY: break
+    if not TAG_KEY: print(f"[{ts()}] ℹ️ علامات المريض: ما لقيتش الخانة")
     rows, skip = [], 0
     while True:
         d = await gql_call(page, cookie_str, extra_headers, q,
@@ -1433,9 +1446,11 @@ async def sync_steps(page, cookie_str, extra_headers, appointments, packages=Non
             pt = (x or {}).get("patient") if isinstance(x, dict) else None
             if not isinstance(pt, dict):
                 continue
-            for t in (pt.get("tags") or []):
-                nm = t.get("name") if isinstance(t, dict) else t
-                if isinstance(nm, str) and nm.strip().lower() == "bad":
+            tv = pt.get(TAG_KEY) if TAG_KEY else None
+            tv = tv if isinstance(tv, list) else ([tv] if tv else [])
+            for t in tv:
+                nm = (t.get("name") or t.get("title") or t.get("label")) if isinstance(t, dict) else t
+                if isinstance(nm, str) and "bad" in [w.strip().lower() for w in re.split(r"[,،|/]", nm)]:
                     bad.add(str(pt.get("id") or "")); break
         bad.discard("")
         n_b = 0

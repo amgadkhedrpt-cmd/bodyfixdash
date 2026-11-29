@@ -10621,9 +10621,10 @@ function planMgrPanel(){
   var late=cards.filter(function(o){ return o.late; }).sort(function(a,b){ return b.open-a.open; }),
       onT=cards.filter(function(o){ return !o.late&&o.open; }).sort(function(a,b){ return b.open-a.open; }),
       fin=cards.filter(function(o){ return !o.open; });
-  return head+(late.length?'<div style="font-weight:900;font-size:.76rem;margin:10px 0 6px;color:var(--r)">⏰ متأخر عن ميعاده ('+late.length+')</div>'+grid(late):'')+
+  var PFR=planFresh(); if(!PFR&&!PLAN_LOADED){ try{ planLoad(); }catch(e){} }
+  return (PFR?'':'<div style="font-size:.62rem;color:#f59e0b;margin:4px 0">⏳ أرقام المهام بتتحدث… (بتجيب آخر حالة من الشيت)</div><div style="opacity:.4;filter:grayscale(1)">')+head+(late.length?'<div style="font-weight:900;font-size:.76rem;margin:10px 0 6px;color:var(--r)">⏰ متأخر عن ميعاده ('+late.length+')</div>'+grid(late):'')+
     (onT.length?'<div style="font-weight:900;font-size:.76rem;margin:12px 0 6px">⏳ ماشي في ميعاده ('+onT.length+')</div>'+grid(onT):'')+
-    (fin.length?'<div onclick="MGR_OPEN.__fin=!MGR_OPEN.__fin;alertsRender()" style="cursor:pointer;font-weight:900;font-size:.72rem;margin:12px 0 6px;color:var(--g)">✅ خلصت ('+fin.length+') '+(MGR_OPEN.__fin?'▾':'◂')+'</div>'+(MGR_OPEN.__fin?grid(fin):''):'');
+    (fin.length?'<div onclick="MGR_OPEN.__fin=!MGR_OPEN.__fin;alertsRender()" style="cursor:pointer;font-weight:900;font-size:.72rem;margin:12px 0 6px;color:var(--g)">✅ خلصت ('+fin.length+') '+(MGR_OPEN.__fin?'▾':'◂')+'</div>'+(MGR_OPEN.__fin?grid(fin):''):'')+(PFR?'':'</div>');
 }
 function alertsRender(){
   setTimeout(function(){ try{ alFixTrack(); }catch(e){} },0);
@@ -13066,6 +13067,9 @@ function planOpen(){
   if(!PLAN_TIMER) PLAN_TIMER=setInterval(function(){ var tab=document.getElementById('tab-plan'); if(!(tab&&tab.classList.contains('active'))) return; if(bfHidden()&&Date.now()-(PLAN_LOAD_AT||0)<5*60000) return; planLoad(); },60000);
     document.addEventListener('visibilitychange',function(){ var tab=document.getElementById('tab-plan'); if(!bfHidden()&&tab&&tab.classList.contains('active')&&Date.now()-(PLAN_LOAD_AT||0)>60000) planLoad(); });
 }
+/* 👔 شاشة «نظرة عامة» فيها أرقام المهام — لازم حالة المهام تتسحب وهي مفتوحة كمان (كانت بتتسحب بس من تاب الخطة) */
+setInterval(function(){ var tab=document.getElementById('tab-plan'); if(tab&&tab.classList.contains('active')) return; var ap=document.getElementById('alerts-panel'); if(!ap||ap.offsetParent===null) return;
+  if(Date.now()-(PLAN_LOAD_AT||0)<(bfHidden()?5*60000:60000)) return; try{ planLoad(); }catch(e){} },60000);
 function planLoad(){
   try{ planShiftsLoad(); }catch(e){}
   if(typeof REQ_SCRIPT_URL==='undefined'||!REQ_SCRIPT_URL) return;

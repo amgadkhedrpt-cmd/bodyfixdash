@@ -185,7 +185,7 @@ button.linkbtn{background:none;border:0;padding:2px 4px;cursor:pointer;font:inhe
 // (PRL في fin_prl.js)، والملفات بتيجي أوتوماتيك من السحب (prlData) — ولو رفعت ملف بإيدك هو اللي بيمشي للشهر ده.
 (function(){
   const PW = window.parent; if (!PW || PW === window || !PW.PRL) { window.claude = null; return }
-  const PRL = PW.PRL;
+  const PRL = PW.PRL; window.PRL_AUTO = true;
   const FIELDS = { att:['Created','Duration','User','Branch','Details'], apt:['Start','Status','Type','Doctor','Branch','Patient ID','Assistants'], ops:['Status','Name','Doctor','Patient ID','Appointment','End','Paid','Branch'], enc:['Doctor','Created By'],
     notes:['Details','Users','Created'], loans:['Amount','Expense Info','Details','Refunded','Created'], trk:['n','d','c'], nutpay:['Name','Doctor','Paid','Total','Discount','Paid Date','Patient ID','Branch','Status'],
     req:['t','n','e','ts','f','to','h','pt','r','a','dec','dn','ft','tt'], pts:['Created','ID','Branch'], apth:['d','doc','pid'], docerr:['التاريخ','اسم المريض','نوع الخطأ','الخدمة','الاسم في النظام','المسؤول','عدد المواعيد','عدد العمليات'] };
@@ -211,11 +211,11 @@ button.linkbtn{background:none;border:0;padding:2px 4px;cursor:pointer;font:inhe
       if (!upK.has('docerr')) (D.docerr || []).forEach((f, j) => out.push({ id: `${ym}~docerr~auto${j}~0`, ym, kind: 'docerr', fid: 'auto' + j, i: 0, file: f.name, uploaded: AT, auto: true, rows: f.rows.map(o => arr('docerr', o)) })) }
     return out }
   let G = null;
-  function gsrcDocs(){ if (G) return G; const DD = PW.prlD ? PW.prlD() : null, A = (DD && DD.apt) || [], bym = {}, first = {};
-    for (const a of A) { if (a.st !== 'Completed' || !a.pid) continue; const t = a.type || ''; if (!/علاج طبيعي/.test(t) || /كشف/.test(t)) continue;
+  function gsrcDocs(){ if (G) return G; const DD = PW.prlD ? PW.prlD() : null, A = (DD && DD.apt) || [], bym = {}, first = {}; const TN = PW.prlTypeName || (x => x);
+    for (const a of A) { if (a.st !== 'Completed' || !a.pid) continue; const t = TN(a.type || ''); if (!/علاج طبيعي/.test(t) || /كشف/.test(t)) continue;
       (bym[a.k] = bym[a.k] || []).push([a.d, a.doc, a.pid]); if (!first[a.pid] || a.d < first[a.pid][0]) first[a.pid] = [a.d, String(a.pid).replace(/^#/, ''), a.b] }
-    G = Object.entries(bym).map(([m, rows]) => ({ id: `all~apth~${m}`, ym: 'all', kind: 'apth', month: m, i: 0, file: 'من السحب الأوتوماتيك', rows }));
-    G.push({ id: 'all~pts~auto', ym: 'all', kind: 'pts', i: 0, file: 'أول زيارة من السحب', rows: Object.values(first) }); return G }
+    G = Object.entries(bym).map(([m, rows]) => ({ id: `all~apth~${m}`, ym: 'all', kind: 'apth', month: m, i: 0, file: 'من السحب الأوتوماتيك', rows, auto: true }));
+    G.push({ id: 'all~pts~auto', ym: 'all', kind: 'pts', i: 0, file: 'أول زيارة من السحب', auto: true, rows: Object.values(first) }); const R = G; if (!A.length) G = null; return R }
   const docSnap = (id, d) => ({ id, exists: d != null, data: () => clone(d) });
   const qSnap = list => ({ docs: list.map(x => ({ id: x.id, data: () => { const o = clone(x); delete o.id; return o } })) });
   function emit(which, ym){ setTimeout(() => {
@@ -1686,7 +1686,8 @@ function dataGaps() {
   const miss = KEY_TYPES.filter(t => !c[t]); if (miss.length) out.push(`ملف المواعيد ما فيهوش ولا موعد Completed من نوع: <b>${miss.join('، ')}</b>. غالبًا اترفع export متفلتر أو ناقص جزء. ده بيأثر على بونص الكشف والتقييم والتيكار، وتارجت السكرتارية، واستكمال الملفات. نزّل مواعيد ${ml(S.ym)} كلها (كل الأنواع وكل الحالات) وارفعها في خانة المواعيد.`);
   return out;
 }
-const gapNote = () => { const g = dataGaps(); return g.length ? `<div class="callout loss bigwarn" style="margin-bottom:12px" role="alert"><b>⚠️ بيانات ناقصة: راجعها قبل المرتبات</b>${g.map(x => `<p style="margin:6px 0 0">${x}</p>`).join('')}${S.canWrite && !closed() ? `<div class="row" style="margin-top:8px"><label class="slotbtn need" style="padding:6px 14px">+ ضيف ملفات المواعيد الناقصة<input type="file" class="vh" data-slotadd="apt" accept=".xlsx,.xls" multiple></label><button type="button" class="ghost mini" data-go="slot:apt">أو بدّل ملف المواعيد كله</button></div>` : ''}</div>` : '' };
+const isAuto = k => !!window.PRL_AUTO && (S.src[k] || []).some(c => c.auto);
+const gapNote = () => { const g = dataGaps(); return g.length ? `<div class="callout loss bigwarn" style="margin-bottom:12px" role="alert"><b>⚠️ بيانات ناقصة: راجعها قبل المرتبات</b>${g.map(x => `<p style="margin:6px 0 0">${x}</p>`).join('')}${S.canWrite && !closed() && !window.PRL_AUTO ? `<div class="row" style="margin-top:8px"><label class="slotbtn need" style="padding:6px 14px">+ ضيف ملفات المواعيد الناقصة<input type="file" class="vh" data-slotadd="apt" accept=".xlsx,.xls" multiple></label><button type="button" class="ghost mini" data-go="slot:apt">أو بدّل ملف المواعيد كله</button></div>` : ''}</div>` : '' };
 const lockNote = () => gapNote() + (closed() ? `<div class="callout" style="margin-bottom:10px"><b>${ml(S.ym)} متقفل.</b> الأرقام محسوبة بالقواعد اللي كانت شغالة وقت القفل. افتحه تاني من تبويب "الشهر" لو عايز تعدّل.</div>` : '');
 
 // ---------- setup ----------
@@ -1874,11 +1875,11 @@ function viewMonth(P) {
   const what = { nutpay: 'Operations Steps متفلتر بتاريخ الدفع (Paid Date) للشهر. منه مرتب دكتورة التغذية: نسبة من المدفوع فعلاً في التغذية والحقن والتخسيس.', trk: 'ملف متابعة الموظفين (Google Sheet) زي ما هو. الأداة بتاخد شيت الربع بتاع الشهر: ض ي / ض ن أيام أوفر تايم، ن إذن، والغياب (غ ط / غ ئ / غ ن) بيتقارن بالبصمة في تبويب البصمة.', att: 'Attendance من Medicolize. منه الحضور والانصراف، والأداة بتطلّع الغياب والأوفر تايم والتأخير بجدول الشفتات.', apt: 'Appointments بكل الحالات (لو متقسم ارفع كل الأجزاء مع بعض). منه الجلسات وتارجت السكرتارية والحضور المؤكد وإعادة التقييم.', ops: 'Operations Steps (كل الأجزاء). منه الكومبليت المطلوب: جلسات 2 و5 و8 و11 والجلسة المفردة.', enc: 'Encounters. ده الكومبليت اللي اتعمل فعلاً لكل دكتور.', docerr: 'ملفات أخطاء الكومبليت اللي بتاخدها خلال الشهر. كل ملف بيتضاف على اللي قبله، والمكرر (نفس التاريخ والخطأ والمريض والدكتور) بيتشال.', notes: 'Notes من Medicolize. أي ملاحظة فيها "مخالفة" أو "جزاء" بتتحسب على الأسامي اللي في Assigned to.', loans: 'Expense Payments (بحث "سلف"). السلف بتتجمع على كل موظف.', req: 'ملف ردود الفورم (فيه تاب طلب أجازه وطلب اذن) زي ما هو. الأداة بتاخد طلبات الشهر وتقترح في تبويب البصمة أنهي غياب يتدفع وأنهي إذن يعفي التأخير.' };
   const unk = P.unknown; const unkList = [...new Set([...unk.attendance, ...unk.doctors, ...unk.notes, ...unk.loans, ...unk.docerr])].filter(Boolean);
   const ign = new Set(S.cfg.ignoredTypes || []); const unkTypes = Object.entries(P.unknownTypes || {}).filter(([t]) => !ign.has(t));
-  return `${lockNote()}<section class="panel"><h2>ملفات ${ml(S.ym)}</h2><p class="sub">نزّل الملفات لشهر ${ml(S.ym)} كامل. ارفع كل ملف في خانته، أو ارفعهم كلهم مع بعض في الخانة اللي تحت والأداة بتعرف كل ملف لوحدها.</p>
+  return `${lockNote()}<section class="panel"><h2>ملفات ${ml(S.ym)}</h2><p class="sub">${window.PRL_AUTO ? `ملفات ${ml(S.ym)} بتتسحب أوتوماتيك من النظام وبتتحدّث لوحدها، مش محتاج ترفع حاجة.` : `نزّل الملفات لشهر ${ml(S.ym)} كامل. ارفع كل ملف في خانته، أو ارفعهم كلهم مع بعض في الخانة اللي تحت والأداة بتعرف كل ملف لوحدها.`}</p>
   ${(() => { const miss = kinds.filter(k => !(S.src[k] || []).length); const rn = retNeeds(); const all = miss.length + rn.miss.length; const tot = kinds.length + rn.items.length;
-    return all ? `<div class="callout warn" style="margin:6px 0 10px"><b>ناقص ${all} من ${tot}:</b> ${miss.map(k => KIND[k]).join('، ')}${rn.miss.length ? `${miss.length ? '<br>' : ''}<b>وللاستبقاء:</b> ${rn.miss.map(i => i.label).join('، ')} <a href="#retP">(تحت)</a>` : ''}</div>` : `<div class="callout" style="margin:6px 0 10px"><b>كل ملفات ${ml(S.ym)} اترفعت، ومعاها ملفات الاستبقاء.</b></div>` })()}
-  <div class="req">${kinds.map(k => `<div class="reqi"><div><b>${KIND[k]}</b></div><div class="row" style="flex-wrap:nowrap">${st(k)}${S.canWrite && !closed() ? `<label class="slotbtn${(S.src[k] || []).length ? '' : ' need'}" title="ارفع ${KIND[k]}">${k === 'docerr' && (S.src[k] || []).length ? 'ضيف ملف' : (S.src[k] || []).length ? 'بدّل' : 'ارفع'}<input type="file" class="vh" data-slot="${k}" accept=".xlsx,.xls" ${['apt', 'ops', 'docerr'].includes(k) ? 'multiple' : ''}></label>` : ''}${S.canWrite && !closed() && ['apt', 'ops', 'enc', 'att'].includes(k) && (S.src[k] || []).length ? `<label class="slotbtn" title="ضيف ملفات على اللي مرفوع من غير ما تمسحه">+ ضيف ملفات<input type="file" class="vh" data-slotadd="${k}" accept=".xlsx,.xls" multiple></label>` : ''}${S.canWrite && !closed() && k !== 'docerr' && (S.src[k] || []).length ? `<button class="ghost" type="button" data-delk="${k}">امسح</button>` : ''}</div><div class="d">${what[k]}</div>${info(k) ? `<div class="d" style="grid-column:1/-1">${info(k)}</div>` : ''}</div>`).join('')}</div>
-  ${S.canWrite && !closed() ? `<label class="drop" id="drop" for="fileIn" style="margin-top:12px">اسحب الملفات هنا أو <u>اختارها</u><input type="file" id="fileIn" class="vh" accept=".xlsx,.xls" multiple></label>` : ''}
+    return all ? `<div class="callout warn" style="margin:6px 0 10px"><b>ناقص ${all} من ${tot}:</b> ${miss.map(k => KIND[k]).join('، ')}${rn.miss.length ? `${miss.length ? '<br>' : ''}<b>وللاستبقاء:</b> ${rn.miss.map(i => i.label).join('، ')} <a href="#retP">(تحت)</a>` : ''}</div>` : `<div class="callout" style="margin:6px 0 10px"><b>${window.PRL_AUTO ? `كل ملفات ${ml(S.ym)} وملفات الاستبقاء موجودة من السحب ✓` : `كل ملفات ${ml(S.ym)} اترفعت، ومعاها ملفات الاستبقاء.`}</b></div>` })()}
+  <div class="req">${kinds.map(k => `<div class="reqi"><div><b>${KIND[k]}</b></div><div class="row" style="flex-wrap:nowrap">${st(k)}${isAuto(k) ? '<span class="chip gain">تلقائي ✓</span>' : ''}${S.canWrite && !closed() && !isAuto(k) ? `<label class="slotbtn${(S.src[k] || []).length ? '' : ' need'}" title="ارفع ${KIND[k]}">${k === 'docerr' && (S.src[k] || []).length ? 'ضيف ملف' : (S.src[k] || []).length ? 'بدّل' : 'ارفع'}<input type="file" class="vh" data-slot="${k}" accept=".xlsx,.xls" ${['apt', 'ops', 'docerr'].includes(k) ? 'multiple' : ''}></label>` : ''}${S.canWrite && !closed() && !isAuto(k) && ['apt', 'ops', 'enc', 'att'].includes(k) && (S.src[k] || []).length ? `<label class="slotbtn" title="ضيف ملفات على اللي مرفوع من غير ما تمسحه">+ ضيف ملفات<input type="file" class="vh" data-slotadd="${k}" accept=".xlsx,.xls" multiple></label>` : ''}${S.canWrite && !closed() && !isAuto(k) && k !== 'docerr' && (S.src[k] || []).length ? `<button class="ghost" type="button" data-delk="${k}">امسح</button>` : ''}</div><div class="d">${what[k]}</div>${info(k) ? `<div class="d" style="grid-column:1/-1">${info(k)}</div>` : ''}</div>`).join('')}</div>
+  ${S.canWrite && !closed() ? `${window.PRL_AUTO ? '<details style="margin-top:12px"><summary class="muted" style="cursor:pointer">رفع ملف بإيدك (للطوارئ بس)</summary>' : ''}<label class="drop" id="drop" for="fileIn" style="margin-top:12px">اسحب الملفات هنا أو <u>اختارها</u><input type="file" id="fileIn" class="vh" accept=".xlsx,.xls" multiple></label>${window.PRL_AUTO ? '</details>' : ''}` : ''}
   ${up ? `<div style="margin-top:12px" id="upPrev">${up.bad.length ? `<div class="callout warn" style="margin-bottom:8px"><b>ملفات مش هتتحفظ</b><ul class="notes">${up.bad.map(b => `<li>${esc(b)}</li>`).join('')}</ul></div>` : ''}
    ${up.files.length ? `<div class="tbl"><table><thead><tr><th>الملف</th><th>النوع</th><th>الشهر</th><th class="n">سطور</th></tr></thead><tbody>${up.files.map(f => `<tr><td>${esc(f.name)}</td><td>${f.kind === 'old' ? 'ملف مرتبات قديم (للمقارنة)' : f.kind === 'pts' ? 'المرضى (للاستبقاء)' : up.histOnly && f.kind === 'apt' ? 'مواعيد (للاستبقاء بس)' : KIND[f.kind]}</td><td>${f.ym ? ml(f.ym) + (f.ym !== S.ym ? ' <span class="chip warn">مش الشهر المختار</span>' : '') : '—'}</td><td class="n num">${f.rows ? fmt(f.rows.length) : f.kind === 'old' ? f.n + ' موظف · ' + fmt(f.sp.total) : ''}</td></tr>`).join('')}</tbody></table></div>
    ${up.files.some(f => f.kind === 'old' && f.ym === S.ym) && !(closed() && !mon().closedFrom) ? `<label class="row" style="margin:8px 0;flex-direction:row"><input type="checkbox" id="closeOnFile" checked> اقفل ${ml(S.ym)} على ملف المرتبات ده: أرقامه هي اللي تتحفظ للمقارنة والتحليلات</label>` : ''}
@@ -1890,9 +1891,9 @@ function viewMonth(P) {
   ${unkTypes.length ? `<section class="panel" id="atypes"><h2>أنواع مواعيد مش داخلة في الجلسات</h2><p class="sub">الأنواع دي في ملف المواعيد ومش مربوطة بأي جلسة بتتحسب. ده طبيعي لمعظمها (متابعة تغذية، حقن...). لو نوع منهم المفروض يتحسب جلسة، اربطه.</p>
    <div class="tbl"><table><tbody>${unkTypes.sort((a, b) => b[1] - a[1]).map(([t, n]) => `<tr><td>${esc(t)}</td><td class="n num">${n}</td><td><select data-atype="${esc(t)}" aria-label="ربط ${esc(t)}"><option value="">اختار…</option><option value="__ign">مش جلسة (ما تسألنيش تاني)</option>${Object.entries(SESS_AR).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></div></section>` : ''}
   ${P.hasData ? alertsPanel(P) : ''}
-  ${(() => { const rn = retNeeds(); return `<section class="panel" id="retP"><h2>ملفات الاستبقاء</h2><p class="sub">الاستبقاء في ${ml(S.ym)} بيتحسب على المرضى اللي اتسجلوا في ${rn.months.map(mls).join(' و')}: محتاج ملف المرضى (Patients) للفرعين لحد آخر الشهر، وجلسات العلاج الطبيعي من مواعيد الشهور دي. مواعيد كل شهر بتتحفظ لوحدها لما ترفعها فوق، فكل شهر محتاج منك ملف المرضى بس: نزّله لحد آخر الشهر (أو الشهر ده لوحده) وهو بيتضاف على المحفوظ.</p>
-   <div class="req">${rn.items.map(i => `<div class="reqi"><div><b>${esc(i.label)}</b></div><div class="row" style="flex-wrap:nowrap"><span class="chip ${i.ok ? 'gain' : 'warn'}">${esc(i.note)}</span>${S.canWrite && !(i.ok && i.k !== 'pts') && i.k !== 'apt:' + S.ym ? `<label class="slotbtn${i.ok ? '' : ' need'}">${i.ok ? 'بدّل' : 'ارفع'}<input type="file" class="vh" data-hist="${i.k}" accept=".xlsx,.xls" multiple></label>` : ''}</div></div>`).join('')}</div>`})()}
-   ${S.canWrite ? `<label class="drop" id="hdrop" for="histIn" style="margin-top:10px">أو ارفع ملف المرضى وملفات مواعيد أي شهور قديمة هنا مع بعض<input type="file" id="histIn" class="vh" accept=".xlsx,.xls" multiple></label>` : ''}</section>
+  ${(() => { const rn = retNeeds(); return `<section class="panel" id="retP"><h2>ملفات الاستبقاء</h2><p class="sub">${window.PRL_AUTO ? `الاستبقاء في ${ml(S.ym)} بيتحسب على المرضى اللي اتسجلوا في ${rn.months.map(mls).join(' و')}، والمرضى والجلسات بيتاخدوا أوتوماتيك من السحب.` : `الاستبقاء في ${ml(S.ym)} بيتحسب على المرضى اللي اتسجلوا في ${rn.months.map(mls).join(' و')}: محتاج ملف المرضى (Patients) للفرعين لحد آخر الشهر، وجلسات العلاج الطبيعي من مواعيد الشهور دي. مواعيد كل شهر بتتحفظ لوحدها لما ترفعها فوق، فكل شهر محتاج منك ملف المرضى بس: نزّله لحد آخر الشهر (أو الشهر ده لوحده) وهو بيتضاف على المحفوظ.`}</p>
+   <div class="req">${rn.items.map(i => `<div class="reqi"><div><b>${esc(i.label)}</b></div><div class="row" style="flex-wrap:nowrap"><span class="chip ${i.ok ? 'gain' : 'warn'}">${esc(i.note)}</span>${S.canWrite && !window.PRL_AUTO && !(i.ok && i.k !== 'pts') && i.k !== 'apt:' + S.ym ? `<label class="slotbtn${i.ok ? '' : ' need'}">${i.ok ? 'بدّل' : 'ارفع'}<input type="file" class="vh" data-hist="${i.k}" accept=".xlsx,.xls" multiple></label>` : ''}</div></div>`).join('')}</div>`})()}
+   ${S.canWrite && !window.PRL_AUTO ? `<label class="drop" id="hdrop" for="histIn" style="margin-top:10px">أو ارفع ملف المرضى وملفات مواعيد أي شهور قديمة هنا مع بعض<input type="file" id="histIn" class="vh" accept=".xlsx,.xls" multiple></label>` : ''}</section>
   <section class="panel"><h2>قفل الشهر</h2><p class="sub">لما تخلّص مراجعة ${ml(S.ym)}، اقفله. القفل بيحفظ المرتبات والقواعد اللي اتحسب بيها، عشان التحليلات والمقارنة الشهور الجاية، وأي تعديل في القواعد بعد كده ما يغيّرش الشهر ده.</p>
    ${closed() ? `<p>اتقفل يوم <span class="num">${esc(String(M.closedAt || '').slice(0, 10))}</span>${M.closedFrom ? ` على ملف المرتبات <b>${esc(M.closedFrom)}</b>` : ''}. الإجمالي <b>${N(S.snaps[S.ym]?.total)}</b>.</p>${M.closedFrom && P.hasData ? fileDiff(P) : ''}${S.canWrite ? '<button type="button" id="reopen">افتح الشهر تاني</button>' : ''}` : S.canWrite ? `<button class="pri" type="button" id="closeM" ${P.hasData ? '' : 'disabled'}>اقفل ${ml(S.ym)}</button>` : ''}</section>
   <section class="panel"><h2>شهور قديمة للمقارنة</h2><p class="sub">عشان المقارنة بالشهر اللي فات ومتوسط آخر 3 شهور تشتغل من دلوقتي، ارفع ملفات المرتبات النهائية القديمة (BodyFix_Payroll) في نفس خانة الرفع فوق. الأداة هتقرا منها المرتبات والبنود.</p>
@@ -2171,8 +2172,18 @@ function bindMonth(P) {
 }
 
 // ---------- tab: payroll ----------
+function snapPay() {
+  const sn = S.snaps[S.ym]; if (!sn || !sn.emps) return '';
+  const E = Object.entries(sn.emps).sort((a, b) => (a[1].job || '').localeCompare(b[1].job || '') || a[0].localeCompare(b[0]));
+  const K = ['base', 'sessions', 'commit', 'kpi', 'extra', 'bonusDays', 'bonus', 'ot', 'dailyOT', 'sales', 'absence', 'late', 'penalties', 'loans'].filter(k => E.some(([, e]) => Math.abs((e.parts || {})[k] || 0) >= 0.01));
+  const tot = k => E.reduce((s, [, e]) => s + ((e.parts || {})[k] || 0), 0);
+  return `<section class="panel"><h2>مرتبات ${ml(S.ym)} · ${fm2(sn.total)} ج</h2><p class="sub">الشهر ده اتقفل في الأداة القديمة، فدي الأرقام النهائية زي ما اتقفلت (${E.length} موظف). تفاصيل الحساب والملفات مش محفوظة للشهر ده.</p>
+  <div class="tbl"><table><thead><tr><th>الموظف</th><th>الوظيفة</th>${K.map(k => `<th class="n">${PP.PART_AR[k]}</th>`).join('')}<th class="n">الصافي</th></tr></thead><tbody>${E.map(([n, e]) => `<tr><td>${esc(n)}</td><td>${esc(e.job || '')}</td>${K.map(k => `<td class="n num">${(e.parts || {})[k] ? fm2(e.parts[k]) : ''}</td>`).join('')}<td class="n num"><b>${fm2(e.grand)}</b></td></tr>`).join('')}
+  <tr><td><b>الإجمالي</b></td><td></td>${K.map(k => `<td class="n num"><b>${fm2(tot(k))}</b></td>`).join('')}<td class="n num"><b>${fm2(sn.total)}</b></td></tr></tbody></table></div></section>`;
+}
+const noData = () => closed() && S.snaps[S.ym] ? `<section class="panel empty">${ml(S.ym)} اتقفل في الأداة القديمة: الأرقام النهائية في تبويب «المرتبات»، والتفاصيل دي مش محفوظة للشهر ده.</section>` : `<section class="panel empty">لسه مفيش ملفات لشهر ${ml(S.ym)}.</section>`;
 function viewPay(P) {
-  if (!P.hasData) return `<section class="panel empty">لسه مفيش ملفات لشهر ${ml(S.ym)}. ارفعها من تبويب "الشهر".</section>`;
+  if (!P.hasData) return snapPay() || `<section class="panel empty">لسه مفيش ملفات لشهر ${ml(S.ym)}. ارفعها من تبويب "الشهر".</section>`;
   const H = history().filter(h => h.ym < S.ym).sort((a, b) => a.ym < b.ym ? 1 : -1), prev = H[0];
   const L3 = H.slice(0, 3), avg = L3.length ? L3.reduce((s, h) => s + h.total, 0) / L3.length : null;
   const pq = (S.payQ || '').trim().toLowerCase(); const by = P.emps.filter(x => (!S.payJob || x.job === S.payJob) && (!pq || x.name.toLowerCase().includes(pq)));
@@ -2743,7 +2754,7 @@ function bindAtt() {
 
 // ---------- tab: completion & complete errors ----------
 function viewComp(P) {
-  if (!P.hasData) return `<section class="panel empty">لسه مفيش ملفات لشهر ${ml(S.ym)}.</section>`;
+  if (!P.hasData) return noData();
   const R = S.cfg.rules.complete;
   const list = P.emps.filter(x => x.fileReqAuto || x.fileDoneAuto || x.fileReq).sort((a, b) => (b.fileReq - a.fileReq));
   const T = list.reduce((s, x) => ({ r: s.r + x.fileReq, d: s.d + x.fileDone }), { r: 0, d: 0 });
@@ -2760,7 +2771,7 @@ function bindComp() { $$('[data-dfac]').forEach(b => b.onclick = async () => { c
 
 // ---------- tab: penalties & loans ----------
 function viewPen(P) {
-  if (!P.hasData) return `<section class="panel empty">لسه مفيش ملفات لشهر ${ml(S.ym)}.</section>`;
+  if (!P.hasData) return noData();
   const pens = P.emps.flatMap(x => x.penalties.map(p => ({ ...p })));
   const loans = P.emps.flatMap(x => x.loans);
   const lt = {}; loans.filter(l => !l.off).forEach(l => lt[l.emp] = (lt[l.emp] || 0) + l.amount);
@@ -2800,7 +2811,7 @@ function bindPen() {
 
 // ---------- tab: analytics ----------
 function viewAna(P) {
-  if (!P.hasData) return `<section class="panel empty">لسه مفيش ملفات لشهر ${ml(S.ym)}.</section>`;
+  if (!P.hasData) return noData();
   const cur = closed() && S.snaps[S.ym] ? S.snaps[S.ym] : PP.snapshot(P);
   const C = PP.compare(cur, history());
   if (!C.prevYm) return `<section class="panel"><h2>التحليلات</h2><div class="callout warn"><b>مفيش شهر قبل ${ml(S.ym)} محفوظ.</b> ارفع ملف المرتبات النهائي للشهر اللي فات (وأي شهور قبله) من تبويب "الشهر"، أو اقفل الشهور من الأداة، والمقارنة هتظهر هنا.</div></section>`;
@@ -2841,7 +2852,7 @@ function bindAna() { $$('[data-jobx]').forEach(t => t.onclick = () => { S.anaJob
 
 // ---------- tab: top performers ----------
 function viewPerf(P) {
-  if (!P.hasData) return `<section class="panel empty">لسه مفيش ملفات لشهر ${ml(S.ym)}.</section>`;
+  if (!P.hasData) return noData();
   const pf = perfOf(P), ret = P.ret, prev = S.snaps[addM(S.ym, -1)];
   const RW = S.cfg.rules.perf || {};
   const bar = (v, c) => `<div class="track" style="height:8px;background:var(--sunk);border-radius:3px;overflow:hidden;min-width:60px"><span style="display:block;height:100%;width:${Math.round(v * 100)}%;background:var(${c})"></span></div>`;
@@ -3000,7 +3011,7 @@ function bindRules() {
 
 // ---------- tab: downloads ----------
 function viewOut(P) {
-  if (!P.hasData) return `<section class="panel empty">لسه مفيش ملفات لشهر ${ml(S.ym)}.</section>`;
+  if (!P.hasData) return noData();
   const insta = P.emps.filter(x => x.instapay).length;
   const q = (S.slipQ || '').trim().toLowerCase(); const hits = q ? P.emps.filter(x => x.name.toLowerCase().includes(q) || JOB_AR[x.job].includes(q)) : [];
   return `<section class="panel"><h2>قسيمة موظف</h2><p class="sub">دوّر بالاسم ونزّل قسيمته PDF لوحده.</p>
@@ -3286,7 +3297,7 @@ function fzCalc(P) {
   return { emps: out, fixes, warn, total: out.reduce((s, e) => s + e.total, 0), loans: out.reduce((s, e) => s + e.loanFz, 0), net: out.reduce((s, e) => s + e.net, 0), vac: M.vac || [] };
 }
 function viewFz(P) {
-  if (!P.hasData) return `<section class="panel empty">لسه مفيش ملفات لشهر ${ml(S.ym)}.</section>`;
+  if (!P.hasData) return noData();
   const F = fzCalc(P), ro = !S.canWrite || closed(), BL = { fz: 'الدقي', hr: 'الهرم', half: 'نص ونص' }, MD = { full: ['كامل', 'acc'], near: ['شبه كامل', 'warn'], split: ['مقسوم', 'mute'] };
   const byJob = {}; for (const e of F.emps) byJob[e.job] = (byJob[e.job] || 0) + e.total;
   const card = e => `<details class="pwho" data-fzd="${esc(e.name)}"${(S.fzOpen || new Set()).has(e.name) ? ' open' : ''}><summary><b>${esc(e.name)}</b> <span class="chip ${MD[e.mode][1]}">${MD[e.mode][0]}</span> <span class="muted" style="font-size:12px">${JOB_AR[e.job]} · ${fmt(e.fz)}/${fmt(e.tot)} يوم (${pct(e.ratio)})</span> <span class="num" style="float:left"><b>${fm2(e.total)}</b></span></summary>

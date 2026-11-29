@@ -435,5 +435,5 @@ function cPrl(){const s=$('#prM');if(s)s.onchange=()=>{PRL.ym=s.value;PRL.emp=nu
 }
 window.addEventListener('beforeunload',e=>{if(PRL.dirty||PRL.cfgDirty){e.preventDefault();e.returnValue=''}});
 {const st=document.createElement('style');st.textContent='.prl-drop{display:inline-block;padding:5px 12px;border:1px dashed var(--brd);border-radius:8px;cursor:pointer;margin:4px 0}';document.head.appendChild(st)}
-window.PRL=PRL;window.prlD=()=>D;window.prlData=prlData;window.prlPut=prlPut;window.prlCompute=prlCompute;
+window.PRL=PRL;window.prlD=()=>D;window.prlTypeName=t=>{const T=(typeof RAW!=="undefined"&&RAW&&RAW.types)||(typeof TYPE_MAP!=="undefined"?TYPE_MAP:{});return T[t]||t};window.prlData=prlData;window.prlPut=prlPut;window.prlCompute=prlCompute;
 VIEWS.prl=[vPrl,cPrl];

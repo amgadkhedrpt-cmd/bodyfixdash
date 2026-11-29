@@ -343,7 +343,7 @@ def run_paged(ctx, qs, root, var, rng):
 
 
 # ---------- 💼 payroll-tab inputs (encrypted with the rest; from Oct 2026) ----------
-PR_FROM, PR_OPS_FROM = "2026-10", "2026-05"
+PR_FROM, PR_OPS_FROM = "2026-08", "2026-05"
 PR_ENC_Q = ("query E($orderBy:String!,$skip:Int!,$take:Int!,$rangeDate:[DateTime!]!,$branchId:ID)"
             "{patientEncounters(orderBy:$orderBy,skip:$skip,take:$take,rangeDate:$rangeDate,branchId:$branchId)"
             "{createdAt doctor{name} createdBy{name} patient{referenceId} appointment{start}}}")

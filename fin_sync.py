@@ -442,7 +442,8 @@ def pr_inputs(ctx, pg, data, ALL, t0):
         st = K.setdefault("pr_ops", {}).setdefault("all", {})
         n = 0
         for k in [k for k in ALL if k >= PR_OPS_FROM]:
-            if not (k not in st or k in ALL[-4:]) or tl():
+            ref = ALL[-4:] if NOW.astimezone(TZ).hour >= 22 else ALL[-2:]     # older package steps get paid / done later: nightly
+            if not (k not in st or k in ref) or tl():
                 continue
             rows = run_paged(ctx, [PR_OPS_Q], "createdOperationSteps", {"orderBy": "createdAt"}, mrange(k))
             out = []

@@ -200,6 +200,7 @@ button.linkbtn{background:none;border:0;padding:2px 4px;cursor:pointer;font:inhe
   const AT = new Date().toISOString();
   function srcDocs(ym){ const M = PRL.mons[ym] || {}; const up = M.uploads || {}; const upK = new Set(Object.values(up).map(c => c.kind)); const out = [];
     for (const [id,c] of Object.entries(up)) out.push({ id, ...clone(c) });
+    if (ym < '2026-10') return out;   // الشهور اللي قبل أكتوبر اتقفلت في الأداة القديمة: أرقامها من لقطة القفل بس
     let D = null; try { D = PW.prlData(ym, M) } catch(e) { console.warn('prlData', e) }
     if (D) { const auto = (kind, rows, file) => { if (upK.has(kind) || !rows || !rows.length) return; out.push({ id: `${ym}~${kind}~auto`, ym, kind, i: 0, file, uploaded: AT, auto: true, rows }) };
       const SY = 'من السحب الأوتوماتيك';

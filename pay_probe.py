@@ -35,32 +35,20 @@ with sync_playwright() as p:
         if F.SEEN.get("h", {}).get("x-user-id"): break
         pg.wait_for_timeout(1000)
 
-    print("===== 1) patientEncounters: المتغيرات والخانات")
-    def tryq(args, flds, v):
-        q = "query E(%s){patientEncounters(%s){%s}}" % (args[0], args[1], flds)
-        try:
-            r = F.gql1(ctx, q, v, "patientEncounters") or []
-            return True, r
-        except Exception as e:
-            return False, str(e)
-    def sug(m):
-        x = re.findall(r'Did you mean ([^?]+)[?]', m)
-        return x[0][:120] if x else m[:120]
-    base = ("$orderBy:String!,$skip:Int!,$take:Int!,$rangeDate:[DateTime!]!", "orderBy:$orderBy,skip:$skip,take:$take,rangeDate:$rangeDate")
-    v0 = {"orderBy": "createdAt-desc", "skip": 0, "take": 500, "rangeDate": ["2026-10-03T00:00:00.000Z", "2026-10-04T23:59:59.000Z"]}
-    ok, r = tryq(base, "id", v0)
-    print("  base:", ok, (f"rows={len(r)}" if ok else r[:300]))
-    for extra in ("filters:Filter", "branchId:ID", "patient:ID", "doctor:ID", "createdBy:ID"):
-        nm, ty = extra.split(":")
-        ok2, r2 = tryq((base[0]+",$"+nm+":"+ty, base[1]+","+nm+":$"+nm), "id", dict(v0))
-        print(f"  arg {nm}:", "✅" if ok2 else ("❌ "+sug(r2)))
-    for f in ("doctor{id name}","createdBy{id name}","doctors{name}","files{id}","last","companyId","creator{name}","createdById","doctorId","patientId","appointmentId","createdAt","updatedAt","date","start","doctor{name}","createdBy{name}","author{name}","user{name}","patient{id}","appointment{id start}","appointmentId","branch{name}","status","type","title","completed","signed","signedBy{name}","notes","content"):
-        ok3, r3 = tryq(base, "id "+f, v0)
-        if ok3:
-            k = f.split("{")[0]; nn = sum(1 for x in r3 if x.get(k) not in (None, "", []))
-            print(f"  ✅ {f}: فيها قيمة {nn}/{len(r3)}")
-        else:
-            print(f"  ❌ {f}: {sug(r3)}")
+    print("===== 1) أكتوبر كله: أعداد بس")
+    brs = F.gql(ctx, "{me{branches{id name}}}", {}, "me").get("branches") or []
+    q = ("query E($orderBy:String!,$skip:Int!,$take:Int!,$rangeDate:[DateTime!]!,$branchId:ID)"
+         "{patientEncounters(orderBy:$orderBy,skip:$skip,take:$take,rangeDate:$rangeDate,branchId:$branchId){id createdAt doctor{id} createdBy{id} appointment{id} branch{name}}}")
+    for b in brs:
+        tot = []; sk = 0
+        while True:
+            r = F.gql1(ctx, q, {"orderBy": "createdAt-asc", "skip": sk, "take": 500, "branchId": b["id"], "rangeDate": ["2026-10-01T00:00:00.000Z", "2026-10-31T23:59:59.000Z"]}, "patientEncounters") or []
+            tot += r; sk += 500
+            if len(r) < 500 or sk > 20000: break
+        same = sum(1 for x in tot if (x.get("doctor") or {}).get("id") == (x.get("createdBy") or {}).get("id"))
+        wapt = sum(1 for x in tot if x.get("appointment"))
+        brn = {(x.get("branch") or {}).get("name") for x in tot}
+        print(f"  فرع {'FIXZONE' if 'FIX' in b['name'].upper() else 'HARAM'}: encounters={len(tot)} · كتبها الدكتور نفسه={same} · كتبها حد تاني={len(tot)-same} · مربوطة بموعد={wapt} · فروع في الداتا={len(brn)}")
     print("===== 2) خلاص")
     br.close(); raise SystemExit(0)
     print("===== 2) خانة المساعد في الموعد")

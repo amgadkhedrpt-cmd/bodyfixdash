@@ -319,7 +319,7 @@ function vPrlEmps(){const E=PRL.cfg.employees||[];const F=['basic','annual','shi
 function vPrlImport(first){return `<div class="card" style="margin-top:10px"><h3>⇄ نقل البيانات من أداة المرتبات القديمة</h3>
    <div class="note">ارفع ملف النقل (prl_import.json) — فيه الموظفين وبروفايلاتهم، أرصدة السلف المرحّلة (المتبقي والقسط)، تارجت السكرتارية، والشهور المقفولة اللي فاتت (للمقارنة ومعدل البونص)، ومدخلات أكتوبر.
    بيتشفّر بالباسورد ويتحفظ — والملف نفسه امسحه من جهازك بعد كده.</div>${first?'<div class="note">لسه مفيش إعدادات مرتبات محفوظة هنا.</div>':''}
-   <label class="prl-drop pri" style="display:inline-block;margin-top:8px">📂 ارفع ملف النقل<input type="file" id="prImpF" accept=".json" hidden></label><span id="prImpSt" class="sub"></span></div>`}
+   <label class="prl-drop pri" style="display:inline-block;margin-top:8px">📂 ارفع ملف النقل<input type="file" id="prImpF" accept=".json,.txt,application/json,text/plain" hidden></label><span id="prImpSt" class="sub"></span></div>`}
 // ---------------- payslip ----------------
 function prlSlipHTML(ym,P){const n=PRL.emp;if(!n)return '';const x=P.emps.find(e=>e.name===n);if(!x)return '';const bd=PP.breakdown(x),fl=PP.bonusFlags(x),M=PRL.mons[ym],closed=M.status==='closed',I=(M.inputs||{})[n]||{};
   const f=P.fz&&P.fz.emps.find(e=>e.name===n);const sc=(P.perf||{})[n];

@@ -81,9 +81,9 @@ function prlData(ym,M){
     if(ym>=PRL_FROM&&o.paidAt&&okT(o.paidAt)&&prlYm(o.paidAt)===ym&&!PRL_FILE.test(prlN(o.name)))out.nutpay.push({Name:o.name,Doctor:o.doctor||'',Paid:o.paid,Total:o.total,Discount:o.discount,'Paid Date':prlLoc(o.paidAt),'Patient ID':o.pid||'',Branch:o.branch||'',Status:st})}
   info.opsMonths=Object.keys(po).length;
   // encounters (from a set month: only the ones the doctor wrote himself count)
-  const self=(PRL.cfg&&PRL.cfg.rules&&PRL.cfg.rules.encSelfFrom)||'2026-11';let encOther=0;
-  for(const b of Object.keys(BR)){const t=prlT('pr_enc',b,ym);if(!t)continue;for(const e of prlObj(t)){if(!ok(e))continue;if(ym>=self&&e.by&&e.doctor&&e.by!==e.doctor){encOther++;continue}out.encounters.push({Doctor:e.doctor||'','Created By':e.by||''})}}
-  info.encOther=encOther;
+  const self=(PRL.cfg&&PRL.cfg.rules&&PRL.cfg.rules.encSelfFrom)||'2026-11';let encOther=0;const encBy={};
+  for(const b of Object.keys(BR)){const t=prlT('pr_enc',b,ym);if(!t)continue;for(const e of prlObj(t)){if(!ok(e))continue;if(ym>=self&&e.by&&e.doctor&&e.by!==e.doctor){encOther++;const q=encBy[e.doctor]=encBy[e.doctor]||{};q[e.by]=(q[e.by]||0)+1;if(!window.PRL_ENC_ALL)continue}out.encounters.push({Doctor:e.doctor||'','Created By':e.by||''})}}
+  info.encOther=encOther;info.encBy=encBy;
   // penalty / bonus notes: this month and the next (a note written early next month about this month)
   const pn=((RAW.kinds||{}).pr_notes||{}).all||{};for(const k of [ym,prlAddM(ym,1)]){const t=pn[k];if(t&&t.rows)for(const n of prlObj(t))if(ok(n))out.notes.push({Details:n.details||'',Users:n.users||'',Created:prlLoc(n.createdAt)})}
   // loans: expense payments named «سلفه»
@@ -289,7 +289,7 @@ function vPrlRadar(ym,M,P){const closed=M.status==='closed';const R=prlRadar(ym,
   const curB=P.emps.reduce((s,x)=>{const b=PP.breakdown(x);return s+b.bonusDays+b.bonus},0);
   const pendAmt=Object.values(PRL.pend).reduce((s,p)=>s+(p.on?(p.val||0):0),0);
   const capW=H.cap!=null&&(curB+pendAmt)>H.cap*1.15;
-  let h='';
+  let h=prlEncReport(ym,P);
   if(!closed){h+=`<div class="card" style="margin-top:10px"><h3>💡 ترشيحات البونص<small>ولا جنيه بيتضاف من غير ما تعتمد · المعدل الطبيعي من آخر ${H.out.length} شهور مقفولة${H.avgR!=null?` = ${pc(H.avgR)} من الإيراد`:''}</small></h3>
     <div class="grid g4">${kpi('البونصات الحالية للشهر',fm(curB,0))}${kpi('السقف المتوقع',H.cap!=null?fm(H.cap,0):'—',H.rev&&H.avgR!=null?'نسبة البونص التاريخية × إيراد الشهر '+fm(H.rev,0):H.out.length?'متوسط البونصات في الشهور اللي فاتت':'محتاج شهور مقفولة')}${kpi('بعد المختار',fm(curB+pendAmt,0),capW?'⚠️ أعلى من السقف بأكتر من 15%':'')}</div>`;
     if(capW)h+=`<div class="note" style="color:var(--r)">⚠️ إجمالي البونصات (${fm(curB+pendAmt,0)}) أعلى من المعدل التاريخي المعدّل بالإيراد (${fm(H.cap,0)}) بـ ${pc((curB+pendAmt)/H.cap-1)}.</div>`;
@@ -439,3 +439,11 @@ window.addEventListener('beforeunload',e=>{if(PRL.dirty||PRL.cfgDirty){e.prevent
 {const st=document.createElement('style');st.textContent='.prl-drop{display:inline-block;padding:5px 12px;border:1px dashed var(--brd);border-radius:8px;cursor:pointer;margin:4px 0}';document.head.appendChild(st)}
 window.PRL=PRL;window.prlD=()=>D;window.prlTypeName=t=>{const T=(typeof RAW!=="undefined"&&RAW&&RAW.types)||(typeof TYPE_MAP!=="undefined"?TYPE_MAP:{});return T[t]||t};window.prlData=prlData;window.prlPut=prlPut;window.prlCompute=prlCompute;
 VIEWS.prl=[vPrl,cPrl];
+// Encounters written by someone else (rule from cfg.rules.encSelfFrom): who lost how many, and file completion under the new vs old rule
+function prlEncReport(ym,P){const B=(P.dataInfo||{}).encBy||{};if(!Object.keys(B).length)return '';
+  let P2=null;try{window.PRL_ENC_ALL=true;P2=prlCompute(ym)}catch(e){console.warn(e)}finally{window.PRL_ENC_ALL=false}
+  const res=PE.makeResolver(prlCfgFor(ym));const pct=(d,r)=>r?Math.round(d/r*100)+'%':'—';
+  const rows=Object.entries(B).map(([doc,by])=>{const n=res(doc)||doc,x=P.emps.find(e=>e.name===n),y=P2&&P2.emps.find(e=>e.name===n);const lost=Object.values(by).reduce((s,v)=>s+v,0);
+    return {n,lost,by:Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([w,c])=>`${esc(w)} (${c})`).join('، '),now:x?`${x.fileDone} من ${x.fileReq} · ${pct(x.fileDone,x.fileReq)}`:'—',old:y?`${y.fileDone} من ${y.fileReq} · ${pct(y.fileDone,y.fileReq)}`:'—'}}).sort((a,b)=>b.lost-a.lost);
+  return `<div class="card"><h3>📝 Encounters اتكتبت بإيد حد تاني<small>من ${ml((PRL.cfg.rules||{}).encSelfFrom||'2026-11')}: الـ Encounter بيتحسب للدكتور بس لو هو اللي كتبه · ده بيأثر على نسبة استكمال الملفات</small></h3>
+   ${tableHTML(['الدكتور',{t:'اتشال له',n:1},'كتبهم مين','الملفات بالقاعدة الجديدة','لو اتحسبوا (القديمة)'],rows.map(r=>[esc(r.n),r.lost,r.by,r.now,r.old]),{h:320})}</div>`}

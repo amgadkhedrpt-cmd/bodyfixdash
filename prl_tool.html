@@ -189,7 +189,7 @@ button.linkbtn{background:none;border:0;padding:2px 4px;cursor:pointer;font:inhe
   const FIELDS = { att:['Created','Duration','User','Branch','Details'], apt:['Start','Status','Type','Doctor','Branch','Patient ID','Assistants'], ops:['Status','Name','Doctor','Patient ID','Appointment','End','Paid','Branch'], enc:['Doctor','Created By'],
     notes:['Details','Users','Created'], loans:['Amount','Expense Info','Details','Refunded','Created'], trk:['n','d','c'], nutpay:['Name','Doctor','Paid','Total','Discount','Paid Date','Patient ID','Branch','Status'],
     req:['t','n','e','ts','f','to','h','pt','r','a','dec','dn','ft','tt'], pts:['Created','ID','Branch'], apth:['d','doc','pid'], docerr:['التاريخ','اسم المريض','نوع الخطأ','الخدمة','الاسم في النظام','المسؤول','عدد المواعيد','عدد العمليات'] };
-  const EXTRA = ['snap','frozen','uploads','trk','req','docerr','bonusLog','prevLoans','note','imported','prevNext'];
+  const EXTRA = ['snap','frozen','uploads','trk','req','docerr','bonusLog','prevLoans','note','imported','prevNext','asOf','claudeLog'];
   const L = { cfg:[], mon:[], snap:[], log:[], src:{} };
   const clone = o => o == null ? o : JSON.parse(JSON.stringify(o));
   const arr = (kind, o) => FIELDS[kind].map(f => o[f] ?? '');
@@ -232,7 +232,7 @@ button.linkbtn{background:none;border:0;padding:2px 4px;cursor:pointer;font:inhe
   function setDoc(path, d){ const [col, ...rest] = path.split('/'); const id = rest.join('/'); d = clone(d);
     if (col === 'cfg') { PRL.cfg = Object.assign({ log: (PRL.cfg || {}).log || [], toolLog: (PRL.cfg || {}).toolLog || [] }, d); stale(); emit('cfg'); emit('src'); return saveCfg() }
     if (col === 'mon') { const M = PRL.mons[id] || {}; const keep = {}; for (const k of EXTRA) if (M[k] !== undefined) keep[k] = M[k]; const N = Object.assign(keep, d);
-      if (N.status !== 'closed') delete N.frozen; else if (!N.frozen && M.status !== 'closed') { try { PRL.mons[id] = N; const P = PW.prlCompute(id); const fr = Object.assign({}, P); delete fr.cfg; N.frozen = clone(fr); N.frozen.cfg = Object.assign({}, PRL.cfg, N.cfgUsed || {}) } catch (e) { console.warn(e) } }
+      if (N.status !== 'closed') { delete N.frozen; delete N.asOf } else if (!N.frozen && M.status !== 'closed') { N.asOf = N.asOf || N.closedAt || new Date().toISOString(); try { PRL.mons[id] = N; const P = PW.prlCompute(id); const fr = Object.assign({}, P); delete fr.cfg; N.frozen = clone(fr); N.frozen.cfg = Object.assign({}, PRL.cfg, N.cfgUsed || {}) } catch (e) { console.warn(e) } }
       PRL.mons[id] = N; stale(); emit('mon'); emit('src', id); return saveMon(id) }
     if (col === 'snap') { const M = PRL.mons[id] = PRL.mons[id] || { inputs: {}, status: 'open' }; M.snap = d; emit('snap'); return saveMon(id) }
     if (col === 'src') { const ym = d.ym || id.split('~')[0]; if (ym === 'all') { G = gsrcDocs(); G = G.filter(c => c.id !== id); G.push({ id, ...d }); emit('src', 'all'); return Promise.resolve() }
@@ -1634,6 +1634,24 @@ async function autoAppraisal() {
       await setMon({ apprAuto: [...(mon().apprAuto || []), ...hits.map(h => ({ emp: h.emp, old: h.old, from: h.from, to: h.to }))] });
       for (const h of hits) logChange(`${h.emp}: التقييم القادم (تلقائي)`, h.old, emps.find(x => x.name === h.emp).nextAppraisal, S.ym); toast(`حدّثت ميعاد التقييم لـ ${hits.map(h => h.emp).join('، ')}`) } } finally { apprBusy = false }
 }
+// ---------- new employees: names in this month's files that aren't linked to anyone ----------
+function newEmps(P) {
+  if (!P || closed()) return []; const U = P.unknown || {}, src = {}, al = S.cfg.aliases || {};
+  for (const [k, l] of [['attendance', 'البصمة'], ['doctors', 'المواعيد'], ['tracker', 'التريكر'], ['notes', 'الملاحظات'], ['loans', 'السلف'], ['docerr', 'أخطاء الكومبليت']]) for (const n of (U[k] || [])) if (n && !(n in al)) (src[n] = src[n] || []).push(l);
+  const first = {}; const see = (n, v) => { const d = PE.toDate(v); if (!d || !src[n]) return; const x = ds(d); if (!first[n] || x < first[n]) first[n] = x };
+  try { for (const r of rows('att')) see(String(r.User || '').trim(), r.Created); for (const r of rows('apt')) see(String(r.Doctor || '').trim(), r.Start) } catch (e) { }
+  return Object.entries(src).map(([n, w]) => ({ n, w, d: first[n] || '' }));
+}
+function newEmpPanel(P) {
+  const L = newEmps(P); if (!L.length) return '';
+  return `<section class="panel" style="border:2px solid var(--warn, #d9a400)"><h2>👤 موظفين جداد في ${ml(S.ym)} (${L.length})</h2><p class="sub">الأسامي دي ظهرت في ملفات الشهر ومش متسجلة في الموظفين، فمرتبها مش بيتحسب. ارفع عقد / عرض العمل والأداة تطلّع البيانات منه، أو لو الاسم ده لموظف موجود اختاره. الشهر مش هيتقفل غير لما كلهم يتحلّوا.</p>
+   <div class="tbl"><table><thead><tr><th>الاسم</th><th>ظهر في</th><th>أول يوم</th><th></th></tr></thead><tbody>${L.map(x => `<tr><td><b>${esc(x.n)}</b></td><td>${esc(x.w.join('، '))}</td><td class="num">${x.d ? x.d.slice(8) + '/' + x.d.slice(5, 7) : '—'}</td><td>${S.canWrite ? `<div class="row" style="gap:6px;flex-wrap:wrap"><label class="slotbtn need">📄 ارفع العقد<input type="file" class="vh" data-neoffer="${esc(x.n)}" accept=".pdf"></label><select data-nealias="${esc(x.n)}" aria-label="ربط ${esc(x.n)}"><option value="?">ده مش جديد، ده…</option>${S.cfg.employees.filter(e => e.active !== false).map(e => `<option value="${esc(e.name)}">${esc(e.name)}</option>`).join('')}</select><button type="button" class="mini" data-neign="${esc(x.n)}">مش موظف</button></div>` : ''}</td></tr>`).join('')}</tbody></table></div></section>`;
+}
+function bindNewEmp() {
+  $$('[data-neoffer]').forEach(i => { i.onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) readOffer(f, i.dataset.neoffer) } });
+  $$('[data-nealias]').forEach(s => s.onchange = async () => { if (s.value === '?') return; const a = { ...S.cfg.aliases, [s.dataset.nealias]: s.value }; await W(S.db.doc('cfg/main').set({ ...S.cfg, aliases: a }), 'اتربط'); logChange(`ربط اسم "${s.dataset.nealias}"`, '', s.value) });
+  $$('[data-neign]').forEach(b => b.onclick = async () => { const n = b.dataset.neign; if (await W(S.db.doc('cfg/main').set({ ...S.cfg, aliases: { ...S.cfg.aliases, [n]: '' } }), 'اتجاهل')) logChange(`ربط اسم "${n}"`, '', 'تجاهل') });
+}
 function render() {
   $$('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === S.tab));
   if (S.tab === 'setup' || !S.cfg) { $('#main').innerHTML = viewSetup(); bindSetup(); return }
@@ -1641,8 +1659,9 @@ function render() {
   let unk = Object.values(P.unknown).reduce((s, a) => s + a.length, 0); if (P.hasData) { try { const A = alerts(P); const dis = new Set(mon().dismissed || []); unk += Object.values(A).reduce((s, a) => s + a.filter(x => !isDis(dis, x)).length, 0) } catch (e) { console.error(e) } }
   const bd = $('#tabs button[data-t=month] .badge'); if (bd) { bd.hidden = !unk; bd.textContent = unk }
   const V = { month: viewMonth, pay: viewPay, att: viewAtt, comp: viewComp, pen: viewPen, ana: viewAna, fz: viewFz, perf: viewPerf, emp: viewEmp, rules: viewRules, out: viewOut }[S.tab] || viewMonth;
-  $('#main').innerHTML = V(P);
+  $('#main').innerHTML = (['month', 'pay'].includes(S.tab) ? newEmpPanel(P) : '') + V(P);
   ({ month: bindMonth, pay: bindPay, att: bindAtt, comp: bindComp, pen: bindPen, ana: bindAna, fz: bindFz, perf: bindPerf, emp: bindEmp, rules: bindRules, out: bindOut }[S.tab] || (() => { }))(P);
+  bindNewEmp();
   // controls that can appear on any tab (the missing-data banner)
   $$('[data-slotadd]').forEach(i => { i.onchange = e => { const fs = [...e.target.files]; const k = i.dataset.slotadd; e.target.value = ''; if (fs.length) { S.tab = 'month'; handleFiles(fs, { slot: k, append: k }) } } });
   $$('[data-go]').forEach(b => { b.onclick = ev => { ev.stopPropagation(); goAlert(b.dataset.go) } });
@@ -2167,7 +2186,7 @@ function bindMonth(P) {
   $$('[data-delsnap]').forEach(b => b.onclick = () => confirmBtn(b, () => W(S.db.doc('snap/' + b.dataset.delsnap).delete(), 'اتمسح')));
   bindAlias();
   $$('[data-atype]').forEach(s => s.onchange = async () => { if (!s.value) return; if (s.value === '__ign') { await W(S.db.doc('cfg/main').set({ ...S.cfg, ignoredTypes: [...(S.cfg.ignoredTypes || []), s.dataset.atype] }), 'اتسجل'); return } const t = { ...S.cfg.aptTypes, [s.dataset.atype]: s.value }; await W(S.db.doc('cfg/main').set({ ...S.cfg, aptTypes: t }), 'اتربط'); logChange(`نوع موعد "${s.dataset.atype}"`, '', SESS_AR[s.value]) });
-  $('#closeM')?.addEventListener('click', e => confirmBtn(e.currentTarget, async () => { const sp = PP.snapshot(P, perfOf(P)); { const RV = opsRevenue(); if (RV && RV.T) sp.rev = { T: RV.T, other: RV.other, tot: RV.tot, n: RV.n } } { const inputs = { ...(mon().inputs || {}) }; let ch = false; for (const x of P.emps) for (const [kk, t] of Object.entries(x.D.targets || {})) if (!t.typed) { inputs[x.name] = { ...(inputs[x.name] || {}), ['n_' + kk]: t.next }; ch = true } if (ch) await setMon({ inputs }) } await W(S.db.doc('snap/' + S.ym).set({ ...sp, closedAt: new Date().toISOString() })); await setMon({ status: 'closed', closedAt: new Date().toISOString(), cfgUsed: { rules: S.cfg.rules, employees: S.cfg.employees, aliases: S.cfg.aliases } }, `${ml(S.ym)} اتقفل`); logChange('قفل الشهر', '', fmt(P.total), S.ym) }));
+  $('#closeM')?.addEventListener('click', e => confirmBtn(e.currentTarget, async () => { { const NE = newEmps(P); if (NE.length) { toast(`مينفعش يتقفل: فيه ${NE.length} موظف جديد مش متسجل (${NE.map(x => x.n).join('، ')})`); return } } const sp = PP.snapshot(P, perfOf(P)); { const RV = opsRevenue(); if (RV && RV.T) sp.rev = { T: RV.T, other: RV.other, tot: RV.tot, n: RV.n } } { const inputs = { ...(mon().inputs || {}) }; let ch = false; for (const x of P.emps) for (const [kk, t] of Object.entries(x.D.targets || {})) if (!t.typed) { inputs[x.name] = { ...(inputs[x.name] || {}), ['n_' + kk]: t.next }; ch = true } if (ch) await setMon({ inputs }) } await W(S.db.doc('snap/' + S.ym).set({ ...sp, closedAt: new Date().toISOString() })); await setMon({ status: 'closed', closedAt: new Date().toISOString(), cfgUsed: { rules: S.cfg.rules, employees: S.cfg.employees, aliases: S.cfg.aliases } }, `${ml(S.ym)} اتقفل`); logChange('قفل الشهر', '', fmt(P.total), S.ym) }));
   $('#reopen')?.addEventListener('click', e => confirmBtn(e.currentTarget, async () => { await setMon({ status: 'open' }, 'الشهر اتفتح'); logChange('فتح الشهر تاني', '', '', S.ym) }));
 }
 

@@ -1,0 +1,13 @@
+name: prl store test (temporary)
+on:
+  push:
+    paths: ['prl_store_test.py']
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python prl_store_test.py
+        env:
+          SHEET_KEY: ${{ secrets.SHEET_KEY }}
+          SHEET_URL: https://script.google.com/macros/s/AKfycbzZGsDjI5dBNQi5YrD2nFQtlayUmhNmj0PO68nJeqPNL4qhYTqNk-YZJg5obR-gEAA/exec

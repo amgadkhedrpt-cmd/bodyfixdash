@@ -38,7 +38,9 @@ jobs:
           GMAIL_APP_PASS:  ${{ secrets.GMAIL_APP_PASS }}
           SHEET_KEY:       ${{ secrets.SHEET_KEY }}
           SHEET_URL: https://script.google.com/macros/s/AKfycbzZGsDjI5dBNQi5YrD2nFQtlayUmhNmj0PO68nJeqPNL4qhYTqNk-YZJg5obR-gEAA/exec
-        run: python fin_sync.py > /tmp/fin.log 2>&1; tail -c 300 /tmp/fin.log | grep -o '"secs": [0-9]*' ; python -c "import json;m=json.load(open('data/fin_meta.json'));print('errors',m.get('errors'));print('payroll',m.get('payroll'));print('written',m.get('written'));print('secs',m.get('secs'))"
+        run: |
+          python fin_sync.py > /tmp/fin.log 2>&1 || true
+          python -c "import json;m=json.load(open('data/fin_meta.json'));print('errors',m.get('errors'));print('payroll',m.get('payroll'));print('written',m.get('written'));print('secs',m.get('secs'))"
       - name: Commit
         run: |
           git config user.name  "github-actions[bot]"

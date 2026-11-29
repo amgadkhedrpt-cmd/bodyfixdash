@@ -35,32 +35,17 @@ with sync_playwright() as p:
         if F.SEEN.get("h", {}).get("x-user-id"): break
         pg.wait_for_timeout(1000)
 
-    print("===== 1) Logs: التابات")
-    pg.goto(C.SITE + "/logs/attendance", wait_until="domcontentloaded", timeout=60000); pg.wait_for_timeout(6000)
-    try:
-        tabs = pg.eval_on_selector_all("[role=tab], a, button", "els => els.map(e => (e.innerText||'').trim()).filter(t => t && t.length < 30)")
-        print("  نصوص:", sorted(set(tabs))[:80])
-        hh = sorted({h for h in pg.eval_on_selector_all("a[href]", "els => els.map(e => e.getAttribute('href'))") if h and h.startswith("/logs")})
-        print("  لينكات logs:", hh)
-    except Exception as e:
-        print("  tabs:", str(e)[:120])
-    for t in ("Encounters", "Encounter", "encounters", "الزيارات", "Clinical Notes"):
-        n0 = len(F.CAPT)
+    print("===== 1) Encounters: أسامي الاستعلامات (من اقتراحات السيرفر)")
+    for root in ("encounters","encounter","userEncounters","createdEncounters","patientEncounters","clinicalNotes","encountersLogs","logsEncounters","totalEncounters","userNotes"):
         try:
-            loc = pg.get_by_text(t, exact=True)
-            if not loc.count(): continue
-            loc.first.click(timeout=4000); pg.wait_for_timeout(7000)
+            F.gql1(ctx, "{%s{id}}" % root, {}, root); print(f"  ✅ {root}: اشتغل من غير متغيرات")
         except Exception as e:
-            print("  click", t, str(e)[:80]); continue
-        print(f"  ضغطت «{t}» → {pg.url.replace(C.SITE,'')}")
-        for nm, root, b in ops_since(n0):
-            if re.search(r"me$|Flags|NOTIFICATION|LAST_ATTENDANCE|BRANCH", nm + root): continue
-            q = b.get("query") or ""
-            flds = sorted(set(re.findall(r"\b([a-zA-Z_]\w*)\b", q[q.find("{", q.find(root)):] if root in q else "")))[:70]
-            print(f"   op={nm} root={root} vars={sorted((b.get('variables') or {}).keys())}")
-            print(f"   fields={flds}")
-        break
-
+            m = str(e)
+            sug = re.findall(r'Did you mean ([^?]+)\?', m)
+            need = re.findall(r'argument \\?"(\w+)\\?" of type \\?"([^"\\]+)', m)
+            print(f"  {root}: {('اقتراح: '+sug[0]) if sug else ''} {('محتاج: '+str(need)) if need else ''} {'' if (sug or need) else m[:150]}")
+    print("===== 2) خلاص")
+    br.close(); raise SystemExit(0)
     print("===== 2) خانة المساعد في الموعد")
     brs = F.gql(ctx, "{me{branches{id name}}}", {}, "me").get("branches") or []
     bid = next((b["id"] for b in brs if "FIXZONE" not in b["name"].upper().replace(" ", "")), brs[0]["id"] if brs else None)

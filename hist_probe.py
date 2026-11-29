@@ -106,7 +106,8 @@ async def run(gql_call, page, cookie, headers, appts):
         cat = "بمكالمة اترد عليها" if any(c[2] > 0 and c[1] != "miss" for c in L) else "اتصلت وما ردش" if any(c[1] == "out" for c in L) else "مفيش أي مكالمة"
         k["اتقارن"] += 1; k[cat] += 1
         s = (a.get("status") or "").lower()
-        if cat != "بمكالمة اترد عليها" and ("cancel" in s or ("no" in s and "show" in s)): k["من غير اتصال واعتذر/ما جاش"] += 1
+        res = "اعتذر (Cancel)" if "cancel" in s else ("ما جاش (No Show)" if ("no" in s and "show" in s) else ("حضر" if any(x in s for x in ("complet", "check", "progress")) else "لسه/غيره:" + s))
+        k[cat + " → " + res] += 1
     print("events:", len(ev), "· appointment not in fetched list:", miss_appt)
     for by, k in sorted(R.items(), key=lambda x: -x[1]["n"]):
         if k["n"] < 3: continue

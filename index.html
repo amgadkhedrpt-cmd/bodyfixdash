@@ -14830,6 +14830,28 @@ var PLAN_FAM=[
   ['come','📅','الحضور','#38bdf8',['conf','confsp','conftoday','late','sudden','waittoday','waitnext','waitnut']],
   ['sys','🧾','السيستم مظبوط','#a78bfa',[]]];
 function planFamOf(g){ for(var i=0;i<PLAN_FAM.length-1;i++) if(PLAN_FAM[i][4].indexOf(g)>=0) return PLAN_FAM[i][0]; return 'sys'; }
+/* 🔎 بحث + أقسام في خطة اليوم — عرض بس (مش بيغيّر أي مهمة ولا حساب) */
+var PLAN_Q='', PLAN_CAT='all'; try{ PLAN_CAT=localStorage.getItem('planCat')||'all'; }catch(e){}
+var PLAN_CATS=[['all','الكل','📋'],['urg','عاجل دلوقتي','🔴'],['call','مكالمات وتأكيدات','📞'],['clinic','في العيادة','🏥'],['money','فلوس وفواتير','💰'],['past','مراجعات وأيام فاتت','🗂️'],['mgr','المدير','👔'],['other','تانية','•']];
+var PLAN_CAT_OF=(function(){ var M={}, A={call:'conf conftoday confsp call mcall mcallup waitnext waitnut recur streak risk miss idle drop fuin trcall evalamg kashf nopkgnext stop',
+  clinic:'waittoday nonext renew renewnx eval evalamgd evfix kashf0 svc nopkg late visit hvisit fix drmove', money:'debt debtph noinv invrev invfix aud sudden',
+  past:'past evoutold evoutc evout nonextrev stale stalefin', mgr:'mgr dup'}; Object.keys(A).forEach(function(c){ A[c].split(' ').forEach(function(g){ M[g]=c; }); }); return M; })();
+var PLAN_HOTG={conf:1,conftoday:1,debt:1,sudden:1,late:1,mcall:1,nopkg:1,confsp:1};
+function planQN(s){ return normAr(String(s||'').replace(/<[^>]+>/g,' ')).toLowerCase(); }
+function planQHit(t,g,q){ if(!q) return true; var gt=PLAN_GT[g]||['','']; if(planQN(gt[1]).indexOf(q)>=0) return true;
+  if(planQN([t.name,t.phone,t.kind,t.what,(t.lines||[]).join(' ')].join(' ')).indexOf(q)>=0) return true;
+  var d=q.replace(/\D/g,''); return d.length>=4&&String(t.phone||'').replace(/\D/g,'').indexOf(d)>=0; }
+function planCatOk(g,open){ var c=PLAN_CAT; if(c==='all') return true; if(c==='urg') return !!(PLAN_HOTG[g]&&open); return (PLAN_CAT_OF[g]||'other')===c; }
+function planQSet(v){ PLAN_Q=v; planRender(); var e=document.getElementById('planQ'); if(e){ e.focus(); try{ e.setSelectionRange(v.length,v.length); }catch(_){} } }
+function planCatSet(c){ PLAN_CAT=c; try{ localStorage.setItem('planCat',c); }catch(e){} planRender(); }
+function planQBar(L){
+  var q=planQN(PLAN_Q).trim(), cnt={all:0};
+  (L||[]).forEach(function(t){ var st=planState(t); if(st==='done'||st==='snz') return; (t.grp&&t.grp.length?t.grp:['other']).forEach(function(g){ if(PLAN_VIEW&&planOwner(t,g)!==PLAN_VIEW) return; if(!planQHit(t,g,q)) return;
+    var c=PLAN_CAT_OF[g]||'other'; cnt[c]=(cnt[c]||0)+1; cnt.all++; if(PLAN_HOTG[g]) cnt.urg=(cnt.urg||0)+1; }); });
+  return '<div style="background:var(--card);border:1px solid var(--brd);border-radius:12px;padding:8px 10px;margin-bottom:10px">'+
+    '<div style="margin-bottom:7px"><input id="planQ" type="search" value="'+alEsc(PLAN_Q)+'" oninput="planQSet(this.value)" placeholder="🔎 دوّري باسم المهمة أو المريض أو الرقم" style="width:100%;box-sizing:border-box;background:var(--bg);border:1px solid '+(PLAN_Q?'#2563eb':'var(--brd)')+';color:var(--txt);border-radius:9px;padding:7px 10px;font-family:Cairo,sans-serif;font-size:.7rem"></div>'+
+    '<div style="display:flex;gap:6px;flex-wrap:wrap">'+PLAN_CATS.filter(function(c){ return c[0]!=='other'||cnt.other; }).map(function(c){ var on=PLAN_CAT===c[0], n=cnt[c[0]]||0;
+      return '<button onclick="planCatSet(\''+c[0]+'\')" style="white-space:nowrap;cursor:pointer;border:1px solid '+(on?'#2563eb':'var(--brd)')+';background:'+(on?'rgba(37,99,235,.25)':'transparent')+';color:var(--txt);border-radius:999px;padding:3px 11px;font-family:Cairo,sans-serif;font-size:.64rem;font-weight:'+(on?800:600)+'">'+c[2]+' '+c[1]+' <b style="color:'+(n?(c[0]==='urg'?'var(--r)':'#f59e0b'):'var(--g)')+'">'+n+'</b></button>'; }).join('')+'</div></div>'; }
 function planRenderV2(all,mineT,ALLN){
   var L=mineT, sel=function(css){ return 'background:var(--bg);border:1px solid var(--brd);color:var(--txt);border-radius:7px;padding:4px 8px;font-family:Cairo,sans-serif;font-size:.64rem'+(css||''); };
   var tab=function(id,t){ var on=PLAN_V2TAB===id; return '<span onclick="PLAN_V2TAB=\''+id+'\';planRender()" style="cursor:pointer;border:1px solid '+(on?'#2563eb':'var(--brd)')+';background:'+(on?'#2563eb':'transparent')+';color:'+(on?'#fff':'var(--txt)')+';border-radius:999px;padding:3px 11px;font-size:.64rem;font-weight:700">'+t+'</span>'; };
@@ -14857,11 +14879,13 @@ function planRenderV2(all,mineT,ALLN){
   try{ uT=(L||[]).filter(function(t){ return t.urgent&&planState(t)!=='done'; }).slice(0,5); if(uT.length) urg=uT.map(planRow).join('')+urg; }catch(e){}
   if(urg) h+='<details'+(uT.length?' open':'')+' style="background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.4);border-radius:10px;padding:7px 11px;margin-bottom:10px"><summary style="cursor:pointer;font-weight:800;font-size:.68rem;color:var(--r)">⚠️ محتاج تتصرفي دلوقتي'+(uT.length?' ('+uT.length+')':'')+'</summary>'+urg+'</details>';
   if(typeof AUD_DATA!=='undefined'&&!AUD_DATA) h+='<div style="font-size:.62rem;color:#f59e0b;padding:6px 10px;border:1px dashed #f59e0b;border-radius:8px;margin-bottom:8px">⏳ لسه بيحمّل مهام الفلوس والتحصيل والكومبليت — ثواني وهتظهر</div>';
+  h+=planQBar(L); var PQ=planQN(PLAN_Q).trim(), PQN=0;
   // 🗂️ كل نوع مهام = كارت · دوسة تفتحه بعرض الصف (فيه المسئولة والفلاتر والمرضى — زي الشكل القديم بالظبط)
   var HOT={conf:1,conftoday:1,debt:1,sudden:1,late:1,mcall:1,nopkg:1,confsp:1,mgr:1};
   var SECS=[['mgr','👔 محتاج المدير'],['morning','☀️ أول الشيفت'],['rec','🧾 عند الاستقبال'],['office','📋 شغل مكتب'],['evening','🌙 آخر اليوم']];
   SECS.forEach(function(sc){ var arr=L.filter(function(t){ return t.sec===sc[0]; }); if(!arr.length) return;
-    var G={}, order=[]; arr.forEach(function(t){ (t.grp&&t.grp.length?t.grp:['other']).forEach(function(g){ if(PLAN_VIEW&&planOwner(t,g)!==PLAN_VIEW) return; if(!G[g]){ G[g]={open:[],done:[],snz:[],all:[]}; order.push(g); } var s1=planState(t); G[g].all.push(t); (s1==='done'?G[g].done:s1==='snz'?G[g].snz:G[g].open).push(t); }); });
+    var G={}, order=[]; arr.forEach(function(t){ (t.grp&&t.grp.length?t.grp:['other']).forEach(function(g){ if(PLAN_VIEW&&planOwner(t,g)!==PLAN_VIEW) return; if(PQ&&!planQHit(t,g,PQ)) return; if(!G[g]){ G[g]={open:[],done:[],snz:[],all:[]}; order.push(g); } var s1=planState(t); G[g].all.push(t); (s1==='done'?G[g].done:s1==='snz'?G[g].snz:G[g].open).push(t); }); });
+    order=order.filter(function(g){ return planCatOk(g,G[g].open.length); }); PQN+=order.length;
     if(!order.length) return;
     order.sort(function(a,b){ var A=G[a],B=G[b]; return (!A.open.length)-(!B.open.length)||(HOT[b]?1:0)-(HOT[a]?1:0)||B.open.length-A.open.length; });
     var live=arr.filter(function(t){ return planState(t)!=='snz'; }), dn=live.filter(function(t){ return planState(t)==='done'; }).length;
@@ -14880,6 +14904,7 @@ function planRenderV2(all,mineT,ALLN){
         (q.snz.length?'<div style="font-size:.56rem;color:var(--mute)">⏭ '+q.snz.length+' متأجلين</div>':'')+
         '<div style="height:5px;background:var(--bg);border-radius:4px;overflow:hidden;margin-top:6px"><div style="height:100%;width:'+pc+'%;background:'+(pc>=80?'var(--g)':hot?'var(--r)':'#f59e0b')+'"></div></div></div>'; });
     h+='</div>'; });
+  if(all.length&&!PQN&&(PQ||PLAN_CAT!=='all')) h+='<div style="padding:20px;text-align:center;color:var(--mute);font-size:.7rem">مفيش مهام '+(PQ?'فيها «'+alEsc(PLAN_Q)+'» ':'')+'في القسم ده <button onclick="PLAN_Q=\'\';planCatSet(\'all\')" style="margin-inline-start:8px;background:transparent;border:1px solid var(--brd);color:var(--txt);border-radius:7px;padding:3px 10px;font-family:Cairo,sans-serif;cursor:pointer">اعرضي الكل</button></div>';
   if(!all.length) h+='<div style="padding:30px;text-align:center;color:var(--mute)">مفيش مهام النهارده 🎉</div>';
   else if(PLAN_VIEW&&!L.length) h+='<div style="padding:24px;text-align:center;color:var(--mute)">مفيش مهام متعيّنة على '+alEsc(PLAN_VIEW)+' النهارده <button onclick="planClearView()" style="margin-inline-start:8px;background:transparent;border:1px solid var(--brd);color:var(--txt);border-radius:8px;padding:4px 12px;font-family:Cairo,sans-serif">عرض كل المهام</button></div>';
   return h; }

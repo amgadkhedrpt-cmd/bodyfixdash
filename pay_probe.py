@@ -14,6 +14,11 @@ try:
         t = (K.get(kind) or {}).get(b, {}).get(YM)
         if not t: return [], []
         return t.get("cols") or [], t.get("rows") or []
+    for kind in ("att","apt","ops","exp","docerr"):
+        for b,v in (K.get(kind) or {}).items():
+            ks=sorted(v.keys()) if isinstance(v,dict) else type(v).__name__
+            print("  struct",kind,b,(ks[:2],ks[-3:]) if isinstance(ks,list) else ks, type(v.get(YM)).__name__ if isinstance(v,dict) else "", (list(v.get(YM).keys())[:6] if isinstance(v,dict) and isinstance(v.get(YM),dict) else ""))
+    print("  top keys:", list(D.keys())[:20])
     for kind in ("att", "apt", "ops", "exp", "pay", "inv", "docerr"):
         for b in sorted((K.get(kind) or {}).keys()):
             c, r = rows(kind, b)
@@ -84,7 +89,7 @@ with sync_playwright() as p:
         except Exception as e:
             print(f"  {tname}: -", str(e)[:100])
     # افتح الصفحات اللي ممكن يكون فيها الـ Encounters والـ Notes وسجّل الاستعلامات اللي بتطلبها
-    for path in ("/encounters", "/patients/encounters", "/reports/encounters", "/medical/encounters", "/notes", "/logs/notes", "/tasks", "/logs/actions", "/logs"):
+    for path in ("/analytics", "/logs", "/logs/encounters", "/analytics/encounters", "/encounters/list", "/medical-records", "/clinical", "/logs/attendance", "/logs/notes", "/settings"):
         n0 = len(F.CAPT)
         try:
             pg.goto(C.SITE + path, wait_until="domcontentloaded", timeout=60000); pg.wait_for_timeout(7000)
@@ -98,5 +103,9 @@ with sync_playwright() as p:
             root = (re.findall(r"^\s*(\w+)", body) or ["?"])[0]
             ops.append(f"{nm}/{root}")
         print(f"  {path} → {pg.url.replace(C.SITE,'')} · {sorted(set(ops))[:20]}")
+        try:
+            hh=sorted({h for h in pg.eval_on_selector_all("a[href]", "els => els.map(e => e.getAttribute('href'))") if h and h.startswith("/") and not re.search(r"\d{3,}|[0-9a-f]{8}-", h)})
+            print("     links:", hh[:60])
+        except Exception: pass
     br.close()
 # rerun

@@ -13069,9 +13069,10 @@ function planOpen(){
 function planLoad(){
   try{ planShiftsLoad(); }catch(e){}
   if(typeof REQ_SCRIPT_URL==='undefined'||!REQ_SCRIPT_URL) return;
+  if(planLoad._busy&&Date.now()-planLoad._busy<46000) return; planLoad._busy=Date.now();
   var cb='_plan_'+Date.now(), sc=document.createElement('script'), done=false;
-  var fin=function(){ if(done)return; done=true; try{document.head.removeChild(sc);}catch(e){} delete window[cb]; };
-  setTimeout(fin,15000);
+  var fin=function(){ if(done)return; done=true; planLoad._busy=0; try{document.head.removeChild(sc);}catch(e){} delete window[cb]; };
+  setTimeout(function(){ if(!done){ fin(); try{ planRender(); }catch(e){} } },45000);   // الشيت كبير — على الموبايل ممكن ياخد أكتر من 15 ثانية
   window[cb]=function(data){
     var r=(data&&data.reasons)||{}, st={}; var _ph=''; try{ _ph=bfHash(JSON.stringify(r)); }catch(e){}
     Object.keys(r).forEach(function(k){
@@ -14455,6 +14456,7 @@ function planLastAct(){ var td=(ALERTS_DATA&&ALERTS_DATA.today)||'', L={};
   Object.keys(L).forEach(function(n){ var v=L[n]; L[n]=v.t; L[n+'|sys']=v.sys; });
   return L; }
 var PLAN_LOAD_AT=0;
+function planFresh(){ return !!(PLAN_LOADED&&PLAN_LOAD_AT&&Date.now()-PLAN_LOAD_AT<8*60000); }
 
 function planSecPanel(){
   var D=ALERTS_DATA; if(!D) return '';
@@ -14916,12 +14918,14 @@ function planRenderV2(all,mineT,ALLN){
   h+=planLinkBanner(); try{ h+=mcLastUpTxt(planBR().map(function(b){ return b.key; })); }catch(e){}
   if(PLAN_V2TAB==='visit'){ PLAN_VISIT_OPEN=true; return h+planVisitCard(); }
   if(PLAN_V2TAB==='mgr'){ var m=''; try{ m+=planMgrOnlyPanel(all); }catch(e){} try{ m+=planSudAlerts(); }catch(e){} try{ m+=planTeamPanel(); }catch(e){} try{ m+=planSecPanel(); }catch(e){} try{ m+=planFuPanel(); }catch(e){} return h+m; }
-  // 👩‍💼 نسبة إنجاز كل سكرتيرة (سطر واحد) + شريط الإنجاز الكبير
+  // 👩‍💼 نسبة إنجاز كل سكرتيرة (سطر واحد) + شريط الإنجاز الكبير — باهتة لحد ما حالة المهام الجديدة توصل من الشيت (عشان محدش يتضايق من رقم قديم)
+  var PFR=planFresh(), PFW=PFR?'':'<div style="font-size:.6rem;color:#f59e0b;margin-bottom:4px">⏳ النسب بتتحدث… (بتجيب آخر حالة للمهام من الشيت)</div>';
+  h+=PFW; if(!PFR) h+='<div style="opacity:.4;filter:grayscale(1);pointer-events:none">';
   try{ var own={}; all.forEach(function(t){ var s0=planState(t); if(s0==='snz') return; (t.grp&&t.grp.length?t.grp:['other']).forEach(function(g){ var o=planNormName(planPerfOwner(t,g)); if(!o||!planIsReg(o)) return; var z=own[o]=own[o]||{n:0,d:0,k:{}}; if(z.k[t.key]) return; z.k[t.key]=1; z.n++; if(s0==='done') z.d++; }); });
     var nm=Object.keys(own).sort(function(a,b){ return own[b].n-own[a].n; });
     if(nm.length) h+='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px;font-size:.62rem"><span style="color:var(--mute)">👩‍💼 الإنجاز:</span>'+nm.map(function(n){ var z=own[n], pc=z.n?Math.round(z.d*100/z.n):0, col=pc>=80?'var(--g)':pc>=40?'#f59e0b':'var(--r)';
       return '<span onclick="PLAN_VIEW=\''+alEsc(n)+'\';PLAN_V2TAB=\'mine\';planRender()" style="cursor:pointer;border:1px solid '+(n===PLAN_VIEW?col:'var(--brd)')+';border-radius:999px;padding:2px 9px'+(n===PLAN_ME?';font-weight:800':'')+'">'+alEsc(n)+' <b style="color:'+col+'">'+pc+'%</b> <span style="color:var(--mute)">'+z.d+'/'+z.n+'</span></span>'; }).join('')+'</div>'; }catch(e){}
-  h+=PLAN_PROG_HTML||'';
+  h+=PLAN_PROG_HTML||''; if(!PFR) h+='</div>';
   // ⚠️ محتاج تتصرفي دلوقتي: حصّلي قبل ما يمشي + مراجعة الخصم
   var urg='', uT=[]; try{ urg=planCashBanner()+planSudAlerts(); }catch(e){}
   /* 🔴 المستعجل من المهام نفسها (آخر جلسة النهارده من غير تقييم …) — لحد 5، واللي يتقفل يختفي */

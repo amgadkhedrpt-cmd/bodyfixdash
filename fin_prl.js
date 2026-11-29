@@ -4,7 +4,7 @@
 // الإعدادات والمرتبات بتتحفظ مشفّرة بنفس باسورد الصفحة في شيت التحصيل (مسار prl/…) — مش في شيت الطلبات عشان الداشبورد يفضل خفيف.
 // قفل الشهر: بيثبّت الأرقام والقواعد وبروفايل كل موظف وقتها؛ أي تعديل بعد كده في Medicolize ما بيأثرش لحد ما تفتحه بإيدك.
 'use strict';
-const PRL={st:'',busy:false,loaded:false,cfg:null,mons:{},ym:'',sub:'main',P:null,Pym:'',dirty:false,emp:null,ext:{},pend:{},hist:null};
+const PRL={st:'',busy:false,loaded:false,cfg:null,mons:{},ym:'',sub:'tool',P:null,Pym:'',dirty:false,emp:null,ext:{},pend:{},hist:null};
 const PRL_FROM='2026-10';
 const PRL_ST={COMPLETED:'Completed',CANCELED:'Canceled',CANCELLED:'Canceled',NOSHOW:'No Show',NO_SHOW:'No Show',WAITING:'Waiting',CONFIRMED:'Confirmed',OPEN:'Open',NOTE:'Note',PLANNED:'Planned',REJECTED:'Rejected',CHECKEDIN:'Checked In',INPROGRESS:'In Progress'};
 const prlSt=s=>PRL_ST[String(s||'').toUpperCase().replace(/[\s_]/g,'')]||PRL_ST[String(s||'').toUpperCase()]||String(s||'');
@@ -254,7 +254,10 @@ function vPrl(){
   if(PRL.st==='empty'||!PRL.cfg)return vPrlImport(true);
   const ms=prlMonths();const ym=PRL.ym&&ms.includes(PRL.ym)?PRL.ym:prlDefYm();PRL.ym=ym;
   const M=PRL.mons[ym];const closed=M&&M.status==='closed';
-  const subs=[['main','الشهر'],['rad','🎯 المراجعة والبونص'],['in','📥 المدخلات'],['emp','👥 الموظفين'],['imp','⇄ نقل من الأداة']];
+  const subs=[['tool','📋 المرتبات (كل التابات)'],['rad','🎯 المراجعة والبونص'],['in','📥 الغيابات والطلبات'],['imp','⇄ نقل من الأداة']];
+  if(!subs.some(x=>x[0]===PRL.sub))PRL.sub='tool';
+  if(PRL.sub==='tool')return `<div class="card" style="padding:8px 12px"><div class="bar" style="gap:8px;flex-wrap:wrap"><b>🧾 حساب المرتبات</b>${subs.map(([k,t])=>`<button data-psub="${k}" class="${PRL.sub===k?'pri':''}">${t}</button>`).join('')}<span class="sub">الملفات بتيجي أوتوماتيك من السحب · الحفظ مشفّر</span></div></div>
+   <iframe id="prlFrame" src="prl_tool.html?v=1" title="حساب المرتبات" style="width:100%;height:calc(100vh - 150px);min-height:620px;border:1px solid var(--brd);border-radius:12px;background:#fff;margin-top:8px"></iframe>`;
   let h=`<div class="card"><div class="bar" style="gap:8px;flex-wrap:wrap"><b>🧾 حساب المرتبات</b>
    <select id="prM">${ms.slice().reverse().map(m=>`<option value="${m}"${m===ym?' selected':''}>${ml(m)}${PRL.mons[m]&&PRL.mons[m].status==='closed'?' 🔒':''}</option>`).join('')}</select>
    ${subs.map(([k,t])=>`<button data-psub="${k}" class="${PRL.sub===k?'pri':''}">${t}</button>`).join('')}
@@ -373,11 +376,14 @@ function prlCloseMonth(ym){const M=PRL.mons[ym];const P=prlCompute(ym);
   M.cfgUsed={employees:JSON.parse(JSON.stringify(PRL.cfg.employees)),rules:JSON.parse(JSON.stringify(PRL.cfg.rules)),aliases:Object.assign({},PRL.cfg.aliases),aptTypes:Object.assign({},PRL.cfg.aptTypes)};
   M.snap=prlSnapOf(P);const fr=Object.assign({},P);delete fr.cfg;M.frozen=JSON.parse(JSON.stringify(fr));M.frozen.cfg=Object.assign({},PRL.cfg,M.cfgUsed);
   M.status='closed';M.closedAt=new Date().toISOString();PRL.P=null;PRL.dirty=true}
-async function prlImportJ(getJ){const st=$('#prImpSt');try{st.textContent=' بيقرا…';const J=await getJ();if(!J||!J.cfg||!J.cfg.employees)throw new Error('ده مش ملف نقل المرتبات');
+async function prlImportJ(getJ){const st=$('#prImpSt');try{st.textContent=' بيقرا…';const J=await getJ();if(J&&J.patch&&J.mons){if(!PRL.cfg)throw new Error('انقل البيانات الأساسية الأول');st.textContent=' بيحدّث…';
+      for(const [m,doc] of Object.entries(J.mons)){PRL.mons[m]=Object.assign(PRL.mons[m]||{},doc);await prlPut('mon-'+m,PRL.mons[m],t=>st.textContent=` ${ml(m)}: ${t}`)}
+      PRL.idx.mons=[...new Set([...(PRL.idx.mons||[]),...Object.keys(J.mons)])].sort();await prlPut('idx',PRL.idx);PRL.P=null;PRL.stale=true;st.textContent=' ✓ اتحدّث';PRL.sub='tool';render();return}
+    if(!J||!J.cfg||!J.cfg.employees)throw new Error('ده مش ملف نقل المرتبات');
     if(PRL.cfg&&!confirm('فيه إعدادات محفوظة هنا بالفعل — النقل هيكتب فوقها. كمّل؟')){st.textContent='';return}st.textContent=' بيشفّر ويحفظ…';
     PRL.cfg=Object.assign({log:[]},J.cfg);PRL.idx=PRL.idx||{mons:[]};await prlPut('cfg',PRL.cfg,t=>st.textContent=' '+t);
     for(const [m,doc] of Object.entries(J.mons||{})){PRL.mons[m]=doc;await prlPut('mon-'+m,doc,t=>st.textContent=` ${ml(m)}: ${t}`)}
-    PRL.idx.mons=[...new Set([...(PRL.idx.mons||[]),...Object.keys(J.mons||{})])].sort();await prlPut('idx',PRL.idx);PRL.st='';PRL.loaded=true;PRL.P=null;PRL.sub='main';st.textContent=' ✓ اتنقل';render()}catch(er){st.textContent=' ⚠️ '+(er.message||er)}}
+    PRL.idx.mons=[...new Set([...(PRL.idx.mons||[]),...Object.keys(J.mons||{})])].sort();await prlPut('idx',PRL.idx);PRL.st='';PRL.loaded=true;PRL.P=null;PRL.sub='tool';st.textContent=' ✓ اتنقل';render()}catch(er){st.textContent=' ⚠️ '+(er.message||er)}}
 function cPrl(){const s=$('#prM');if(s)s.onchange=()=>{PRL.ym=s.value;PRL.emp=null;PRL.P=null;render()};
   document.querySelectorAll('[data-psub]').forEach(b=>b.onclick=()=>{PRL.sub=b.dataset.psub;render()});
   const ym=PRL.ym,M=PRL.mons[ym];
@@ -425,4 +431,5 @@ function cPrl(){const s=$('#prM');if(s)s.onchange=()=>{PRL.ym=s.value;PRL.emp=nu
 }
 window.addEventListener('beforeunload',e=>{if(PRL.dirty||PRL.cfgDirty){e.preventDefault();e.returnValue=''}});
 {const st=document.createElement('style');st.textContent='.prl-drop{display:inline-block;padding:5px 12px;border:1px dashed var(--brd);border-radius:8px;cursor:pointer;margin:4px 0}';document.head.appendChild(st)}
+window.PRL=PRL;window.prlD=()=>D;window.prlData=prlData;window.prlPut=prlPut;window.prlCompute=prlCompute;
 VIEWS.prl=[vPrl,cPrl];

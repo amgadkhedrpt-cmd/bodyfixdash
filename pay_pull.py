@@ -91,3 +91,4 @@ wk = pub.encrypt(k, padding.OAEP(mgf=padding.MGF1(hashes.SHA256()), algorithm=ha
 os.makedirs("out", exist_ok=True)
 json.dump({"k": base64.b64encode(wk).decode(), "iv": base64.b64encode(iv).decode(), "d": base64.b64encode(AESGCM(k).encrypt(iv, raw, None)).decode()}, open("out/pay_oct.enc.json", "w"))
 print("حجم الملف المشفّر:", os.path.getsize("out/pay_oct.enc.json"))
+# run 2

@@ -5,6 +5,8 @@ on:
 concurrency:
   group: medicolize-sync
   cancel-in-progress: false
+permissions:
+  contents: write
 jobs:
   p:
     runs-on: ubuntu-latest
@@ -36,8 +38,8 @@ jobs:
           SHEET_KEY:       ${{ secrets.SHEET_KEY }}
           SHEET_URL: https://script.google.com/macros/s/AKfycbzZGsDjI5dBNQi5YrD2nFQtlayUmhNmj0PO68nJeqPNL4qhYTqNk-YZJg5obR-gEAA/exec
         run: python pay_pull.py
-      - uses: actions/upload-artifact@v4
-        with:
-          name: pay-oct
-          path: out/pay_oct.enc.json
-          retention-days: 1
+      - name: Push encrypted file to a temp branch
+        run: |
+          mkdir /tmp/b && cp out/pay_oct.enc.json /tmp/b/ && cd /tmp/b
+          git init -q && git checkout -q -b tmp-pay-oct && git add . && git -c user.name=bot -c user.email=bot@x commit -qm enc
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" tmp-pay-oct

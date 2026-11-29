@@ -99,3 +99,4 @@ with sync_playwright() as p:
             ops.append(f"{nm}/{root}")
         print(f"  {path} → {pg.url.replace(C.SITE,'')} · {sorted(set(ops))[:20]}")
     br.close()
+# rerun

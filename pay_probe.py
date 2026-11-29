@@ -35,15 +35,29 @@ with sync_playwright() as p:
         if F.SEEN.get("h", {}).get("x-user-id"): break
         pg.wait_for_timeout(1000)
 
-    print("===== 1) Encounters: أسامي الاستعلامات (من اقتراحات السيرفر)")
-    for root in ("encounters","encounter","userEncounters","createdEncounters","patientEncounters","clinicalNotes","encountersLogs","logsEncounters","totalEncounters","userNotes"):
+    print("===== 1) patientEncounters: المتغيرات والخانات")
+    def tryq(args, flds, v):
+        q = "query E(%s){patientEncounters(%s){%s}}" % (args[0], args[1], flds)
         try:
-            F.gql1(ctx, "{%s{id}}" % root, {}, root); print(f"  ✅ {root}: اشتغل من غير متغيرات")
+            r = F.gql1(ctx, q, v, "patientEncounters") or []
+            return True, r
         except Exception as e:
-            m = str(e)
-            sug = re.findall(r'Did you mean ([^?]+)\?', m)
-            need = re.findall(r'argument \\?"(\w+)\\?" of type \\?"([^"\\]+)', m)
-            print(f"  {root}: {('اقتراح: '+sug[0]) if sug else ''} {('محتاج: '+str(need)) if need else ''} {'' if (sug or need) else m[:150]}")
+            return False, str(e)
+    base = ("$orderBy:String!,$skip:Int!,$take:Int!", "orderBy:$orderBy,skip:$skip,take:$take")
+    v0 = {"orderBy": "createdAt-desc", "skip": 0, "take": 50}
+    ok, r = tryq(base, "id", v0)
+    print("  base:", ok, (f"rows={len(r)}" if ok else r[:300]))
+    for extra in ("rangeDate:[DateTime!]", "filters:Filter", "branchId:ID", "patientId:ID", "doctorId:ID", "search:String"):
+        nm, ty = extra.split(":")
+        ok2, r2 = tryq((base[0]+",$"+nm+":"+ty, base[1]+","+nm+":$"+nm), "id", dict(v0))
+        print(f"  arg {nm}:", "✅" if ok2 else ("❌ "+(re.findall(r'Did you mean ([^?]+)\\?', r2) or [r2[:120]])[0]))
+    for f in ("createdAt","updatedAt","date","start","doctor{name}","createdBy{name}","author{name}","user{name}","patient{id}","appointment{id start}","appointmentId","branch{name}","status","type","title","completed","signed","signedBy{name}","notes","content"):
+        ok3, r3 = tryq(base, "id "+f, v0)
+        if ok3:
+            k = f.split("{")[0]; nn = sum(1 for x in r3 if x.get(k) not in (None, "", []))
+            print(f"  ✅ {f}: فيها قيمة {nn}/{len(r3)}")
+        else:
+            print(f"  ❌ {f}: {(re.findall(r'Did you mean ([^?]+)\\?', r3) or [''])[0][:120]}")
     print("===== 2) خلاص")
     br.close(); raise SystemExit(0)
     print("===== 2) خانة المساعد في الموعد")

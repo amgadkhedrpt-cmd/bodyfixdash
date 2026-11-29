@@ -1,0 +1,410 @@
+// BODYFIX — «🧾 حساب المرتبات»: نفس معادلات أداة المرتبات (prl_engine.js) بس المدخلات بتيجي لوحدها من السحب المشفّر:
+// البصمة، المواعيد + المساعد، خطوات العمليات (الملفات والتغذية)، الـ Encounters، الجزاءات من الملاحظات، السلف من المصروفات،
+// شيت الغيابات وطلبات الإجازات (من نفس السكريبتات بتاعة الداشبورد)، وأخطاء الكومبليت (اللقطة الليلية أو ملفات بترفعها).
+// الإعدادات والمرتبات بتتحفظ مشفّرة بنفس باسورد الصفحة في شيت التحصيل (مسار prl/…) — مش في شيت الطلبات عشان الداشبورد يفضل خفيف.
+// قفل الشهر: بيثبّت الأرقام والقواعد وبروفايل كل موظف وقتها؛ أي تعديل بعد كده في Medicolize ما بيأثرش لحد ما تفتحه بإيدك.
+'use strict';
+const PRL={st:'',busy:false,loaded:false,cfg:null,mons:{},ym:'',sub:'main',P:null,Pym:'',dirty:false,emp:null,ext:{},pend:{},hist:null};
+const PRL_FROM='2026-10';
+const PRL_ST={COMPLETED:'Completed',CANCELED:'Canceled',CANCELLED:'Canceled',NOSHOW:'No Show',NO_SHOW:'No Show',WAITING:'Waiting',CONFIRMED:'Confirmed',OPEN:'Open',NOTE:'Note',PLANNED:'Planned',REJECTED:'Rejected',CHECKEDIN:'Checked In',INPROGRESS:'In Progress'};
+const prlSt=s=>PRL_ST[String(s||'').toUpperCase().replace(/[\s_]/g,'')]||PRL_ST[String(s||'').toUpperCase()]||String(s||'');
+const PRL_TZ={};
+function prlLoc(v){if(v==null||v==='')return '';const s=String(v);let c=PRL_TZ[s];if(c===undefined){const d=new Date(s);c=PRL_TZ[s]=isNaN(d)?'':d.toLocaleString('sv-SE',{timeZone:'Africa/Cairo',hour12:false}).replace('T',' ').slice(0,19)}return c}
+const prlYm=v=>prlLoc(v).slice(0,7);
+const prlAddM=(k,n)=>shiftK(k,n);
+
+// ---------------- storage: encrypted docs in the collection sheet ----------------
+function prlSheet(){try{const c=JSON.parse(localStorage.getItem('bf_sheet_cfg')||'null');return c&&c.url&&c.key?c:null}catch(e){return null}}
+async function prlCall(body){const c=prlSheet();if(!c)throw new Error('nosheet');
+  const r=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({},body,{key:c.key}))});const j=await r.json();
+  if(j&&j.error)throw new Error(j.error);return j}
+const prlDoc=j=>{let d=j&&j.doc;if(d&&d.data&&typeof d.data==='object'&&!('s' in d)&&!('n' in d))d=d.data;return d||null};
+async function prlGet(name){const m=prlDoc(await prlCall({action:'get',path:'prl/m/'+name}));if(!m||!m.n)return null;
+  const parts=await Promise.all(Array.from({length:m.n},(_,i)=>prlCall({action:'get',path:`prl/c/${name}/${m.slot}/${i}`}).then(j=>(prlDoc(j)||{}).s||'')));
+  const ct=parts.join('');if(ct.length!==m.len)throw new Error('partial '+name);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(m.iv)},NUT.cfgKey,b64(ct));return Object.assign(JSON.parse(await ungz(new Uint8Array(pt))),{_slot:m.slot})}
+async function prlPut(name,obj,say){const o=Object.assign({},obj);const slot=o._slot==='A'?'B':'A';delete o._slot;
+  const iv=crypto.getRandomValues(new Uint8Array(12));const s=u8b64(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},NUT.cfgKey,await gz(JSON.stringify(o)))));
+  const CH=40000,n=Math.max(1,Math.ceil(s.length/CH)),items=Array.from({length:n},(_,i)=>({path:`prl/c/${name}/${slot}/${i}`,data:{s:s.slice(i*CH,(i+1)*CH)}}));
+  for(let i=0;i<items.length;i+=6){if(say)say(`بيحفظ… ${Math.min(i+6,items.length)}/${items.length}`);await prlCall({action:'batch',items:items.slice(i,i+6)})}
+  await prlCall({action:'batch',items:[{path:'prl/m/'+name,data:{v:1,slot,n,len:s.length,iv:u8b64(iv),at:new Date().toISOString()}}]});
+  obj._slot=slot;return true}
+async function prlLoad(force){
+  if(PRL.busy||(PRL.loaded&&!force))return;
+  if(!NUT||!NUT.cfgKey){PRL.st=(NUT&&NUT.cfgState)||'بيستنى الإعدادات المشفّرة…';if(NUT&&!NUT.cfgState)setTimeout(()=>{if(S.tab==='prl')render()},1500);return}
+  if(!prlSheet()){PRL.st='nosheet';return}
+  PRL.busy=true;PRL.st='بيحمّل إعدادات المرتبات…';
+  try{const idx=await prlGet('idx');PRL.idx=idx||{mons:[],_slot:null};PRL.cfg=idx?await prlGet('cfg'):null;
+    const ms=(PRL.idx.mons||[]);const docs=await Promise.all(ms.map(m=>prlGet('mon-'+m).catch(e=>({_err:String(e.message||e)}))));
+    PRL.mons={};ms.forEach((m,i)=>{if(docs[i]&&!docs[i]._err)PRL.mons[m]=docs[i]});
+    PRL.loaded=true;PRL.st=PRL.cfg?'':'empty'}
+  catch(e){PRL.st='ما قدرتش أحمّل إعدادات المرتبات ('+esc(e.message||e)+') — جرّب تاني.'}
+  finally{PRL.busy=false;if(S.tab==='prl')render()}}
+async function prlSaveMon(ym,btn){const M=PRL.mons[ym];if(!M)return;const old=btn?btn.textContent:'';if(btn)btn.disabled=true;
+  try{await prlPut('mon-'+ym,M,t=>{if(btn)btn.textContent=t});if(!(PRL.idx.mons||[]).includes(ym)){PRL.idx.mons=[...(PRL.idx.mons||[]),ym].sort();await prlPut('idx',PRL.idx)}
+    PRL.dirty=false;if(btn){btn.textContent='✓ اتحفظ';setTimeout(()=>{btn.disabled=false;btn.textContent=old},1400)}return true}
+  catch(e){alert('ما اتحفظش: '+(e.message||e));if(btn){btn.disabled=false;btn.textContent=old}return false}}
+async function prlSaveCfg(btn){const old=btn?btn.textContent:'';if(btn)btn.disabled=true;
+  try{await prlPut('cfg',PRL.cfg,t=>{if(btn)btn.textContent=t});if(!PRL.idx._slot&&!(PRL.idx.mons||[]).length)await prlPut('idx',PRL.idx);if(btn){btn.textContent='✓ اتحفظ';setTimeout(()=>{btn.disabled=false;btn.textContent=old},1400)}return true}
+  catch(e){alert('ما اتحفظش: '+(e.message||e));if(btn){btn.disabled=false;btn.textContent=old}return false}}
+
+// ---------------- inputs from the synced data ----------------
+const prlT=(kind,b,ym)=>{const t=((((RAW||{}).kinds||{})[kind]||{})[b]||{})[ym];return t&&t.rows?t:null};
+const prlObj=t=>{const c=t.cols;return t.rows.map(r=>{const o={};for(let i=0;i<c.length;i++)o[c[i]]=r[i];return o})};
+const PRL_BR=()=>Object.fromEntries(Object.entries((RAW&&RAW.branches)||{}).map(([k,v])=>[k,v.name||k]));
+const PRL_FILE=/^ج\s*ع\s*ط\s*\d+$|^جلسه علاج طبيعي$/;
+const prlN=s=>String(s||'').replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim();
+function prlData(ym,M){
+  const BR=PRL_BR(),out={appointments:[],attendance:[],operations:[],encounters:[],notes:[],loans:[],nutpay:[],tracker:[],docerr:[]},T=RAW.types||{},info={};
+  // appointments (completed) + assistants
+  for(const b of Object.keys(BR)){const t=prlT('apt',b,ym);if(!t)continue;const as={};const ta=prlT('pr_asst',b,ym);
+    if(ta)for(const a of prlObj(ta))as[String(a.pid||'')+'|'+a.start]=a.assistants||'';
+    for(const a of prlObj(t)){if(prlSt(a.status)!=='Completed')continue;const st=prlLoc(a.start);if(st.slice(0,7)!==ym)continue;const pid=a['patient.referenceId']||'';
+      out.appointments.push({Start:st,Status:'Completed',Type:T[a.type]||a.type||'',Doctor:a['doctor.name']||'',Branch:BR[b],'Patient ID':pid,Assistants:as[pid+'|'+a.start]||''})}}
+  // fingerprint
+  for(const b of Object.keys(((RAW.kinds||{}).att)||{})){const t=prlT('att',b,ym);if(!t)continue;
+    for(const a of prlObj(t)){const c=prlLoc(a.createdAt);if(c.slice(0,7)!==ym)continue;out.attendance.push({Created:c,Duration:a.duration,User:a['user.name']||'',Branch:a['branch.name']||'',Details:a.details||''})}}
+  // operation steps: completed physio steps ended this month (files) · nutrition / slimming paid this month
+  const po=((RAW.kinds||{}).pr_ops||{}).all||{};
+  for(const t of Object.values(po))for(const o of prlObj(t)){const st=prlSt(o.status);
+    if(st==='Completed'&&PRL_FILE.test(prlN(o.name))&&prlYm(o.end)===ym)out.operations.push({Status:'Completed',Name:o.name,Doctor:o.doctor||'',End:prlLoc(o.end)});
+    if(o.paidAt&&prlYm(o.paidAt)===ym&&!PRL_FILE.test(prlN(o.name)))out.nutpay.push({Name:o.name,Doctor:o.doctor||'',Paid:o.paid,Total:o.total,Discount:o.discount,'Paid Date':prlLoc(o.paidAt),'Patient ID':o.pid||'',Branch:o.branch||'',Status:st})}
+  info.opsMonths=Object.keys(po).length;
+  // encounters (from a set month: only the ones the doctor wrote himself count)
+  const self=(PRL.cfg&&PRL.cfg.rules&&PRL.cfg.rules.encSelfFrom)||'2026-11';let encOther=0;
+  for(const b of Object.keys(BR)){const t=prlT('pr_enc',b,ym);if(!t)continue;for(const e of prlObj(t)){if(ym>=self&&e.by&&e.doctor&&e.by!==e.doctor){encOther++;continue}out.encounters.push({Doctor:e.doctor||'','Created By':e.by||''})}}
+  info.encOther=encOther;
+  // penalty / bonus notes: this month and the next (a note written early next month about this month)
+  const pn=((RAW.kinds||{}).pr_notes||{}).all||{};for(const k of [ym,prlAddM(ym,1)]){const t=pn[k];if(t&&t.rows)for(const n of prlObj(t))out.notes.push({Details:n.details||'',Users:n.users||'',Created:prlLoc(n.createdAt)})}
+  // loans: expense payments named «سلفه»
+  for(const b of Object.keys(BR)){const t=prlT('exp',b,ym);if(!t)continue;for(const x of prlObj(t)){const n=x['expense.name']||'';if(!/سلف/.test(n))continue;out.loans.push({Amount:x.amount,'Expense Info':n,Details:x.details||'',Refunded:x.refunded,Created:prlLoc(x.createdAt)})}}
+  // absence sheet / leave requests / complete errors: saved with the month (auto-filled, or uploaded)
+  out.tracker=((M&&M.trk&&M.trk.rows)||[]).map(r=>[r[0],r[1],r[2]]);
+  if(M&&M.docerr&&M.docerr.files&&M.docerr.files.length)out.docerr=M.docerr.files;
+  else{const t=(((RAW.kinds||{}).docerr||{}).all||{})[ym];if(t&&t.rows){const rows=prlObj(t).map(r=>Object.assign({},r,{'نوع الخطأ':r['الملحوظة']||r['نوع الخطأ']||''}));out.docerr=[{name:'اللقطة الليلية',rows}];info.docNightly=rows.length}}
+  out._info=info;return out}
+
+// ---------------- compute (same flow as the tool's compute()) ----------------
+function prlCfgFor(ym){const M=PRL.mons[ym]||{};const base=M.status==='closed'&&M.cfgUsed?Object.assign({},PRL.cfg,M.cfgUsed):PRL.cfg;return Object.assign({},base,{leaves:M.leaves||[],dayOverrides:M.dayOverrides||[]})}
+function prlPrevSnap(ym){const p=PRL.mons[prlAddM(ym,-1)];return p&&p.snap?p.snap:null}
+function prlPrevNext(ym){const p=PRL.mons[prlAddM(ym,-1)];const M=PRL.mons[ym]||{};
+  if(p&&p.snap&&p.snap.next)return p.snap.next;
+  const o={};if(p&&p.inputs)for(const [n,I] of Object.entries(p.inputs)){const t={};for(const [k,v] of Object.entries(I))if(k.startsWith('n_'))t[k.slice(2)]=v;if(Object.keys(t).length)o[n]=t}
+  return Object.keys(o).length?o:(M.prevNext||{})}
+function prlCompute(ym){
+  const M=PRL.mons[ym];if(!M)return null;const cfg=prlCfgFor(ym);const data=prlData(ym,M);
+  const ps=prlPrevSnap(ym)||{};const pe=ps.emps||{};
+  const prevLate=Object.fromEntries(Object.entries(pe).map(([n,e])=>[n,e.lateDays||0]));
+  const prevLoans=M.prevLoans||Object.fromEntries(Object.entries(pe).filter(([,e])=>e.loanLeft).map(([n,e])=>[n,{left:e.loanLeft,inst:e.loanInst||0}]));
+  const opts={ym,loanOff:M.loanOff||[],docErrFactor:M.docErrFactor,punchErrFactor:M.punchErrFactor,inputs:M.inputs||{},prevNext:prlPrevNext(ym),penaltyEdits:M.penaltyEdits||{},prevLate,prevLoans};
+  let P=PP.computePayroll(cfg,data,opts);const permInfo={};
+  try{const R0=(M.req&&M.req.rows)||[];if(R0.length){const all=PRL_PR.suggest(P,R0,PE.makeResolver(cfg),cfg.rules).list;const sug=all.filter(s=>s.partial);let again=false;
+    if(sug.length){opts.reqExcuse=Object.fromEntries(sug.map(s=>[s.emp+'|'+s.date,({course:'كورس',exam:'امتحانات',sick:'مرضي'})[s.cat]+' (طلب إجازة)']));again=true}
+    const maxH=(cfg.rules.att&&cfg.rules.att.permMaxHours)||2,PD=M.permDec||{},pex={},byE={};
+    all.filter(s=>s.t==='P'&&!s.rej&&s.now!=='none'&&s.now!=='absent').forEach(s=>(byE[s.emp]=byE[s.emp]||[]).push(s));
+    for(const [n,L] of Object.entries(byE)){const x=P.emps.find(e=>e.name===n);const lim=maxH*((x&&x.allow&&x.allow.f)||1);let used=0;
+      for(const s of L.sort((a,b)=>a.date<b.date?-1:1)){const h=+s.req.h||0,k=n+'|'+s.date,dec=PD[k],within=used+h<=lim+1e-9,ok=dec==='ok'||(dec!=='no'&&within);used+=h;
+        permInfo[k]={emp:n,date:s.date,h,pt:s.req.pt,ok,within,dec,lim,used};if(ok&&s.req.pt==='in')pex[k]=h}}
+    if(Object.keys(permInfo).length){opts.permExcuse=pex;opts.permInfo=permInfo;again=true}
+    if(again)P=PP.computePayroll(cfg,data,opts)}}catch(e){console.warn('prl req',e)}
+  P.permInfo=permInfo;P.dataInfo=data._info;P.cfg=cfg;
+  try{P.fz=prlFz(P,cfg,data.appointments,M,ym)}catch(e){console.warn('prl fz',e);P.fz=null}
+  try{P.perf=PP.performance(P,prlRet(cfg,ym),cfg.rules)}catch(e){console.warn('prl perf',e);P.perf={}}
+  return P}
+// retention for the performance score: physio sessions history from the synced appointments (first visit ≈ registration)
+function prlRet(cfg,ym){try{const hist=[],first={};const A=(D&&D.apt)||[];
+    for(const a of A){if(a.st!=='Completed'||!/علاج طبيعي/.test(a.type||'')||/كشف/.test(a.type||'')||!a.pid)continue;hist.push({d:a.d,doc:a.doc,pid:a.pid});if(!first[a.pid]||a.d<first[a.pid])first[a.pid]=a.d}
+    return PP.retention(cfg,hist,Object.entries(first).map(([id,c])=>({id,c})),ym,PE.makeResolver(cfg))}catch(e){return null}}
+function prlGet1(ym){if(PRL.P&&PRL.Pym===ym&&!PRL.stale)return PRL.P;const M=PRL.mons[ym];
+  if(M&&M.status==='closed'&&M.frozen){PRL.P=M.frozen;PRL.Pym=ym;PRL.stale=false;return PRL.P}
+  PRL.P=prlCompute(ym);PRL.Pym=ym;PRL.stale=false;return PRL.P}
+
+// ---------------- FIX ZONE split (the tool's fzCalc, unchanged) ----------------
+{const ds=PE.ds,FZ_RE=/FIX ZONE/i,HR_RE=/BODYFIX Center/i;const fmt=(x,d=0)=>x==null||isNaN(x)?'—':(x<0?'−':'')+Math.abs(x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+ const fm2=x=>fmt(x,x!=null&&Math.abs(x%1)>0.004?2:0);const pct=x=>x==null||!isFinite(x)?'—':Math.round(x*100)+'%';
+function prlFz(P, cfg, apts, M, ym) {
+  const resolve = PE.makeResolver(cfg); M = (M && M.fz) || {}; const ABS = M.abs || {};
+  const sb = PP.sessionsBy(apts.filter(a => FZ_RE.test(String(a.Branch || ''))), cfg, resolve), fzS = sb.S;
+  const vacD = (M.vac && M.vac[0] && M.vac[1]) ? PE.monthDays(ym).filter(d => d >= M.vac[0] && d <= M.vac[1]) : [];
+  const WORK = new Set(['present', 'conf', 'err']), warn = [];
+  if (sb.unknownDoc.length) warn.push(['خطأ', `دكاترة في مواعيد الدقي مش متعرفين (جلساتهم مش محسوبة): ${sb.unknownDoc.join('، ')}`]);
+  // which branch each person actually worked in each day, from their completed sessions (home visits don't count)
+  const day = v => { const d = PE.toDate(v); return d ? ds(d) : '' }, AB = {};
+  for (const a of apts) { if (String(a.Status || '') !== 'Completed' || /منزل/.test(String(a.Type || ''))) continue; const n = resolve(a.Doctor), d = day(a.Start); if (!n || !d) continue; const b = FZ_RE.test(String(a.Branch || '')) ? 'f' : HR_RE.test(String(a.Branch || '')) ? 'h' : null; if (!b) continue; const o = ((AB[n] = AB[n] || {})[d] = AB[n][d] || { f: 0, h: 0 }); o[b]++ }
+  const out = [], fixes = [];
+  for (const x of P.emps) {
+    const att = x.att || [];
+    let fz = 0, hr = 0; const fzW = new Set(), hrW = new Set(), WC = {}, wk = d => new Date(d + 'T00:00:00Z').getUTCDay();
+    const fx = [], fzD = [];
+    for (const r of att) { if (!WORK.has(r.kind)) continue; const pf = FZ_RE.test(r.branch || ''), ph = HR_RE.test(r.branch || ''); let f = pf && ph ? .5 : pf ? 1 : 0, h = pf && ph ? .5 : ph ? 1 : 0;
+      const a = (AB[x.name] || {})[r.date]; if (a && a.f + a.h) { const sf = a.f / (a.f + a.h); if (Math.abs(sf - f) > 0.01) fx.push({ date: r.date, punch: pf && ph ? 'الفرعين' : pf ? 'الدقي' : ph ? 'الهرم' : 'مش معروف', ses: a.f && a.h ? `الفرعين (${a.f} دقي / ${a.h} هرم)` : a.f ? `الدقي (${a.f} جلسة)` : `الهرم (${a.h} جلسة)` }); f = sf; h = 1 - sf }
+      { const o = (WC[wk(r.date)] = WC[wk(r.date)] || { f: 0, h: 0 }); o.f += f; o.h += h }
+      fz += f; hr += h; if (f) { fzW.add(wk(r.date)); fzD.push(f < 1 ? r.date.slice(8) + '½' : r.date.slice(8)) } if (h) hrW.add(wk(r.date)) }
+    const ses = fzS[x.name] || {}, nSes = Object.values(ses).reduce((s, n) => s + n, 0);
+    if (!fz && !nSes) continue;
+    const tot = fz + hr, ratio = tot ? fz / tot : 0, sc = x.shiftCost || 0, bd = PP.breakdown(x), pre = x.grand + x.loan;
+    const netAll0 = att.reduce((s, r) => s + Math.max(0, r.net || 0), 0), netFz0 = att.filter(r => FZ_RE.test(r.branch || '')).reduce((s, r) => s + Math.max(0, r.net || 0), 0);
+    const raw = { sec01: x.sec01 || 0, shifts: x.shifts || 0, sec02: x.sec02 || 0, sec03: x.sec03 || 0, ot: (bd.ot || 0) + (bd.dailyOT || 0), otSh: netAll0 > 0 ? netFz0 / netAll0 : ratio, pen: (bd.penalties || 0) + (bd.late || 0), short: x.schedShortAmt || 0, oth: (bd.sales || 0) + (bd.extra || 0), sesAll: Object.fromEntries(Object.entries(x.D.sessions || {}).filter(([, v]) => v && v.n).map(([k, v]) => [k, { label: v.label, n: v.n, bonus: v.bonus }])) };
+    const full = ratio >= 0.95, near = !full && ratio >= 0.75 && hr <= 3;
+    if (fx.length) fixes.push({ name: x.name, fx });
+    const e = { name: x.name, fx, fzD, raw, job: x.job, senior: x.senior, fz, hr, tot, ratio, sc, pre, loan: x.loan, mode: full ? 'full' : near ? 'near' : 'split', ses, lines: [] };
+    // absence days and which branch they belong to
+    e.abs = att.filter(r => r.kind === 'absent' || r.kind === 'half').map(r => { const k = x.name + '|' + r.date, w = r.kind === 'half' ? .5 : 1, ov = ABS[k];
+      const o = WC[wk(r.date)] || { f: 0, h: 0 }, auto = fz < 2 ? 'hr' : o.f > o.h ? 'fz' : o.h > o.f ? 'hr' : o.f ? 'half' : (fz >= hr ? 'fz' : 'hr');
+      const b = ov || auto; return { k, date: r.date, w, b, ov: !!ov, amt: (b === 'fz' ? w : b === 'half' ? w / 2 : 0) * sc } });
+    const bonAmt = (bd.bonusDays || 0) + (bd.bonus || 0), bc = (M.bon || {})[x.name];
+    const bonFz = bc === 'fz' ? bonAmt : bc === 'hr' ? 0 : typeof bc === 'number' ? Math.min(bonAmt, bc * sc) : bonAmt * ratio;
+    e.bon = { amt: bonAmt, days: x.bonusDays || 0, note: (x.notes && x.notes.bonus) || '', c: bc == null ? 'ratio' : typeof bc === 'number' ? 'days' : bc, d: typeof bc === 'number' ? bc : '', fz: bonFz };
+    const absBack = e.abs.reduce((s, a) => s + a.w * sc - a.amt, 0); // the part of the absence deduction that belongs to Haram
+    if (full) { e.s1 = x.sec01; e.s2 = x.sec02; e.s3 = x.sec03; e.total = pre + absBack; e.s4 = e.total - x.sec01 - x.sec02 - x.sec03; if (absBack) e.s4L = [['غياب على الهرم (يرجع للدقي)', absBack, '']]; e.lines.push(['كامل في الدقي', pre, `${fmt(fz)} من ${fmt(tot)} يوم`]) }
+    else if (near) { e.s1 = x.sec01; e.s2 = x.sec02; e.s3 = x.sec03; e.total = pre - hr * sc - bonAmt + bonFz + absBack; e.s4 = e.total - e.s1 - e.s2 - e.s3; e.s4L = [['ناقص أيام الهرم', -hr * sc, `${fmt(hr)} يوم × ${fmt(sc)}`]]; if (absBack) e.s4L.push(['غياب على الهرم (يرجع للدقي)', absBack, '']); if (bonAmt) e.s4L.push(['البونص: نصيب الدقي', bonFz, `من ${fmt(bonAmt)}`]) }
+    else {
+      const wd = new Set(att.filter(r => WORK.has(r.kind)).map(r => wk(r.date))), vac = Math.round(vacD.filter(d => wd.has(wk(d))).length * ratio);
+      e.vac = vac; raw.vac = vac; e.s1 = x.shifts ? x.sec01 / x.shifts * (fz + vac) : 0;
+      if (x.job === 'Physical therapist' || x.job === 'Assistant') { e.s2 = 0; e.s2L = []; for (const [k, n] of Object.entries(ses)) { const s = (x.D.sessions || {})[k]; const v = s && s.n ? s.bonus * Math.min(n, s.n) / s.n : 0; e.s2 += v; e.s2L.push([s ? s.label : k, n, v, s ? `من ${s.n} جلسة في كل الفروع` : 'النوع ده مش محسوب في مرتبه']) } }
+      else e.s2 = x.sec02 * ratio;
+      e.s3 = x.sec03 * ratio;
+      const netAll = att.reduce((s, r) => s + Math.max(0, r.net || 0), 0), netFz = att.filter(r => FZ_RE.test(r.branch || '')).reduce((s, r) => s + Math.max(0, r.net || 0), 0);
+      const otSh = netAll > 0 ? netFz / netAll : ratio, ot = ((bd.ot || 0) + (bd.dailyOT || 0)) * otSh;
+      const bon = bonFz, pen = ((bd.penalties || 0) + (bd.late || 0)) * ratio, ab = e.abs.reduce((s, a) => s + a.amt, 0), short = (x.schedShortAmt || 0) * ratio, oth = ((bd.sales || 0) + (bd.extra || 0)) * ratio;
+      e.s4 = ot + bon + pen - ab - short + oth; e.total = e.s1 + e.s2 + e.s3 + e.s4;
+      e.s4L = [['أوفر تايم الدقي', ot, `${Math.round(otSh * 100)}% من الأوفر تايم`], ['أيام بونص', bon, e.bon.c === 'ratio' ? `× ${pct(ratio)}` : e.bon.c === 'fz' ? 'كله على الدقي' : e.bon.c === 'hr' ? 'كله على الهرم' : `${fm2(e.bon.d)} يوم للدقي`], ['جزاءات وتأخير', pen, `× ${pct(ratio)}`], ['غياب في الدقي', -ab, `${fmt(e.abs.filter(a => a.amt).reduce((s, a) => s + a.amt / sc, 0))} يوم`], ['نقص ساعات الجدول', -short, ''], ['مبيعات وتقييمات', oth, '']].filter(l => Math.abs(l[1]) >= 0.5);
+      if ((x.job === 'Physical therapist' || x.job === 'Assistant') && fz >= 3 && !nSes) warn.push(['تنبيه', `${x.name}: ${fmt(fz)} يوم في الدقي ومفيش ولا جلسة متسجلة هناك`]);
+    }
+    const lc = (M.loan || {})[x.name], L = x.loan || 0;
+    // loans come out of the branch whose cash paid them; by default that's Haram (the loans file has no branch), so nothing is taken from Dokki unless chosen
+    e.loanC = lc == null ? 'hr' : typeof lc === 'number' ? 'amt' : lc;
+    e.loanFz = !L ? 0 : lc === 'fz' ? L : lc === 'ratio' ? L * ratio : typeof lc === 'number' ? Math.min(L, lc) : 0; e.loanA = typeof lc === 'number' ? lc : '';
+    e.net = e.total - e.loanFz; e.hrShare = pre - e.total;
+    out.push(e);
+  }
+  out.sort((a, b) => (a.mode === 'split') - (b.mode === 'split') || b.total - a.total);
+  return { emps: out, fixes, warn, total: out.reduce((s, e) => s + e.total, 0), loans: out.reduce((s, e) => s + e.loanFz, 0), net: out.reduce((s, e) => s + e.net, 0), vac: M.vac || [] };
+}
+ window.prlFz=prlFz}
+
+// ---------------- monthly helpers ----------------
+const PRL_TPL={exc:'بونص تميّز {d} — تقديرًا للأداء المتميز والالتزام الكامل خلال الشهر',enc:'بونص تشجيعي {d} — تقديرًا للالتزام الكامل والمجهود خلال الشهر',quick:'بونص تشجيعي {d} — تقديرًا للمجهود والالتزام'};
+const prlDays=d=>d===0.25?'ربع يوم':d===0.5?'نص يوم':d===0.75?'تلت أرباع يوم':d===1?'يوم':d===1.5?'يوم ونص':d===2?'يومين':d+' أيام';
+function prlAddBonus(ym,emp,o){const M=PRL.mons[ym];if(!M||M.status==='closed')return;M.inputs=M.inputs||{};const I=M.inputs[emp]=M.inputs[emp]||{};
+  let txt;if(o.days){I.bonusDays=Math.round(((+I.bonusDays||0)+o.days)*100)/100;txt=(PRL_TPL[o.kind]||PRL_TPL.quick).replace('{d}',prlDays(o.days))}
+  else if(o.amt){I.bonusCash=Math.round(((+I.bonusCash||0)+o.amt)*100)/100;txt=(PRL_TPL[o.kind]||PRL_TPL.quick).replace('{d}',fm(o.amt)+' ج').replace('بونص تشجيعي','مكافأة تشجيعية')}
+  if(o.note!=null)txt=o.note;I.bonusNote=I.bonusNote?I.bonusNote+'\n'+txt:txt;
+  (M.bonusLog=M.bonusLog||[]).push({emp,days:o.days||0,amt:o.amt||0,kind:o.kind||'quick',note:txt,at:new Date().toISOString()});PRL.stale=true;PRL.dirty=true}
+const prlPre=x=>x.grand+(x.loan||0);
+function prlSnapOf(P){const sn=PP.snapshot(P,P.perf);const next={};
+  for(const x of P.emps){const t=x.D&&x.D.targets;if(t&&Object.keys(t).length)next[x.name]=Object.fromEntries(Object.entries(t).map(([k,v])=>[k,v.next]))}
+  sn.next=next;if(P.fz)sn.fz=Object.fromEntries(P.fz.emps.map(e=>[e.name,{mode:e.mode,fz:e.fz,hr:e.hr,total:Math.round(e.total*100)/100,net:Math.round(e.net*100)/100}]));return sn}
+
+// ---------------- review radar ----------------
+const PRL_PROF=['basic','annual','shifts','shiftHours','job','senior','branch','extraHoursDaily','extraAddition'];
+function prlRadar(ym,P){const ps=prlPrevSnap(ym);if(!ps)return {rows:[],prev:null};const prev=PP.preLoan(ps),cur=PP.preLoan(PP.snapshot(P,P.perf));
+  const pM=PRL.mons[prlAddM(ym,-1)]||{},pEmp=Object.fromEntries(((pM.cfgUsed||{}).employees||[]).map(e=>[e.name,e])),nEmp=Object.fromEntries((P.cfg.employees||[]).map(e=>[e.name,e]));
+  const rows=[];
+  for(const [n,c] of Object.entries(cur.emps)){const p=prev.emps[n];if(!p)continue;const x=P.emps.find(e=>e.name===n);const why=[];let drop=p.grand>0?(p.grand-c.grand)/p.grand:0;
+    const lost=Object.entries(p.flags||{}).filter(([k,f])=>f.on&&!(c.flags[k]&&c.flags[k].on)&&k!=='bonusDays'&&k!=='ot').map(([k,f])=>({k,label:f.label,amount:f.amount}));
+    const pe=pEmp[n],ne=nEmp[n],chg=[];if(pe&&ne){for(const f of PRL_PROF)if(String(pe[f]??'')!==String(ne[f]??''))chg.push(f);if(JSON.stringify(pe.sched||{})!==JSON.stringify(ne.sched||{}))chg.push('sched')}
+    if(drop<=0.10&&!lost.length&&!chg.length)continue;
+    // reasons: biggest drops by part + session counts by branch + absence
+    const dp=Object.keys(Object.assign({},p.parts,c.parts)).map(k=>[k,(c.parts[k]||0)-(p.parts[k]||0)]).filter(([,v])=>v<-1).sort((a,b)=>a[1]-b[1]);
+    const sc=o=>Object.values(o.sessions||{}).reduce((s,v)=>s+(+v||0),0);const s0=sc(p),s1=sc(c);
+    if(s1<s0){let br='';const f=P.fz&&P.fz.emps.find(e=>e.name===n);if(f&&f.ses){const nd=Object.values(f.ses).reduce((s,v)=>s+v,0);br=` (دقي ${nd} / هرم ${s1-nd})`}why.push(`الجلسات ${s0}→${s1}${br}`)}
+    if((c.ut||0)>(p.ut||0))why.push(`غياب ${p.ut||0}→${c.ut} يوم`);
+    for(const [k,v] of dp.slice(0,2)){if(k==='sessions'&&why.length&&/الجلسات/.test(why[0]))continue;if(k==='absence'&&why.some(w=>/غياب/.test(w)))continue;why.push(`${PP.PART_AR[k]||k} ${fm(v)}`)}
+    if(lost.length)why.push('ضاع: '+lost.map(l=>l.label).join('، '));
+    if(chg.length)why.push('اتغيّر في بروفايله: '+chg.map(f=>({basic:'الأساسي',annual:'الزيادة',shifts:'عدد الشيفتات',shiftHours:'ساعات الشيفت',job:'الوظيفة',senior:'Senior',branch:'الفرع',extraHoursDaily:'الساعات الإضافية',extraAddition:'إضافة ثابتة',sched:'الجدول'})[f]||f).join('، '));
+    if(ne&&ne.leftDate&&ne.leftDate.slice(0,7)===ym)why.unshift('ساب الشغل '+ne.leftDate);rows.push({n,job:c.job,prev:p.grand,cur:c.grand,drop,lost,chg,why,x})}
+  rows.sort((a,b)=>(b.drop>0.10)-(a.drop>0.10)||b.drop-a.drop||b.lost.length-a.lost.length);return {rows,prev}}
+
+// ---------------- smart bonus suggestions (with a historical cap) ----------------
+function prlRev(ym){try{return withB('both',()=>calcMonth(ym).net)}catch(e){return 0}}
+function prlHist(ym){const out=[];for(let i=1;i<=6;i++){const k=prlAddM(ym,-i),M=PRL.mons[k],sn=M&&M.snap;if(!sn)continue;
+    let b=0;for(const e of Object.values(sn.emps||{}))b+=((e.parts||{}).bonusDays||0)+((e.parts||{}).bonus||0);const rev=prlRev(k);out.push({k,b,rev,r:rev?b/rev:null})}
+  const L=out.slice(0,6).filter(h=>h.r!=null);const avgR=L.length?L.reduce((s,h)=>s+h.r,0)/L.length:null,avgB=out.length?out.reduce((s,h)=>s+h.b,0)/out.length:null;
+  const rev=prlRev(ym);return {out,avgR,avgB,rev,cap:avgR!=null&&rev?avgR*rev:avgB}}
+function prlCommitted(x){const pens=(x.penalties||[]).filter(p=>!p.off).length;return (x.ut||0)===0&&!pens&&!((x.docErrors||[]).length)&&!(x.lateDays>0)}
+function prlSuggest(ym,P){const sug=[];const sc=P.perf||{};
+  const sorted=P.emps.filter(x=>x.attDays>0&&sc[x.name]&&sc[x.name].score!=null&&prlCommitted(x)).sort((a,b)=>sc[b.name].score-sc[a.name].score);
+  sorted.slice(0,3).forEach(x=>sug.push({emp:x.name,kind:'exc',days:x.shifts>=20?1:0.5,why:`أعلى أداء (${Math.round(sc[x.name].score)}) مع التزام كامل: صفر غياب ومخالفات وأخطاء كومبليت`}));
+  const ps=prlPrevSnap(ym);if(ps){const prev=PP.preLoan(ps);
+    for(const x of P.emps){if(sug.some(s=>s.emp===x.name))continue;const p=prev.emps[x.name];if(!p||!p.grand)continue;const g=prlPre(x),drop=(p.grand-g)/p.grand;
+      const near=Object.values((x.D&&x.D.targets)||{}).find(t=>t.curr&&t.pct>=0.8&&t.pct<(P.cfg.rules.secr||{}).hit);
+      const files=x.job==='Physical therapist'?(x.fileReq?x.fileDone/x.fileReq:1):1;
+      if((drop>0.10||near)&&prlCommitted(x)&&files>=0.7)sug.push({emp:x.name,kind:'enc',days:0.5,why:drop>0.10?`مرتبه قل ${Math.round(drop*100)}% عن الشهر اللي فات وهو ملتزم تمامًا`:`فاته التارجت بفرق بسيط (${Math.round(near.pct*100)}%) وهو ملتزم تمامًا`})}}
+  return sug}
+function prlStreak(ym,emp){let n=0;for(let i=1;i<=2;i++){const M=PRL.mons[prlAddM(ym,-i)],e=M&&M.snap&&M.snap.emps[emp];if(e&&(((e.parts||{}).bonusDays||0)+((e.parts||{}).bonus||0))>0)n++;else break}return n}
+
+// ---------------- view ----------------
+function prlMonths(){const c=curK();const ms=new Set(Object.keys(PRL.mons));for(let k=PRL_FROM;k<=c;k=prlAddM(k,1))ms.add(k);return [...ms].sort()}
+function prlDefYm(){const open=Object.keys(PRL.mons).filter(m=>PRL.mons[m].status!=='closed').sort();if(open.length)return open[0];const c=curK(),d=+todayC().slice(8,10);const k=d<=12?prlAddM(c,-1):c;return k<PRL_FROM?PRL_FROM:k}
+function vPrl(){
+  if(!PRL.loaded){prlLoad();const s=PRL.st;
+    if(s==='nosheet')return `<div class="card"><h3>🧾 حساب المرتبات</h3><div class="note">التاب ده بيحفظ إعدادات المرتبات مشفّرة في شيت التحصيل، والجهاز ده لسه مش متوصّل بيه. افتح «أداة التحصيل» مرة على نفس الجهاز (أو لينك الربط بتاعها) وارجع هنا.</div></div>`;
+    return `<div class="card"><h3>🧾 حساب المرتبات</h3><div class="note">${esc(s||'بيحمّل…')}</div></div>`}
+  if(PRL.st==='empty'||!PRL.cfg)return vPrlImport(true);
+  const ms=prlMonths();const ym=PRL.ym&&ms.includes(PRL.ym)?PRL.ym:prlDefYm();PRL.ym=ym;
+  const M=PRL.mons[ym];const closed=M&&M.status==='closed';
+  const subs=[['main','الشهر'],['rad','🎯 المراجعة والبونص'],['in','📥 المدخلات'],['emp','👥 الموظفين'],['imp','⇄ نقل من الأداة']];
+  let h=`<div class="card"><div class="bar" style="gap:8px;flex-wrap:wrap"><b>🧾 حساب المرتبات</b>
+   <select id="prM">${ms.slice().reverse().map(m=>`<option value="${m}"${m===ym?' selected':''}>${ml(m)}${PRL.mons[m]&&PRL.mons[m].status==='closed'?' 🔒':''}</option>`).join('')}</select>
+   ${subs.map(([k,t])=>`<button data-psub="${k}" class="${PRL.sub===k?'pri':''}">${t}</button>`).join('')}
+   <span style="flex:1"></span>${M?(closed?`<span class="sub">🔒 مقفول ${M.closedAt?new Date(M.closedAt).toLocaleDateString('ar-EG'):''}</span><button id="prOpen">افتح الشهر</button>`:`<button id="prSave" class="${PRL.dirty?'pri':''}">💾 احفظ</button><button id="prClose">🔒 اقفل الشهر</button>`):''}</div></div>`;
+  if(!M)return h+`<div class="card"><div class="note">شهر ${ml(ym)} لسه ما اتبدأش هنا.</div><button class="pri" id="prNew">ابدأ ${ml(ym)}</button></div>`;
+  if(PRL.sub==='imp')return h+vPrlImport(false);
+  if(PRL.sub==='emp')return h+vPrlEmps();
+  let P;try{P=prlGet1(ym)}catch(e){console.error(e);return h+`<div class="card">حصل خطأ في الحساب: ${esc(e.message)}</div>`}
+  if(PRL.sub==='in')return h+vPrlInputs(ym,M,P);
+  if(PRL.sub==='rad')return h+vPrlRadar(ym,M,P);
+  return h+vPrlMain(ym,M,P)}
+function prlChip(t,c){return `<span style="display:inline-block;padding:1px 7px;border-radius:9px;font-size:.78em;background:var(--${c||'brd'});color:#fff;margin-inline-start:4px">${t}</span>`}
+function vPrlMain(ym,M,P){const closed=M.status==='closed';const tot=P.emps.reduce((s,x)=>s+prlPre(x),0),loans=P.emps.reduce((s,x)=>s+(x.loan||0),0);
+  const F=P.fz;const I=P.dataInfo||{};
+  const warn=[];const U=P.unknown||{};for(const [k,v] of Object.entries(U))if(v&&v.length)warn.push(`أسامي مش متعرفة في ${({attendance:'البصمة',doctors:'المواعيد',notes:'الملاحظات',loans:'السلف',docerr:'أخطاء الكومبليت',tracker:'شيت الغيابات'})[k]||k}: ${v.slice(0,8).map(esc).join('، ')}`);
+  if(!closed){if(!(M.trk&&M.trk.rows))warn.push('شيت الغيابات لسه ما اتسحبش للشهر ده — من «📥 المدخلات».');if(!(M.req&&M.req.rows))warn.push('طلبات الإجازات والإذونات لسه ما اتسحبتش — من «📥 المدخلات».');
+    if(!(M.docerr&&M.docerr.files&&M.docerr.files.length))warn.push(I.docNightly!=null?`أخطاء الكومبليت من اللقطة الليلية (${I.docNightly} خطأ) — لو عندك ملفات DOC ارفعها من «📥 المدخلات».`:'مفيش أخطاء كومبليت للشهر ده لسه (لا لقطة ليلية ولا ملفات).')}
+  let h=`<div class="grid g4">${kpi('إجمالي المرتبات قبل السلف',fm(tot,0),fm(P.emps.length)+' موظف')}${kpi('السلف المخصومة',fm(loans,0))}${kpi('الصافي',fm(tot-loans,0))}${F?kpi('تكلفة الدقي (FIX ZONE)',fm(F.total,0),fm(F.emps.length)+' موظف في الدقي'):''}</div>`;
+  if(warn.length)h+=`<div class="card" style="margin-top:10px">${warn.map(w=>`<div class="note">⚠️ ${w}</div>`).join('')}</div>`;
+  const rows=P.emps.slice().sort((a,b)=>prlPre(b)-prlPre(a)).map(x=>{const bd=PP.breakdown(x);const f=F&&F.emps.find(e=>e.name===x.name);
+    return [`<a href="#" data-slip="${esc(x.name)}">${esc(x.name)}</a>`,esc(PP.JOB_AR?PP.JOB_AR[x.job]||x.job:x.job),x.attDays,x.ut,bd.base,bd.sessions,bd.commit+bd.kpi,bd.ot+bd.dailyOT,bd.bonusDays+bd.bonus,bd.absence+bd.late+bd.penalties,prlPre(x),x.loan||0,x.grand,f?`${({full:'كامل',near:'شبه كامل',split:'مقسوم'})[f.mode]} ${fm(f.total,0)}`:'']});
+  h+=`<div class="card" style="margin-top:10px"><h3>كل الموظفين<small>${closed?'أرقام الشهر وقت القفل':'بتتحسب لحظيًا من آخر سحب'} · اضغط على الاسم للقسيمة</small></h3>
+   ${tableHTML(['الموظف','الوظيفة',{t:'حضور',n:1},{t:'غياب',n:1},{t:'الأساسي',n:1},{t:'جلسات/تارجت',n:1},{t:'KPIs',n:1},{t:'أوفر تايم',n:1},{t:'بونص',n:1},{t:'خصومات',n:1},{t:'قبل السلف',n:1},{t:'سلف',n:1},{t:'الصافي',n:1},'الدقي'],rows,{h:560})}
+   <div class="bar" style="margin-top:8px"><button id="prX">📥 نزّل ملف المرتبات (Excel)</button>${closed?'':`<button id="prToPay" title="بيبعت النتيجة لتاب «💼 المرتبات» (تكلفة كل دكتور والتغذية)">↪ ابعت النتيجة لتاب المرتبات</button>`}</div></div>`;
+  return h+prlSlipHTML(ym,P)}
+function vPrlRadar(ym,M,P){const closed=M.status==='closed';const R=prlRadar(ym,P),H=prlHist(ym),SG=closed?[]:prlSuggest(ym,P);
+  const curB=P.emps.reduce((s,x)=>{const b=PP.breakdown(x);return s+b.bonusDays+b.bonus},0);
+  const pendAmt=Object.values(PRL.pend).reduce((s,p)=>s+(p.on?p.amt:0),0);
+  const capW=H.cap!=null&&(curB+pendAmt)>H.cap*1.15;
+  let h='';
+  if(!closed){h+=`<div class="card" style="margin-top:10px"><h3>💡 ترشيحات البونص<small>ولا جنيه بيتضاف من غير ما تعتمد · المعدل الطبيعي من آخر ${H.out.length} شهور مقفولة${H.avgR!=null?` = ${pc(H.avgR)} من الإيراد`:''}</small></h3>
+    <div class="grid g4">${kpi('البونصات الحالية للشهر',fm(curB,0))}${kpi('السقف المتوقع',H.cap!=null?fm(H.cap,0):'—',H.rev&&H.avgR!=null?'نسبة البونص التاريخية × إيراد الشهر '+fm(H.rev,0):H.out.length?'متوسط البونصات في الشهور اللي فاتت':'محتاج شهور مقفولة')}${kpi('بعد المختار',fm(curB+pendAmt,0),capW?'⚠️ أعلى من السقف بأكتر من 15%':'')}</div>`;
+    if(capW)h+=`<div class="note" style="color:var(--r)">⚠️ إجمالي البونصات (${fm(curB+pendAmt,0)}) أعلى من المعدل التاريخي المعدّل بالإيراد (${fm(H.cap,0)}) بـ ${pc((curB+pendAmt)/H.cap-1)}.</div>`;
+    h+=SG.length?tableHTML(['','الموظف','النوع','الاقتراح','السبب',''],SG.map((s,i)=>{const x=P.emps.find(e=>e.name===s.emp);const amt=s.days*(x?x.shiftCost:0);const k=s.emp+'|'+s.kind;PRL.pend[k]=PRL.pend[k]||{on:false,amt};PRL.pend[k].amt=amt;const st=prlStreak(ym,s.emp);
+      return [`<input type="checkbox" data-pk="${esc(k)}"${PRL.pend[k].on?' checked':''}>`,`<a href="#" data-slip="${esc(s.emp)}">${esc(s.emp)}</a>`,s.kind==='exc'?'⭐ تميّز':'🤝 تشجيعي',`${prlDays(s.days)} (${fm(amt,0)})`,esc(s.why)+(st>=2?' <b style="color:var(--r)">· ⚠️ تالت شهر ورا بعض</b>':''),`<button data-ok="${i}" class="pri">✓ اعتمد</button>`]}),{h:300}):'<div class="note">مفيش ترشيحات الشهر ده (محدش مستوفي الشروط).</div>';
+    h+='</div>';PRL._sg=SG}
+  h+=`<div class="card" style="margin-top:10px"><h3>🎯 رادار المراجعة السريعة<small>${R.prev?'مقارنة بـ '+ml(prlAddM(ym,-1))+' (قبل السلف)':'محتاج الشهر اللي فات يكون مقفول هنا'}</small></h3>`;
+  if(!R.rows.length)h+=`<div class="note">${R.prev?'مفيش حد محتاج قرار: محدش قل مرتبه أكتر من 10% ولا ضاع منه بونص ولا اتغيّر بروفايله.':'—'}</div>`;
+  else h+=tableHTML(['الموظف',{t:'الشهر اللي فات',n:1},{t:'دلوقتي',n:1},{t:'الفرق',n:1},'السبب',''],R.rows.map(r=>[`<a href="#" data-slip="${esc(r.n)}">${esc(r.n)}</a>`,r.prev,r.cur,r.drop>0?`<b style="color:${r.drop>0.1?'var(--r)':'inherit'}">−${Math.round(r.drop*100)}%</b>`:'+'+Math.round(-r.drop*100)+'%',esc(r.why.join(' · ')),
+    closed?'':`<span style="white-space:nowrap">${[0.25,0.5,1].map(d=>`<button data-qb="${esc(r.n)}" data-d="${d}" title="${prlDays(d)}">+${d===0.25?'¼':d===0.5?'½':'1'}</button>`).join('')}<button data-qa="${esc(r.n)}">+ج</button></span>`]),{h:420});
+  return h+'</div>'+prlSlipHTML(ym,P)}
+function vPrlInputs(ym,M,P){const closed=M.status==='closed';const I=P.dataInfo||{};const n=k=>((M[k]||{}).rows||[]).length;
+  const dfiles=(M.docerr&&M.docerr.files)||[];
+  return `<div class="card" style="margin-top:10px"><h3>📥 مدخلات ${ml(ym)}</h3>
+   <div class="grid g2">
+    <div class="card"><h3>🗓️ شيت الغيابات</h3><div class="note">${n('trk')?`${n('trk')} تسجيل · ${esc((M.trk||{}).src||'')} ${(M.trk||{}).at?new Date(M.trk.at).toLocaleString('ar-EG'):''}`:'لسه ما اتسحبش'}</div>${closed?'':`<button id="prTrk">↻ اسحب من شيت الغيابات</button> <label class="prl-drop">📂 أو ارفع ملف المتابعة<input type="file" id="prTrkF" accept=".xlsx" hidden></label>`}</div>
+    <div class="card"><h3>📝 طلبات الإجازات والإذونات</h3><div class="note">${n('req')?`${n('req')} طلب · ${esc((M.req||{}).src||'')}`:'لسه ما اتسحبتش'}</div>${closed?'':`<button id="prReq">↻ اسحب من الطلبات</button> <label class="prl-drop">📂 أو ارفع ملف الردود<input type="file" id="prReqF" accept=".xlsx" hidden></label>`}</div>
+    <div class="card"><h3>⚠️ أخطاء الكومبليت</h3><div class="note">${dfiles.length?`${dfiles.length} ملف (${dfiles.reduce((s,f)=>s+f.rows.length,0)} سطر) — ${dfiles.map(f=>esc(f.name)).join('، ')}`:I.docNightly!=null?`من اللقطة الليلية: ${I.docNightly} خطأ`:'مفيش'}</div>
+     ${closed?'':`<label class="prl-drop">📂 ارفع ملفات DOC<input type="file" id="prDocF" accept=".xlsx" hidden multiple></label>${dfiles.length?' <button id="prDocX">امسح الملفات (ارجع للقطة الليلية)</button>':''}`}
+     <div class="sub" style="margin-top:6px">نسبة الخصم على أخطاء الكومبليت الشهر ده: <select id="prDocF2"${closed?' disabled':''}>${[[1,'كامل'],[0.5,'نص'],[0,'لفت نظر بس']].map(([v,t])=>`<option value="${v}"${(M.docErrFactor??1)==v?' selected':''}>${t}</option>`).join('')}</select></div></div>
+    <div class="card"><h3>🔄 من السحب الأوتوماتيك</h3><div class="note">بصمة ${P.att?'':''}${fm((P.att&&P.att.rows||[]).length)} يوم · Encounters ${fm(Object.values((P.comp||{}).done||{}).reduce((s,v)=>s+v,0))}${I.encOther?` (اتشال ${I.encOther} كتبهم حد غير الدكتور)`:''} · سلف ${fm(((P.loans||{}).list||[]).length)} · جزاءات من الملاحظات ${fm(((P.notes||{}).list||[]).length)}</div>
+     <div class="sub">الـ Encounter بيتحسب للدكتور بس لو هو اللي كاتبه بنفسه من: <input type="month" id="prSelf" value="${esc((PRL.cfg.rules||{}).encSelfFrom||'2026-11')}"${closed?' disabled':''}></div></div>
+   </div></div>`+prlSlipHTML(ym,P)}
+function prlUnknown(){const ym=PRL.ym,M=PRL.mons[ym];if(!M||M.status==='closed')return [];let P;try{P=prlGet1(ym)}catch(e){return []}const U=P.unknown||{};const out=new Set();
+  for(const k of ['attendance','doctors','notes','loans','docerr','tracker'])for(const n of (U[k]||[]))if(n&&!(n in (PRL.cfg.aliases||{})))out.add(n);return [...out]}
+function vPrlUnknown(){const U=prlUnknown();if(!U.length)return '';const E=(PRL.cfg.employees||[]).map(e=>e.name).sort();
+  return `<div class="card" style="margin-top:10px"><h3>❓ أسامي في Medicolize مش مربوطة بموظف<small>${ml(PRL.ym)} — اربط كل اسم بالموظف بتاعه، أو «مش موظف» لو حساب تجربة / دكتور من بره</small></h3>
+   ${tableHTML(['الاسم في Medicolize','ده مين؟'],U.map(n=>[esc(n),`<select data-al="${esc(n)}"><option value="">— اختار —</option><option value="__none">مش موظف (تجاهله)</option>${E.map(e=>`<option>${esc(e)}</option>`).join('')}</select>`]))}
+   <div class="note">لو ده موظف جديد ضيفه الأول من تحت «➕ موظف جديد» وبعدين اربطه.</div></div>`}
+function vPrlNew(){const J=(PP.JOBS||['Physical therapist','Assistant','Secretary','Housekeeping','Nutrition doctor']);const DN=['الحد','الاتنين','التلات','الأربع','الخميس','الجمعة','السبت'];
+  return `<div class="card" style="margin-top:10px"><h3>➕ موظف جديد</h3><div class="bar" style="flex-wrap:wrap;gap:6px">
+   <input id="pnN" placeholder="الاسم (زي Medicolize)" style="width:180px"><select id="pnJ">${J.map(j=>`<option value="${esc(j)}">${esc((PP.JOB_AR||{})[j]||j)}</option>`).join('')}</select>
+   <input id="pnB" type="number" placeholder="الأساسي" style="width:90px"><input id="pnS" type="number" placeholder="شيفتات/شهر" value="13" style="width:90px"><input id="pnH" type="number" placeholder="ساعات الشيفت" value="8" style="width:90px">
+   <input id="pnT" type="time" value="14:00" title="ميعاد البداية"><input id="pnBr" placeholder="الفرع (لو سكرتارية)" style="width:120px"><input id="pnD" type="date" title="تاريخ الانضمام"></div>
+   <div class="bar" style="gap:8px">${DN.map((d,i)=>`<label><input type="checkbox" data-pnd="${i}"${[0,2,4].includes(i)?' checked':''}> ${d}</label>`).join('')}<button class="pri" id="pnOk">ضيف</button></div></div>`}
+function vPrlEmps(){const E=PRL.cfg.employees||[];const F=['basic','annual','shifts','shiftHours','job','branch','senior','extraHoursDaily'];
+  const log=(PRL.cfg.log||[]).slice(-30).reverse();
+  return `<div class="card" style="margin-top:10px"><h3>👥 بروفايل كل موظف<small>بيتثبّت مع كل شهر بيتقفل — أي تغيير هنا بيتسجل وبيظهر في الرادار</small></h3>
+   ${tableHTML(['الموظف','الأساسي','الزيادة','الشيفتات','ساعات الشيفت','الوظيفة','الفرع','Senior','ساعات يومية زيادة','نشط'],E.map((e,i)=>[esc(e.name),...F.map(f=>f==='senior'?`<input type="checkbox" data-ef="${i}|${f}"${e[f]?' checked':''}>`:f==='job'?esc(e[f]||''):`<input data-ef="${i}|${f}" value="${esc(e[f]??'')}" style="width:${f==='branch'?70:64}px">`),`<input type="checkbox" data-ef="${i}|active"${e.active===false?'':' checked'}>`]),{h:520})}
+   <div class="bar" style="margin-top:8px"><button class="pri" id="prCfgSave">💾 احفظ البروفايلات</button></div>${vPrlUnknown()}${vPrlNew()}
+   ${log.length?`<div class="card" style="margin-top:10px"><h3>آخر التعديلات</h3>${tableHTML(['التاريخ','الموظف','الخانة','قبل','بعد'],log.map(l=>[new Date(l.at).toLocaleDateString('ar-EG'),esc(l.emp),esc(l.f),esc(l.old),esc(l.v)]))}</div>`:''}</div>`}
+function vPrlImport(first){return `<div class="card" style="margin-top:10px"><h3>⇄ نقل البيانات من أداة المرتبات القديمة</h3>
+   <div class="note">ارفع ملف النقل (prl_import.json) — فيه الموظفين وبروفايلاتهم، أرصدة السلف المرحّلة (المتبقي والقسط)، تارجت السكرتارية، والشهور المقفولة اللي فاتت (للمقارنة ومعدل البونص)، ومدخلات أكتوبر.
+   بيتشفّر بالباسورد ويتحفظ — والملف نفسه امسحه من جهازك بعد كده.</div>${first?'<div class="note">لسه مفيش إعدادات مرتبات محفوظة هنا.</div>':''}
+   <label class="prl-drop pri" style="display:inline-block;margin-top:8px">📂 ارفع ملف النقل<input type="file" id="prImpF" accept=".json" hidden></label><span id="prImpSt" class="sub"></span></div>`}
+// ---------------- payslip ----------------
+function prlSlipHTML(ym,P){const n=PRL.emp;if(!n)return '';const x=P.emps.find(e=>e.name===n);if(!x)return '';const bd=PP.breakdown(x),fl=PP.bonusFlags(x),M=PRL.mons[ym],closed=M.status==='closed',I=(M.inputs||{})[n]||{};
+  const f=P.fz&&P.fz.emps.find(e=>e.name===n);const sc=(P.perf||{})[n];
+  const parts=Object.entries(bd).filter(([,v])=>Math.abs(v)>=0.5).map(([k,v])=>[esc(PP.PART_AR[k]||k),v]);
+  const ses=Object.values((x.D&&x.D.sessions)||{}).filter(s=>s.n).map(s=>[esc(s.label),s.n,s.bonus,esc(s.rate||'')]);
+  const tg=Object.entries((x.D&&x.D.targets)||{}).map(([k,t])=>[esc(PP.TGT_AR[k]||k),t.curr,t.ach,Math.round(t.pct*100)+'%',t.bonus,t.next]);
+  const pens=(x.penalties||[]).filter(p=>!p.off).map(p=>[esc(p.date),esc(p.violation||''),esc(p.penalty||''),p.days||'',p.cash||'']);
+  return `<div class="card" id="prSlip" style="margin-top:12px;border:2px solid var(--acc)"><div class="bar"><h3 style="margin:0">🧾 ${esc(n)}<small>${esc(PP.JOB_AR?PP.JOB_AR[x.job]||x.job:x.job)} · ${ml(ym)}${sc&&sc.score!=null?' · الأداء '+Math.round(sc.score):''}</small></h3><span style="flex:1"></span><button id="prPrint">🖨️ اطبع</button><button id="prSlipX">✕</button></div>
+   <div class="grid g4">${kpi('قبل السلف',fm(prlPre(x),2))}${kpi('السلف',fm(x.loan||0,2),x.loanLeft?'المتبقي '+fm(x.loanLeft,0):'')}${kpi('الصافي',fm(x.grand,2))}${f?kpi('على الدقي',fm(f.total,2),({full:'كامل',near:'شبه كامل',split:'مقسوم'})[f.mode]+` · ${f.fz} من ${f.tot} يوم`):kpi('أيام الحضور',x.attDays,`غياب ${x.ut} · تأخير ${x.delays}`)}</div>
+   <div class="grid g2" style="margin-top:10px"><div>${tableHTML(['البند',{t:'المبلغ',n:1}],parts)}</div><div>${ses.length?tableHTML(['الجلسة',{t:'العدد',n:1},{t:'المبلغ',n:1},'السعر'],ses):''}${tg.length?tableHTML(['التارجت',{t:'المطلوب',n:1},{t:'المحقق',n:1},'%',{t:'البونص',n:1},{t:'الشهر الجاي',n:1}],tg):''}</div></div>
+   <div class="sub" style="margin-top:6px">${Object.values(fl).map(v=>`${v.on?'✅':'❌'} ${esc(v.label)}${v.on?'':v.why?' ('+esc(v.why)+')':''}`).join(' · ')}</div>
+   ${pens.length?tableHTML(['التاريخ','المخالفة','الجزاء','أيام','مبلغ'],pens):''}
+   ${x.docErrors&&x.docErrors.length?`<div class="sub">أخطاء الكومبليت: ${x.docErrors.length}${x.fileReq?` · الملفات ${x.fileDone} من ${x.fileReq}`:''}</div>`:x.fileReq?`<div class="sub">الملفات ${x.fileDone} من ${x.fileReq}</div>`:''}
+   <div style="margin-top:10px"><b>سبب المكافأة (بيظهر في القسيمة)</b><textarea id="prNote" rows="2" style="width:100%"${closed?' disabled':''}>${esc(I.bonusNote||'')}</textarea>
+   ${closed?'':`<div class="bar"><span class="sub">أيام بونص</span><input id="prBD" type="number" step="0.25" value="${esc(I.bonusDays??'')}" style="width:70px"><span class="sub">مكافأة بالجنيه</span><input id="prBC" type="number" value="${esc(I.bonusCash??'')}" style="width:90px"><button id="prSlipOk" class="pri">تمام</button></div>`}</div></div>`}
+// ---------------- excel ----------------
+async function prlExcel(ym,P){if(!window.XLSX&&!(await loadLib('XLSX'))){alert('مكتبة Excel ما اتحملتش');return}const wb=XLSX.utils.book_new();
+  const head=['الموظف','الوظيفة','الفرع','حضور','غياب','إجمالي الثابت','جلسات/تارجت','KPIs','أوفر تايم','بونص','خصومات','قبل السلف','سلف','الصافي'];
+  const rows=P.emps.map(x=>{const b=PP.breakdown(x);const f=P.fz&&P.fz.emps.find(e=>e.name===x.name);return [x.name,x.job,f?(f.mode==='full'?'الدقي':'الهرم/الدقي'):'الهرم',x.attDays,x.ut,b.base,b.sessions,b.commit+b.kpi,b.ot+b.dailyOT,b.bonusDays+b.bonus,b.absence+b.late+b.penalties,prlPre(x),x.loan||0,x.grand]});
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([head,...rows]),'كل البنود');
+  if(P.fz)XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['الموظف','التقسيم','أيام الدقي','أيام الهرم','قبل السلف','تكلفة الدقي','سلف الدقي','الصافي من الدقي'],...P.fz.emps.map(e=>[e.name,({full:'كامل',near:'شبه كامل',split:'مقسوم'})[e.mode],e.fz,e.hr,e.pre,e.total,e.loanFz,e.net])]),'FIX ZONE');
+  XLSX.writeFile(wb,`مرتبات BodyFix ${ml(ym)}.xlsx`)}
+// ---------------- actions ----------------
+function prlNewMonth(ym){const p=PRL.mons[prlAddM(ym,-1)];PRL.mons[ym]={inputs:{},dayOverrides:[],leaves:[],docErrFactor:1,punchErrFactor:0,fz:{},penaltyEdits:{},permDec:{},status:'open',created:new Date().toISOString()};
+  if(p&&p.inputs){const keep=['loanMonths','workshop','fileBonusQty','fileBonusQlt','kpiRes','kpiResp','kpiTime','kpiRev','hygPC','eqPC','roomPC','cleanSched','autoOT'];
+    for(const [n,I] of Object.entries(p.inputs)){const o={};for(const k of keep)if(I[k]!=null&&I[k]!=='')o[k]=I[k];if(Object.keys(o).length)PRL.mons[ym].inputs[n]=o}}PRL.dirty=true;PRL.stale=true}
+async function prlFetchTrk(ym){const url=(()=>{try{return localStorage.getItem('attScriptUrl')}catch(e){return ''}})()||'https://script.google.com/macros/s/AKfycbz1IT5SQheUyc1OHYJW-MyA5ALGukul3guWqYSsNOcwjhZhVOFPng1fdfkkCE_yZYoy/exec';
+  const q=Math.ceil(+ym.slice(5,7)/3);const d=await new Promise((res,rej)=>{const cb='_prt'+Date.now(),sc=document.createElement('script');const t=setTimeout(()=>{delete window[cb];rej(new Error('timeout'))},45000);
+    window[cb]=x=>{clearTimeout(t);delete window[cb];try{sc.remove()}catch(e){}res(x)};sc.onerror=()=>{clearTimeout(t);rej(new Error('net'))};sc.src=url+'?action=getAttendance&quarter='+q+'&callback='+cb;document.head.appendChild(sc)});
+  const A=(d&&d.attendance&&(d.attendance[q]||d.attendance[String(q)]))||{};const rows=[];
+  for(const [emp,days] of Object.entries(A))for(const [day,c] of Object.entries(days||{})){const code=String(c||'').replace(/\s+/g,' ').trim();if(code&&day.slice(0,7)===ym)rows.push([emp,day,code])}
+  return rows}
+async function prlFetchReq(ym){const d=await jsonp({action:'getData'},45000);const R=(d&&d.requests)||[];if(!R.length)throw new Error('مفيش طلبات');
+  const sheets={};const by={};for(const r of R){const ty=String(r._type||'');const nm=/اذن|إذن/.test(ty)?'طلب إذن':/ترك/.test(ty)?'طلب ترك عمل':'طلب أجازة';(by[nm]=by[nm]||[]).push(r)}
+  for(const [nm,L] of Object.entries(by)){const keys=[...new Set(L.flatMap(r=>Object.keys(r).filter(k=>k[0]!=='_')))];sheets[nm]=[keys,...L.map(r=>keys.map(k=>r[k]??''))]}
+  return PRL_PR.read(sheets,ym)}
+async function prlReadBook(file){if(!window.XLSX&&!(await loadLib('XLSX')))throw new Error('مكتبة Excel ما اتحملتش');const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:true});
+  const sheets={};for(const n of wb.SheetNames)sheets[n]=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:'',raw:true});return {name:file.name,sheets}}
+function prlCloseMonth(ym){const M=PRL.mons[ym];const P=prlCompute(ym);
+  M.cfgUsed={employees:JSON.parse(JSON.stringify(PRL.cfg.employees)),rules:JSON.parse(JSON.stringify(PRL.cfg.rules)),aliases:Object.assign({},PRL.cfg.aliases),aptTypes:Object.assign({},PRL.cfg.aptTypes)};
+  M.snap=prlSnapOf(P);const fr=Object.assign({},P);delete fr.cfg;M.frozen=JSON.parse(JSON.stringify(fr));M.frozen.cfg=Object.assign({},PRL.cfg,M.cfgUsed);
+  M.status='closed';M.closedAt=new Date().toISOString();PRL.P=null;PRL.dirty=true}
+function cPrl(){const s=$('#prM');if(s)s.onchange=()=>{PRL.ym=s.value;PRL.emp=null;PRL.P=null;render()};
+  document.querySelectorAll('[data-psub]').forEach(b=>b.onclick=()=>{PRL.sub=b.dataset.psub;render()});
+  const ym=PRL.ym,M=PRL.mons[ym];
+  const nb=$('#prNew');if(nb)nb.onclick=()=>{prlNewMonth(ym);render()};
+  const sv=$('#prSave');if(sv)sv.onclick=e=>prlSaveMon(ym,e.currentTarget).then(()=>render());
+  const cl=$('#prClose');if(cl)cl.onclick=async e=>{if(!confirm(`قفل ${ml(ym)}؟ الأرقام والقواعد وبروفايل كل موظف هيتثبتوا، وأي تعديل في Medicolize بعد كده مش هيغيّرهم لحد ما تفتح الشهر بإيدك.`))return;prlCloseMonth(ym);await prlSaveMon(ym,e.currentTarget);render()};
+  const op=$('#prOpen');if(op)op.onclick=async e=>{if(!confirm(`فتح ${ml(ym)} تاني؟ الأرقام هتتحسب من جديد من آخر سحب وبالقواعد الحالية.`))return;delete M.frozen;M.status='open';M.reopenedAt=new Date().toISOString();PRL.P=null;await prlSaveMon(ym,e.currentTarget);render()};
+  document.querySelectorAll('[data-slip]').forEach(a=>a.onclick=ev=>{ev.preventDefault();PRL.emp=a.dataset.slip;render();setTimeout(()=>{const el=$('#prSlip');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},30)});
+  const sx=$('#prSlipX');if(sx)sx.onclick=()=>{PRL.emp=null;render()};
+  const pp=$('#prPrint');if(pp)pp.onclick=()=>{const el=$('#prSlip');const w=window.open('','_blank');if(!w)return;w.document.write(`<html dir="rtl"><head><meta charset="utf-8"><title>${esc(PRL.emp)}</title><style>body{font-family:system-ui,Arial;padding:16px}table{border-collapse:collapse;width:100%;margin:6px 0}td,th{border:1px solid #ccc;padding:4px 6px;font-size:13px}button,input,textarea,select{display:none}.kpi{display:inline-block;margin:4px 12px}</style></head><body>${el.innerHTML}<script>print()<\/script></body></html>`);w.document.close()};
+  const so=$('#prSlipOk');if(so)so.onclick=()=>{const I=(M.inputs=M.inputs||{})[PRL.emp]=M.inputs[PRL.emp]||{};const bd=$('#prBD').value,bc=$('#prBC').value;I.bonusNote=$('#prNote').value;
+    if(bd==='')delete I.bonusDays;else I.bonusDays=+bd;if(bc==='')delete I.bonusCash;else I.bonusCash=+bc;PRL.stale=true;PRL.dirty=true;render()};
+  document.querySelectorAll('[data-qb]').forEach(b=>b.onclick=()=>{prlAddBonus(ym,b.dataset.qb,{days:+b.dataset.d,kind:'quick'});PRL.emp=b.dataset.qb;render()});
+  document.querySelectorAll('[data-qa]').forEach(b=>b.onclick=()=>{const v=prompt('مبلغ المكافأة بالجنيه');if(!v||!(+v>0))return;prlAddBonus(ym,b.dataset.qa,{amt:+v,kind:'quick'});PRL.emp=b.dataset.qa;render()});
+  document.querySelectorAll('[data-pk]').forEach(c=>c.onchange=()=>{PRL.pend[c.dataset.pk].on=c.checked;render()});
+  document.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{const s=(PRL._sg||[])[+b.dataset.ok];if(!s)return;prlAddBonus(ym,s.emp,{days:s.days,kind:s.kind});delete PRL.pend[s.emp+'|'+s.kind];PRL.emp=s.emp;render()});
+  const x=$('#prX');if(x)x.onclick=()=>prlExcel(ym,prlGet1(ym));
+  const tp=$('#prToPay');if(tp)tp.onclick=async e=>{const P=prlGet1(ym);const C=NUT.cfg;const rows=P.emps.map(x=>{const b=PP.breakdown(x);const f=P.fz&&P.fz.emps.find(z=>z.name===x.name);return {n:x.name,job:x.job,br:f?(f.mode==='full'?'الدقي':''):'الهرم',net:x.grand,loan:x.loan||0,fixed:b.base,sess:b.sessions,kpi:b.commit+b.kpi}});
+    if(!confirm(`ابعت مرتبات ${ml(ym)} (${rows.length} موظف) لتاب «💼 المرتبات»؟ لو فيه ملف مرفوع للشهر ده هيتبدّل.`))return;
+    C.payout=C.payout||{};C.payout[ym]={at:new Date().toISOString(),rows,src:'prl'};C.payroll=C.payroll||{};C.payroll[ym]=Object.fromEntries(rows.map(r=>[r.n,Math.round((r.net+r.loan)*100)/100]));NUT.data=null;await nutCfgSave(e.currentTarget)};
+  const tr=$('#prTrk');if(tr)tr.onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='بيسحب…';try{const rows=await prlFetchTrk(ym);M.trk={rows,src:'شيت الغيابات',at:new Date().toISOString()};PRL.stale=true;PRL.dirty=true;render()}catch(er){alert('ما قدرتش أوصل لشيت الغيابات: '+er.message);b.disabled=false;b.textContent='↻ اسحب من شيت الغيابات'}};
+  const rq=$('#prReq');if(rq)rq.onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='بيسحب…';try{const rows=await prlFetchReq(ym);M.req={rows,src:'الطلبات',at:new Date().toISOString()};PRL.stale=true;PRL.dirty=true;render()}catch(er){alert('ما قدرتش أسحب الطلبات: '+er.message);b.disabled=false;b.textContent='↻ اسحب من الطلبات'}};
+  const tf=$('#prTrkF');if(tf)tf.onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const bk=await prlReadBook(f);const t=PE.readTracker(bk.sheets,ym);if(!t)throw new Error('مفيش شيت الربع بتاع الشهر ده');M.trk={rows:t,src:f.name,at:new Date().toISOString()};PRL.stale=true;PRL.dirty=true;render()}catch(er){alert(er.message)}};
+  const rf=$('#prReqF');if(rf)rf.onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const bk=await prlReadBook(f);M.req={rows:PRL_PR.read(bk.sheets,ym),src:f.name,at:new Date().toISOString()};PRL.stale=true;PRL.dirty=true;render()}catch(er){alert(er.message)}};
+  const df=$('#prDocF');if(df)df.onchange=async e=>{const fs=[...e.target.files];if(!fs.length)return;try{const files=(M.docerr&&M.docerr.files)||[];for(const f of fs){const bk=await prlReadBook(f);const id=PE.identify(bk);const rows=id.rows||[];if(!rows.length)throw new Error(f.name+': مش ملف أخطاء كومبليت');files.push({name:f.name,rows:rows.map(r=>({'التاريخ':r['التاريخ'],'اسم المريض':r['اسم المريض'],'نوع الخطأ':r['نوع الخطأ'],'الخدمة':r['الخدمة'],'الاسم في النظام':r['الاسم في النظام'],'المسؤول':r['المسؤول'],'عدد المواعيد':r['عدد المواعيد'],'عدد العمليات':r['عدد العمليات']}))})}M.docerr={files};PRL.stale=true;PRL.dirty=true;render()}catch(er){alert(er.message)}};
+  const dx=$('#prDocX');if(dx)dx.onclick=()=>{delete M.docerr;PRL.stale=true;PRL.dirty=true;render()};
+  const d2=$('#prDocF2');if(d2)d2.onchange=()=>{M.docErrFactor=+d2.value;PRL.stale=true;PRL.dirty=true;render()};
+  const sf=$('#prSelf');if(sf)sf.onchange=()=>{PRL.cfg.rules.encSelfFrom=sf.value;PRL.stale=true;prlSaveCfg().then(()=>render())};
+  document.querySelectorAll('[data-ef]').forEach(inp=>inp.onchange=()=>{const [i,f]=inp.dataset.ef.split('|');const e=PRL.cfg.employees[+i];const old=e[f];let v=inp.type==='checkbox'?inp.checked:inp.value;
+    if(f==='active')v=inp.checked?true:false;else if(['basic','annual','shifts','shiftHours','extraHoursDaily'].includes(f))v=+v||0;if(String(old??'')===String(v))return;e[f]=v;(PRL.cfg.log=PRL.cfg.log||[]).push({at:new Date().toISOString(),emp:e.name,f,old:old??'',v});PRL.stale=true;PRL.cfgDirty=true});
+  document.querySelectorAll('[data-al]').forEach(sl=>sl.onchange=()=>{if(!sl.value)return;const n=sl.dataset.al,v=sl.value==='__none'?'':sl.value;PRL.cfg.aliases=PRL.cfg.aliases||{};PRL.cfg.aliases[n]=v;(PRL.cfg.log=PRL.cfg.log||[]).push({at:new Date().toISOString(),emp:v||'—',f:'ربط اسم',old:n,v:v||'مش موظف'});PRL.stale=true;prlSaveCfg().then(()=>render())});
+  const pn=$('#pnOk');if(pn)pn.onclick=()=>{const name=$('#pnN').value.trim();if(!name)return alert('اكتب الاسم');if((PRL.cfg.employees||[]).some(e=>e.name===name))return alert('الاسم ده موجود');
+    const [hh,mm]=($('#pnT').value||'14:00').split(':').map(Number);const days=[...document.querySelectorAll('[data-pnd]')].filter(c=>c.checked).map(c=>+c.dataset.pnd);const H=+$('#pnH').value||8;
+    const e={active:true,name,job:$('#pnJ').value,basic:+$('#pnB').value||0,annual:0,shifts:+$('#pnS').value||13,shiftHours:H,extraHoursDaily:0,senior:false,branch:$('#pnBr').value.trim(),gradYear:0,joinDate:$('#pnD').value||todayC(),sched:{days,hours:H,start:hh*3600+mm*60}};
+    if($('#pnJ').value==='Secretary')e.sched.dynamic={cutoff:46800,starts:[39600,54000]};
+    PRL.cfg.employees.push(e);(PRL.cfg.log=PRL.cfg.log||[]).push({at:new Date().toISOString(),emp:name,f:'موظف جديد',old:'',v:e.job+' · '+e.basic});PRL.stale=true;prlSaveCfg().then(()=>render())};
+  const cs=$('#prCfgSave');if(cs)cs.onclick=e=>prlSaveCfg(e.currentTarget).then(()=>{PRL.cfgDirty=false;render()});
+  const imf=$('#prImpF');if(imf)imf.onchange=async e=>{const f=e.target.files[0];if(!f)return;const st=$('#prImpSt');try{const J=JSON.parse(await f.text());if(!J.cfg||!J.cfg.employees)throw new Error('ده مش ملف نقل المرتبات');
+    if(PRL.cfg&&!confirm('فيه إعدادات محفوظة هنا بالفعل — النقل هيكتب فوقها. كمّل؟'))return;st.textContent=' بيشفّر ويحفظ…';
+    PRL.cfg=Object.assign({log:[]},J.cfg);PRL.idx=PRL.idx||{mons:[]};await prlPut('cfg',PRL.cfg,t=>st.textContent=' '+t);
+    for(const [m,doc] of Object.entries(J.mons||{})){PRL.mons[m]=doc;await prlPut('mon-'+m,doc,t=>st.textContent=` ${ml(m)}: ${t}`)}
+    PRL.idx.mons=[...new Set([...(PRL.idx.mons||[]),...Object.keys(J.mons||{})])].sort();await prlPut('idx',PRL.idx);PRL.st='';PRL.loaded=true;PRL.P=null;PRL.sub='main';st.textContent=' ✓ اتنقل';render()}catch(er){st.textContent=' ⚠️ '+er.message}};
+}
+window.addEventListener('beforeunload',e=>{if(PRL.dirty||PRL.cfgDirty){e.preventDefault();e.returnValue=''}});
+{const st=document.createElement('style');st.textContent='.prl-drop{display:inline-block;padding:5px 12px;border:1px dashed var(--brd);border-radius:8px;cursor:pointer;margin:4px 0}';document.head.appendChild(st)}
+VIEWS.prl=[vPrl,cPrl];

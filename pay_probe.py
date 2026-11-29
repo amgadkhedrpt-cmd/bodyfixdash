@@ -10,6 +10,13 @@ print("===== 1) بيانات الحسابات المسحوبة لشهر", YM)
 try:
     D = F.decrypt(open("data/fin.enc").read())
     K = D.get("kinds") or {}
+    try:
+        D2 = F.decrypt(open("data/fin_c.enc").read())
+        for kind, bs in (D2.get("kinds") or {}).items():
+            for b, ms in bs.items(): K.setdefault(kind, {}).setdefault(b, {}).update(ms)
+        print("  fin_c months:", {k: sorted(v2.keys()) for k, v in (D2.get("kinds") or {}).items() for b, v2 in list(v.items())[:1]})
+    except Exception as e:
+        print("  fin_c:", str(e)[:120])
     def rows(kind, b):
         t = (K.get(kind) or {}).get(b, {}).get(YM)
         if not t: return [], []
@@ -47,7 +54,8 @@ try:
 except Exception as e:
     print("  decrypt/read error:", str(e)[:200])
 
-print("===== 2) Medicolize: الصفحات والـ schema")
+print("===== 2) skipped")
+raise SystemExit(0)
 with sync_playwright() as p:
     br = p.chromium.launch()
     ctx = br.new_context(storage_state=C.STATE) if os.path.exists(C.STATE) else br.new_context()

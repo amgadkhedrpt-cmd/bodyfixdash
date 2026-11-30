@@ -26,3 +26,4 @@ json.dump({"epk":base64.b64encode(raw(e.public_key())).decode(),"iv":base64.b64e
   "ct":base64.b64encode(AESGCM(key).encrypt(iv,gzip.compress(json.dumps(out,ensure_ascii=False).encode()),None)).decode()},open('hand.enc','w'))
 print('size',os.path.getsize('hand.enc'))
 # cleanup
+# cleanup

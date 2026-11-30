@@ -200,7 +200,17 @@ function prlAddBonus(ym,emp,o){const M=PRL.mons[ym];if(!M||M.status==='closed')r
   let txt;if(o.days){I.bonusDays=Math.round(((+I.bonusDays||0)+o.days)*100)/100;txt=(PRL_TPL[o.kind]||PRL_TPL.quick).replace('{d}',prlDays(o.days))}
   else if(o.amt){I.bonusCash=Math.round(((+I.bonusCash||0)+o.amt)*100)/100;txt=(PRL_TPL[o.kind]||PRL_TPL.quick).replace('{d}',fm(o.amt)+' ج').replace('بونص تشجيعي','مكافأة تشجيعية').replace('بونص تميّز','مكافأة تميّز')}
   if(o.note!=null)txt=o.note;I.bonusNote=I.bonusNote?I.bonusNote+'\n'+txt:txt;
-  (M.bonusLog=M.bonusLog||[]).push({emp,days:o.days||0,amt:o.amt||0,kind:o.kind||'quick',note:txt,at:new Date().toISOString()});PRL.stale=true;PRL.dirty=true}
+  const ent={id:'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),emp,days:o.days||0,amt:o.amt||0,kind:o.kind||'quick',note:txt,at:new Date().toISOString()};if(o.sug)ent.sug=o.sug;
+  (M.bonusLog=M.bonusLog||[]).push(ent);PRL.stale=true;PRL.P=null;PRL.dirty=true;return ent}
+// undo exactly one approved bonus: take back its days/amount and its line in the payslip note; anything else typed by hand stays
+function prlUndoBonus(ym,id){const M=PRL.mons[ym];if(!M||M.status==='closed')return false;const L=M.bonusLog||[],i=L.findIndex(b=>b.id===id);if(i<0)return false;const b=L[i],I=(M.inputs||{})[b.emp];
+  if(I){const r2=v=>Math.round(v*100)/100;if(b.days){const v=r2((+I.bonusDays||0)-b.days);if(v>0)I.bonusDays=v;else delete I.bonusDays}
+    if(b.amt){const v=r2((+I.bonusCash||0)-b.amt);if(v>0)I.bonusCash=v;else delete I.bonusCash}
+    if(I.bonusNote){const ls=String(I.bonusNote).split('\n'),j=ls.indexOf(b.note);if(j>=0)ls.splice(j,1);const t=ls.join('\n').trim();if(t)I.bonusNote=t;else delete I.bonusNote}}
+  L.splice(i,1);PRL.stale=true;PRL.P=null;PRL.dirty=true;return true}
+const prlSugDone=(ym,k)=>((PRL.mons[ym]||{}).bonusLog||[]).find(b=>b.sug===k);
+// bonus actions save on their own (no need to press 💾)
+async function prlAutoSave(ym){try{await prlSaveMon(ym)}catch(e){alert('ما اتحفظش: '+(e.message||e)+' — دوس 💾 احفظ')}render()}
 const prlPre=x=>x.grand+(x.loan||0);
 function prlSnapOf(P){const sn=PP.snapshot(P,P.perf);const next={};
   for(const x of P.emps){const t=x.D&&x.D.targets;if(t&&Object.keys(t).length)next[x.name]=Object.fromEntries(Object.entries(t).map(([k,v])=>[k,v.next]))}
@@ -294,9 +304,12 @@ function vPrlRadar(ym,M,P){const closed=M.status==='closed';const R=prlRadar(ym,
     <div class="grid g4">${kpi('البونصات الحالية للشهر',fm(curB,0))}${kpi('السقف المتوقع',H.cap!=null?fm(H.cap,0):'—',H.rev&&H.avgR!=null?'نسبة البونص التاريخية × إيراد الشهر '+fm(H.rev,0):H.out.length?'متوسط البونصات في الشهور اللي فاتت':'محتاج شهور مقفولة')}${kpi('بعد المختار',fm(curB+pendAmt,0),capW?'⚠️ أعلى من السقف بأكتر من 15%':'')}</div>`;
     if(capW)h+=`<div class="note" style="color:var(--r)">⚠️ إجمالي البونصات (${fm(curB+pendAmt,0)}) أعلى من المعدل التاريخي المعدّل بالإيراد (${fm(H.cap,0)}) بـ ${pc((curB+pendAmt)/H.cap-1)}.</div>`;
     h+=SG.length?tableHTML(['','الموظف','النوع','المقدار','السبب',''],SG.map((s,i)=>{const x=P.emps.find(e=>e.name===s.emp);const k=s.emp+'|'+s.kind;PRL.pend[k]=PRL.pend[k]||{on:false,d:s.days};const pd=PRL.pend[k];
-      const amt=pd.amt!=null?pd.amt:pd.d*(x?x.shiftCost:0);pd.val=amt;const st=prlStreak(ym,s.emp);
+      const done=prlSugDone(ym,k);if(done&&!pd.edit){pd.d=done.days||pd.d;pd.amt=done.amt?done.amt:null}
+      const amt=pd.amt!=null?pd.amt:pd.d*(x?x.shiftCost:0);pd.val=done&&!pd.edit?0:amt;const st=prlStreak(ym,s.emp);
       const opts=[0.25,0.5,1,1.5,2,3].map(d=>`<option value="${d}"${pd.amt==null&&pd.d===d?' selected':''}>${prlDays(d)} (${fm(d*(x?x.shiftCost:0),0)})</option>`).join('')+`<option value="amt"${pd.amt!=null?' selected':''}>${pd.amt!=null?'مبلغ '+fm(pd.amt,0)+' ج':'مبلغ محدد…'}</option>`;
-      return [`<input type="checkbox" data-pk="${esc(k)}"${pd.on?' checked':''}>`,`<a href="#" data-slip="${esc(s.emp)}">${esc(s.emp)}</a>`,s.kind==='exc'?'⭐ تميّز':'🤝 تشجيعي',`<select data-pd="${esc(k)}">${opts}</select>`,esc(s.why)+(st>=2?' <b style="color:var(--r)">· ⚠️ تالت شهر ورا بعض</b>':'')+`<div class="sub">📝 ${esc(pd.amt!=null?PRL_TPL[s.kind].replace('{d}',fm(pd.amt)+' ج').replace('بونص تشجيعي','مكافأة تشجيعية').replace('بونص تميّز','مكافأة تميّز'):PRL_TPL[s.kind].replace('{d}',prlDays(pd.d)))}</div>`,`<button data-ok="${i}" class="pri">✓ اعتمد</button>`]}),{h:340}):'<div class="note">مفيش ترشيحات الشهر ده (محدش مستوفي الشروط).</div>';
+      const sel=done&&!pd.edit?`<b style="color:var(--g)">✓ اتعتمد: ${done.amt?fm(done.amt,0)+' ج':prlDays(done.days)+' ('+fm(done.days*(x?x.shiftCost:0),0)+' ج)'}</b>`:`<select data-pd="${esc(k)}">${opts}</select>`;
+      const act=!done?`<button data-ok="${i}" class="pri">✓ اعتمد</button>`:pd.edit?`<span style="white-space:nowrap"><button data-ok="${i}" class="pri">💾 احفظ التعديل</button> <button data-ecx="${esc(k)}">رجوع</button></span>`:`<span style="white-space:nowrap"><button data-ed="${esc(k)}">✏️ عدّل</button> <button data-un="${esc(done.id)}">↩️ إلغاء</button></span>`;
+      return [done?'':`<input type="checkbox" data-pk="${esc(k)}"${pd.on?' checked':''}>`,`<a href="#" data-slip="${esc(s.emp)}">${esc(s.emp)}</a>`,s.kind==='exc'?'⭐ تميّز':'🤝 تشجيعي',sel,esc(s.why)+(st>=2?' <b style="color:var(--r)">· ⚠️ تالت شهر ورا بعض</b>':'')+`<div class="sub">📝 ${esc(pd.amt!=null?PRL_TPL[s.kind].replace('{d}',fm(pd.amt)+' ج').replace('بونص تشجيعي','مكافأة تشجيعية').replace('بونص تميّز','مكافأة تميّز'):PRL_TPL[s.kind].replace('{d}',prlDays(pd.d)))}</div>`,act]}),{h:340}):'<div class="note">مفيش ترشيحات الشهر ده (محدش مستوفي الشروط).</div>';
     h+='</div>';PRL._sg=SG}
   h+=`<div class="card" style="margin-top:10px"><h3>🎯 رادار المراجعة السريعة<small>${R.prev?'مقارنة بـ '+ml(prlAddM(ym,-1))+' (قبل السلف)':'محتاج الشهر اللي فات يكون مقفول هنا'}</small></h3>`;
   if(!R.rows.length)h+=`<div class="note">${R.prev?'مفيش حد محتاج قرار: محدش قل مرتبه أكتر من 10% ولا ضاع منه بونص ولا اتغيّر بروفايله.':'—'}</div>`;
@@ -393,19 +406,23 @@ function cPrl(){const s=$('#prM');if(s)s.onchange=()=>{PRL.ym=s.value;PRL.emp=nu
   const ym=PRL.ym,M=PRL.mons[ym];
   const nb=$('#prNew');if(nb)nb.onclick=()=>{prlNewMonth(ym);render()};
   const sv=$('#prSave');if(sv)sv.onclick=e=>prlSaveMon(ym,e.currentTarget).then(()=>render());
-  const cl=$('#prClose');if(cl)cl.onclick=async e=>{if(!confirm(`قفل ${ml(ym)}؟ الأرقام والقواعد وبروفايل كل موظف هيتثبتوا، وأي تعديل في Medicolize بعد كده مش هيغيّرهم لحد ما تفتح الشهر بإيدك.`))return;prlCloseMonth(ym);await prlSaveMon(ym,e.currentTarget);render()};
+  const cl=$('#prClose');if(cl)cl.onclick=async e=>{const NE=prlNewEmps(ym);if(NE.length){alert(`مينفعش يتقفل: فيه ${NE.length} موظف جديد مش متسجل (${NE.join('، ')}) — حلّهم من تاب «الشهر والملفات».`);return}if(!confirm(`قفل ${ml(ym)}؟ الأرقام والقواعد وبروفايل كل موظف هيتثبتوا، وأي تعديل في Medicolize بعد كده مش هيغيّرهم لحد ما تفتح الشهر بإيدك.`))return;prlCloseMonth(ym);await prlSaveMon(ym,e.currentTarget);render()};
   const op=$('#prOpen');if(op)op.onclick=async e=>{if(!confirm(`فتح ${ml(ym)} تاني؟ الأرقام هتتحسب من جديد من آخر سحب وبالقواعد الحالية.`))return;delete M.frozen;M.status='open';M.reopenedAt=new Date().toISOString();PRL.P=null;await prlSaveMon(ym,e.currentTarget);render()};
   document.querySelectorAll('[data-slip]').forEach(a=>a.onclick=ev=>{ev.preventDefault();PRL.emp=a.dataset.slip;render();setTimeout(()=>{const el=$('#prSlip');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},30)});
   const sx=$('#prSlipX');if(sx)sx.onclick=()=>{PRL.emp=null;render()};
   const pp=$('#prPrint');if(pp)pp.onclick=()=>{const el=$('#prSlip');const w=window.open('','_blank');if(!w)return;w.document.write(`<html dir="rtl"><head><meta charset="utf-8"><title>${esc(PRL.emp)}</title><style>body{font-family:system-ui,Arial;padding:16px}table{border-collapse:collapse;width:100%;margin:6px 0}td,th{border:1px solid #ccc;padding:4px 6px;font-size:13px}button,input,textarea,select{display:none}.kpi{display:inline-block;margin:4px 12px}</style></head><body>${el.innerHTML}<script>print()<\/script></body></html>`);w.document.close()};
   const so=$('#prSlipOk');if(so)so.onclick=()=>{const I=(M.inputs=M.inputs||{})[PRL.emp]=M.inputs[PRL.emp]||{};const bd=$('#prBD').value,bc=$('#prBC').value;I.bonusNote=$('#prNote').value;
     if(bd==='')delete I.bonusDays;else I.bonusDays=+bd;if(bc==='')delete I.bonusCash;else I.bonusCash=+bc;PRL.stale=true;PRL.dirty=true;render()};
-  document.querySelectorAll('[data-qb]').forEach(b=>b.onclick=()=>{prlAddBonus(ym,b.dataset.qb,{days:+b.dataset.d,kind:'quick'});PRL.emp=b.dataset.qb;render()});
-  document.querySelectorAll('[data-qa]').forEach(b=>b.onclick=()=>{const v=prompt('مبلغ المكافأة بالجنيه');if(!v||!(+v>0))return;prlAddBonus(ym,b.dataset.qa,{amt:+v,kind:'quick'});PRL.emp=b.dataset.qa;render()});
+  document.querySelectorAll('[data-qb]').forEach(b=>b.onclick=()=>{prlAddBonus(ym,b.dataset.qb,{days:+b.dataset.d,kind:'quick'});PRL.emp=b.dataset.qb;prlAutoSave(ym)});
+  document.querySelectorAll('[data-qa]').forEach(b=>b.onclick=()=>{const v=prompt('مبلغ المكافأة بالجنيه');if(!v||!(+v>0))return;prlAddBonus(ym,b.dataset.qa,{amt:+v,kind:'quick'});PRL.emp=b.dataset.qa;prlAutoSave(ym)});
   document.querySelectorAll('[data-pk]').forEach(c=>c.onchange=()=>{PRL.pend[c.dataset.pk].on=c.checked;render()});
   document.querySelectorAll('[data-pd]').forEach(sl=>sl.onchange=()=>{const pd=PRL.pend[sl.dataset.pd];if(!pd)return;if(sl.value==='amt'){const v=prompt('مبلغ المكافأة بالجنيه',pd.amt||'');if(v&&+v>0){pd.amt=+v}}else{pd.amt=null;pd.d=+sl.value}render()});
   document.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{const s=(PRL._sg||[])[+b.dataset.ok];if(!s)return;const k=s.emp+'|'+s.kind,pd=PRL.pend[k]||{d:s.days};
-    prlAddBonus(ym,s.emp,pd.amt!=null?{amt:pd.amt,kind:s.kind}:{days:pd.d,kind:s.kind});delete PRL.pend[k];PRL.emp=s.emp;render()});
+    const old=prlSugDone(ym,k);if(old)prlUndoBonus(ym,old.id);   // تعديل = يشيل القديم ويحط الجديد مكانه
+    prlAddBonus(ym,s.emp,pd.amt!=null?{amt:pd.amt,kind:s.kind,sug:k}:{days:pd.d,kind:s.kind,sug:k});delete PRL.pend[k];PRL.emp=s.emp;prlAutoSave(ym)});
+  document.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{const k=b.dataset.ed,pd=PRL.pend[k]=PRL.pend[k]||{};pd.edit=true;render()});
+  document.querySelectorAll('[data-ecx]').forEach(b=>b.onclick=()=>{delete PRL.pend[b.dataset.ecx];render()});
+  document.querySelectorAll('[data-un]').forEach(b=>b.onclick=()=>{if(!confirm('إلغاء البونص ده؟ هيتشال من المرتب ومن سبب المكافأة.'))return;if(prlUndoBonus(ym,b.dataset.un))prlAutoSave(ym)});
   const x=$('#prX');if(x)x.onclick=()=>prlExcel(ym,prlGet1(ym));
   const tp=$('#prToPay');if(tp)tp.onclick=async e=>{const P=prlGet1(ym);const C=NUT.cfg;const rows=P.emps.map(x=>{const b=PP.breakdown(x);const f=P.fz&&P.fz.emps.find(z=>z.name===x.name);return {n:x.name,job:x.job,br:f?(f.mode==='full'?'الدقي':''):'الهرم',net:x.grand,loan:x.loan||0,fixed:b.base,sess:b.sessions,kpi:b.commit+b.kpi}});
     if(!confirm(`ابعت مرتبات ${ml(ym)} (${rows.length} موظف) لتاب «💼 المرتبات»؟ لو فيه ملف مرفوع للشهر ده هيتبدّل.`))return;
@@ -447,3 +464,6 @@ function prlEncReport(ym,P){const B=(P.dataInfo||{}).encBy||{};if(!Object.keys(B
     return {n,lost,by:Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([w,c])=>`${esc(w)} (${c})`).join('، '),now:x?`${x.fileDone} من ${x.fileReq} · ${pct(x.fileDone,x.fileReq)}`:'—',old:y?`${y.fileDone} من ${y.fileReq} · ${pct(y.fileDone,y.fileReq)}`:'—'}}).sort((a,b)=>b.lost-a.lost);
   return `<div class="card"><h3>📝 Encounters اتكتبت بإيد حد تاني<small>من ${ml((PRL.cfg.rules||{}).encSelfFrom||'2026-11')}: الـ Encounter بيتحسب للدكتور بس لو هو اللي كتبه · ده بيأثر على نسبة استكمال الملفات</small></h3>
    ${tableHTML(['الدكتور',{t:'اتشال له',n:1},'كتبهم مين','الملفات بالقاعدة الجديدة','لو اتحسبوا (القديمة)'],rows.map(r=>[esc(r.n),r.lost,r.by,r.now,r.old]),{h:320})}</div>`}
+
+function prlNewEmps(ym){let P;try{P=prlGet1(ym)}catch(e){return []}if(!P)return [];const U=P.unknown||{},al=(PRL.cfg&&PRL.cfg.aliases)||{},o=new Set();
+  for(const k of ['attendance','doctors','tracker','notes','loans','docerr'])for(const n of (U[k]||[]))if(n&&!(n in al))o.add(n);return [...o]}

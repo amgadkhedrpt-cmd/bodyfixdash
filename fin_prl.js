@@ -45,7 +45,7 @@ async function prlLoad(force){
   try{const idx=await prlGet('idx');PRL.idx=idx||{mons:[],_slot:null};PRL.cfg=idx?await prlGet('cfg'):null;
     const ms=(PRL.idx.mons||[]);const docs=await Promise.all(ms.map(m=>prlGet('mon-'+m).catch(e=>({_err:String(e.message||e)}))));
     PRL.mons={};ms.forEach((m,i)=>{if(docs[i]&&!docs[i]._err)PRL.mons[m]=docs[i]});
-    PRL.loaded=true;PRL.st=PRL.cfg?'':'empty'}
+    PRL.loaded=true;PRL.st=PRL.cfg?'':'empty';setTimeout(prlAutoIn,500)}
   catch(e){PRL.st='ما قدرتش أحمّل إعدادات المرتبات ('+esc(e.message||e)+') — جرّب تاني.'}
   finally{PRL.busy=false;if(S.tab==='prl')render()}}
 async function prlSaveMon(ym,btn){const M=PRL.mons[ym];if(!M)return;const old=btn?btn.textContent:'';if(btn)btn.disabled=true;
@@ -467,3 +467,12 @@ function prlEncReport(ym,P){const B=(P.dataInfo||{}).encBy||{};if(!Object.keys(B
 
 function prlNewEmps(ym){let P;try{P=prlGet1(ym)}catch(e){return []}if(!P)return [];const U=P.unknown||{},al=(PRL.cfg&&PRL.cfg.aliases)||{},o=new Set();
   for(const k of ['attendance','doctors','tracker','notes','loans','docerr'])for(const n of (U[k]||[]))if(n&&!(n in al))o.add(n);return [...o]}
+
+// tracker sheet + leave/permission requests come in on their own (no «ارفع»): fetched when a month doesn't have them yet,
+// and refreshed for the latest open month if older than 3 hours. Closed months are never touched.
+async function prlAutoIn(){PRL._ai=PRL._ai||{};const open=Object.keys(PRL.mons||{}).filter(m=>m>=PRL_FROM&&PRL.mons[m]&&PRL.mons[m].status!=='closed').sort(),last=open[open.length-1];
+  const old=t=>!t||!t.at||Date.now()-Date.parse(t.at)>3*3600e3;
+  for(const ym of open){if(PRL._ai[ym])continue;PRL._ai[ym]=1;const M=PRL.mons[ym];let ch=false;
+    if(!M.trk||(ym===last&&old(M.trk)))try{const rows=await prlFetchTrk(ym);if(rows&&(rows.length||!M.trk)){M.trk={rows,src:'شيت الغيابات',at:new Date().toISOString()};ch=true}}catch(e){console.warn('trk',ym,e)}
+    if(!M.req||(ym===last&&old(M.req)))try{const rows=await prlFetchReq(ym);if(rows&&(rows.length||!M.req)){M.req={rows,src:'الطلبات',at:new Date().toISOString()};ch=true}}catch(e){console.warn('req',ym,e)}
+    if(ch){PRL.stale=true;PRL.P=null;try{await prlSaveMon(ym)}catch(e){console.warn(e)}try{window.prlToolRefresh&&window.prlToolRefresh()}catch(e){}if(S.tab==='prl'&&PRL.sub!=='tool')render()}}}

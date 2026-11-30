@@ -218,6 +218,7 @@ button.linkbtn{background:none;border:0;padding:2px 4px;cursor:pointer;font:inhe
     G.push({ id: 'all~pts~auto', ym: 'all', kind: 'pts', i: 0, file: 'أول زيارة من السحب', auto: true, rows: Object.values(first) }); const R = G; if (!A.length) G = null; return R }
   const docSnap = (id, d) => ({ id, exists: d != null, data: () => clone(d) });
   const qSnap = list => ({ docs: list.map(x => ({ id: x.id, data: () => { const o = clone(x); delete o.id; return o } })) });
+  PW.prlToolRefresh = () => { PRL.stale = true; PRL.P = null; emit() };
   function emit(which, ym){ setTimeout(() => {
     if (!which || which === 'cfg') L.cfg.forEach(cb => cb(docSnap('main', PRL.cfg)));
     if (!which || which === 'mon') L.mon.forEach(cb => cb(qSnap(Object.keys(PRL.mons).map(m => ({ id: m, ...monView(m) })))));

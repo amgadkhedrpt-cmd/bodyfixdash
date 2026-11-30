@@ -15,9 +15,14 @@ const prlAddM=(k,n)=>shiftK(k,n);
 
 // ---------------- storage: encrypted docs in the collection sheet ----------------
 function prlSheet(){try{const c=JSON.parse(localStorage.getItem('bf_sheet_cfg')||'null');return c&&c.url&&c.key?c:null}catch(e){return null}}
-async function prlCall(body){const c=prlSheet();if(!c)throw new Error('nosheet');
-  const r=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({},body,{key:c.key}))});const j=await r.json();
-  if(j&&j.error)throw new Error(j.error);return j}
+// every call has a time limit (a hung request on a weak connection used to leave the tab on «بيحمّل» forever); reads retry
+async function prlCall(body){const c=prlSheet();if(!c)throw new Error('nosheet');const tries=body.action==='get'?3:1;let last;
+  for(let t=0;t<tries;t++){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),body.action==='get'?25000:60000);
+    try{const r=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({},body,{key:c.key})),signal:ac.signal});const j=await r.json();
+      if(j&&j.error)throw new Error(j.error);return j}
+    catch(e){last=e.name==='AbortError'?new Error('الشيت ما ردّش (النت ضعيف؟)'):e;if(t<tries-1)await new Promise(r=>setTimeout(r,1000*(t+1)))}
+    finally{clearTimeout(tm)}}
+  throw last}
 const prlDoc=j=>{let d=j&&j.doc;if(d&&d.data&&typeof d.data==='object'&&!('s' in d)&&!('n' in d))d=d.data;return d||null};
 async function prlGet(name){const m=prlDoc(await prlCall({action:'get',path:'prl/m/'+name}));if(!m||!m.n)return null;
   const parts=await Promise.all(Array.from({length:m.n},(_,i)=>prlCall({action:'get',path:`prl/c/${name}/${m.slot}/${i}`}).then(j=>(prlDoc(j)||{}).s||'')));
@@ -57,8 +62,10 @@ async function prlLoad(force){
   if(!prlSheet()){PRL.st='nosheet';return}
   if(!PRL.key){PRL.st=PRL.keySt||'بيجهّز مفتاح التشفير…';if(!PRL.keySt||PRL.keyBusy)setTimeout(()=>{if(S.tab==='prl'&&!PRL.loaded)render()},1200);return}
   PRL.busy=true;PRL.st='بيحمّل إعدادات المرتبات…';
-  try{const idx=await prlGet('idx');PRL.idx=idx||{mons:[],_slot:null};PRL.cfg=idx?await prlGet('cfg'):null;
-    const ms=(PRL.idx.mons||[]);const docs=await Promise.all(ms.map(m=>prlGet('mon-'+m).catch(e=>({_err:String(e.message||e)}))));
+  const say=t=>{PRL.st='بيحمّل إعدادات المرتبات… '+t;const el=document.getElementById('prlLoadSt');if(el)el.textContent=PRL.st};
+  try{say('(الفهرس)');const idx=await prlGet('idx');PRL.idx=idx||{mons:[],_slot:null};say('(الموظفين)');PRL.cfg=idx?await prlGet('cfg'):null;
+    const ms=(PRL.idx.mons||[]);let dn=0;say(`(الشهور 0/${ms.length})`);
+    const docs=[];for(let i=0;i<ms.length;i+=2){const part=await Promise.all(ms.slice(i,i+2).map(m=>prlGet('mon-'+m).catch(e=>({_err:String(e.message||e)}))));docs.push(...part);dn+=part.length;say(`(الشهور ${dn}/${ms.length})`)}
     PRL.mons={};ms.forEach((m,i)=>{if(docs[i]&&!docs[i]._err)PRL.mons[m]=docs[i]});
     PRL.loaded=true;PRL.st=PRL.cfg?'':'empty';setTimeout(prlAutoIn,500)}
   catch(e){PRL.st='ما قدرتش أحمّل إعدادات المرتبات ('+esc(e.message||e)+') — جرّب تاني.'}
@@ -277,7 +284,7 @@ function vPrl(){
     if(s==='lock')return `<div class="card"><h3>🧾 حساب المرتبات</h3><div class="note">محتاج الباسورد مرة واحدة: دوس 🔒 فوق (يقفل الصفحة) وافتحها تاني بالباسورد.</div></div>`;
     if(String(s).startsWith('err:'))return `<div class="card"><h3>🧾 حساب المرتبات</h3><div class="note">ما قدرتش أوصل لشيت التحصيل (${esc(s.slice(4))}). اعمل Refresh وجرّب تاني.</div></div>`;
     if(s==='nosheet')return `<div class="card"><h3>🧾 حساب المرتبات</h3><div class="note">التاب ده بيحفظ إعدادات المرتبات مشفّرة في شيت التحصيل، والجهاز ده لسه مش متوصّل بيه. افتح «أداة التحصيل» مرة على نفس الجهاز (أو لينك الربط بتاعها) وارجع هنا.</div></div>`;
-    return `<div class="card"><h3>🧾 حساب المرتبات</h3><div class="note">${esc(s||'بيحمّل…')}</div></div>`}
+    return `<div class="card"><h3>🧾 حساب المرتبات</h3><div class="note" id="prlLoadSt">${esc(s||'بيحمّل…')}</div>${/ما قدرتش/.test(s||'')?'<button class="pri" onclick="PRL.loaded=false;PRL.busy=false;render()">↻ جرّب تاني</button>':''}</div>`}
   if(PRL.st==='empty'||!PRL.cfg)return vPrlImport(true);
   const ms=prlMonths();const ym=PRL.ym&&ms.includes(PRL.ym)?PRL.ym:prlDefYm();PRL.ym=ym;
   const M=PRL.mons[ym];const closed=M&&M.status==='closed';

@@ -400,12 +400,11 @@ function prlNewMonth(ym){const p=PRL.mons[prlAddM(ym,-1)];PRL.mons[ym]={inputs:{
   if(p&&p.inputs){const keep=['loanMonths','workshop','fileBonusQty','fileBonusQlt','kpiRes','kpiResp','kpiTime','kpiRev','hygPC','eqPC','roomPC','cleanSched','autoOT'];
     for(const [n,I] of Object.entries(p.inputs)){const o={};for(const k of keep)if(I[k]!=null&&I[k]!=='')o[k]=I[k];if(Object.keys(o).length)PRL.mons[ym].inputs[n]=o}}PRL.dirty=true;PRL.stale=true}
 async function prlFetchTrk(ym){const url=(()=>{try{return localStorage.getItem('attScriptUrl')}catch(e){return ''}})()||'https://script.google.com/macros/s/AKfycbz1IT5SQheUyc1OHYJW-MyA5ALGukul3guWqYSsNOcwjhZhVOFPng1fdfkkCE_yZYoy/exec';
-  const q=Math.ceil(+ym.slice(5,7)/3);const d=await new Promise((res,rej)=>{const cb='_prt'+Date.now(),sc=document.createElement('script');const t=setTimeout(()=>{delete window[cb];rej(new Error('timeout'))},45000);
-    window[cb]=x=>{clearTimeout(t);delete window[cb];try{sc.remove()}catch(e){}res(x)};sc.onerror=()=>{clearTimeout(t);rej(new Error('net'))};sc.src=url+'?action=getAttendance&quarter='+q+'&callback='+cb;document.head.appendChild(sc)});
+  const q=Math.ceil(+ym.slice(5,7)/3);const d=await prlGetJ(url,{action:'getAttendance',quarter:q});
   const A=(d&&d.attendance&&(d.attendance[q]||d.attendance[String(q)]))||{};const rows=[];
   for(const [emp,days] of Object.entries(A))for(const [day,c] of Object.entries(days||{})){const code=String(c||'').replace(/\s+/g,' ').trim();if(code&&day.slice(0,7)===ym)rows.push([emp,day,code])}
   return rows}
-async function prlFetchReq(ym){let d=await jsonp({action:'getAll'},45000);if(!(d&&d.requests&&d.requests.length))d=await jsonp({action:'getData'},45000);const R=(d&&d.requests)||[];if(!R.length)throw new Error('مفيش طلبات');
+async function prlFetchReq(ym){let d=await prlGetJ(REQ_URL,{action:'getAll'});if(!(d&&d.requests&&d.requests.length))d=await prlGetJ(REQ_URL,{action:'getData'});const R=(d&&d.requests)||[];if(!R.length)throw new Error('مفيش طلبات');
   const sheets={};const by={};for(const r of R){const ty=String(r._type||'');const nm=/اذن|إذن/.test(ty)?'طلب إذن':/ترك/.test(ty)?'طلب ترك عمل':'طلب أجازة';(by[nm]=by[nm]||[]).push(r)}
   for(const [nm,L] of Object.entries(by)){const keys=[...new Set(L.flatMap(r=>Object.keys(r).filter(k=>k[0]!=='_')))];sheets[nm]=[keys,...L.map(r=>keys.map(k=>r[k]??''))]}
   return PRL_PR.read(sheets,ym)}
@@ -499,4 +498,15 @@ async function prlAutoIn(){PRL._ai=PRL._ai||{};const open=Object.keys(PRL.mons||
     if(!M.req||(ym===last&&old(M.req)))try{const rows=await prlFetchReq(ym);if(rows&&(rows.length||!M.req)){M.req={rows,src:'الطلبات',at:new Date().toISOString()};ch=true}prlAiSt(ym,'req','✓ '+rows.length+' طلب')}catch(e){console.warn('req',ym,e);prlAiSt(ym,'req','⚠️ '+(e.message||e))}
     if(ch){PRL.stale=true;PRL.P=null;try{await prlSaveMon(ym)}catch(e){console.warn(e)}try{window.prlToolRefresh&&window.prlToolRefresh()}catch(e){}if(S.tab==='prl'&&PRL.sub!=='tool')render()}}}
 function prlAiSt(ym,k,t){(PRL._aiSt=PRL._aiSt||{})[ym]=Object.assign((PRL._aiSt||{})[ym]||{},{[k]:t});const el=document.getElementById('prlAiSt');if(el)el.innerHTML=prlAiStHTML()}
-function prlAiStHTML(){const S2=PRL._aiSt||{};return Object.entries(S2).map(([ym,o])=>`${ml(ym)}: التريكر ${esc(o.trk||'…')} · الطلبات ${esc(o.req||'…')}`).join(' — ')}
+function prlAiStHTML(){const S2=PRL._aiSt||{};const t=Object.entries(S2).map(([ym,o])=>`${ml(ym)}: التريكر ${esc(o.trk||'…')} · الطلبات ${esc(o.req||'…')}`).join(' — ');return t+(/⚠️/.test(t)?' <button onclick="prlAiRetry()">↻ اسحب تاني</button>':'')}
+// read a Google Apps Script web app: plain GET first (CORS), then JSONP, a couple of tries — weak mobile connections drop one or the other
+async function prlGetJ(url,params,timeout){const qs=o=>Object.entries(o).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&');let last;
+  for(let t=0;t<3;t++){
+    try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),timeout||45000);try{const r=await fetch(url+'?'+qs(Object.assign({},params,{t:Date.now()})),{signal:ac.signal});const x=(await r.text()).trim();
+      const j=JSON.parse(x.replace(/^[\w$.]+\(([\s\S]*)\);?$/,'$1'));if(j&&typeof j==='object')return j}finally{clearTimeout(tm)}}catch(e){last=e}
+    try{return await new Promise((res,rej)=>{const cb='_prj'+Date.now()+Math.floor(Math.random()*1e6),sc=document.createElement('script');const tm=setTimeout(()=>{delete window[cb];rej(new Error('timeout'))},timeout||45000);
+      window[cb]=x=>{clearTimeout(tm);delete window[cb];try{sc.remove()}catch(e){}res(x)};sc.onerror=()=>{clearTimeout(tm);rej(new Error('net'))};sc.src=url+'?'+qs(Object.assign({},params,{callback:cb}));document.head.appendChild(sc)})}catch(e){last=e}
+    await new Promise(r=>setTimeout(r,1500*(t+1)))}
+  throw new Error(last&&last.name==='AbortError'?'timeout':((last&&last.message)||'net'))}
+// retry button for the auto-fetch line
+function prlAiRetry(){PRL._ai={};PRL._aiSt={};const el=document.getElementById('prlAiSt');if(el)el.textContent='بيسحب…';prlAutoIn()}

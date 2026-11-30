@@ -1966,7 +1966,7 @@ function alerts(P) {
   for (const x of P.emps) {
     const att = x.att; let run = 0, best = 0, bestEnd = '';
     let cur = [], bestD = []; for (const r of att) { if (r.kind === 'absent' && !r.prejoin && !decided(x.name, r)) { run++; cur.push(r.date); if (cur.length > bestD.length) bestD = cur.slice(); if (run > best) { best = run; bestEnd = r.date } } else { run = 0; cur = [] } }
-    if (best >= 3 && att.some(r => r.in != null)) add('att', `${esc(x.name)}: ${best} أيام غياب ورا بعض (${dl(bestD)}). إجازة مش متسجلة؟`, x.name, null, bestD);
+    if (false && best >= 3 && att.some(r => r.in != null)) add('att', `${esc(x.name)}: ${best} أيام غياب ورا بعض (${dl(bestD)}). إجازة مش متسجلة؟`, x.name, null, bestD);
     const leftBtn = (d, lbl) => S.canWrite && !closed() ? `<button type="button" class="mini" data-deact="${esc(x.name)}" data-left="${d}">${lbl}</button>` : '';
     const ex = cfgFor(S.ym).employees.find(e => e.name === x.name) || {};
     if (ex.leftDate) { /* already marked as leaving */ }
@@ -1985,6 +1985,8 @@ function alerts(P) {
     if (drift) add('att', `${esc(x.name)}: البصمة بقت مختلفة عن جدوله من ${drift.from.slice(8)}/${drift.from.slice(5, 7)}: ${drift.note.map(esc).join('، ')}. نعدّل الجدول؟`, x.name, `<button type="button" class="mini sug" data-drift="${esc(x.name)}">✓ عدّل الجدول من ${drift.from.slice(8)}/${drift.from.slice(5, 7)}</button>${drift.short ? `<button type="button" class="mini" data-drift="${esc(x.name)}" data-deduct="1">عدّله واخصم الساعات الناقصة</button>` : ''}`);
     else if (pres.length >= 5) { const off = pres.map(r => (r.in - r.start) / 60).sort((a, b) => a - b); const med = off[Math.floor(off.length / 2)]; const near = off.filter(o => Math.abs(o - med) <= 15).length / off.length; if ((med >= 25 || (med <= -25 && x.job !== 'Physical therapist')) && near >= 0.7) add('att', `${esc(x.name)}: بيبصم كل يوم تقريباً ${med > 0 ? 'متأخر' : 'بدري'} ${Math.round(Math.abs(med))} دقيقة عن موعده. ممكن الجدول نفسه محتاج يتعدل.`, x.name) }
     const shD = att.filter(r => r.kind === 'present' && r.worked != null && r.worked < r.hours * 0.8 && !decided(x.name, r)).map(r => r.date), short = shD.length; if (short >= 2) add('att', `${esc(x.name)}: ${short} أيام ساعاتها أقل من 80% من المطلوب (${dl(shD)}).`, x.name, null, shD);
+    { const T0 = (x.trk && x.trk.codes) || {}; const aa = att.filter(r => r.kind === 'absent' && !r.prejoin && !T0[r.date] && !decided(x.name, r)).map(r => r.date);
+      if (aa.length) add('att', `${esc(x.name)}: ${aa.length} ${aa.length > 2 && aa.length < 11 ? 'أيام' : 'يوم'} غياب من غير بصمة ولا تريكر، ${aa.length === 1 ? 'اتحسب' : 'اتحسبوا'} غياب (${dl(aa)}).`, x.name, null, aa) }
     if (tdN[x.name]) add('att', `${esc(x.name)}: ${tdN[x.name]} ${tdN[x.name] > 2 && tdN[x.name] < 11 ? 'أيام' : 'يوم'} مختلفين بين التريكر والبصمة أو ناقصين، لسه ما اتحسموش. شوفهم في تبويب البصمة تحت.`, x.name);
     const ad = aptDays[x.name]; if (ad) { const has = new Set(att.map(r => r.date)); const miss = [...ad].filter(d => d.slice(0, 7) === S.ym && !has.has(d) && !OVD.has(x.name + '|' + d)); if (miss.length) add('att', `${esc(x.name, null, miss)}: عنده جلسات في ${miss.length} يوم من غير بصمة (${miss.slice(0, 4).map(d => d.slice(8) + '/' + d.slice(5, 7)).join('، ')}${miss.length > 4 ? '…' : ''}).`, x.name) }
   }
@@ -2164,7 +2166,7 @@ const alertKey = a => 's' + hash36((a.emp || '') + '|' + a.txt.replace(/<[^>]+>/
 const isDis = (dis, a) => dis.has(alertKey(a)) || dis.has(alertKeyOld(a));
 const key = alertKey;
 // 🔴 = needs a decision (the tool can't get it right without you) · 🟡 = already calculated by a rule, just for a look
-const ALERT_Y = [/أخطاء بصمة/, /ساعاتها أقل من/, /بصم في الفرعين/, /هيتخصم .* (تأخير|أخطاء كومبليت)/, /متلغي/, /المرتب قبل السلف/, /أقل من نص الأساسي/, /السلفة .* أكتر من نص/, /^✓/, /اتعمل تقييم/, /عنده جلسات في .* من غير بصمة/, /بيبصم كل يوم تقريب/];
+const ALERT_Y = [/غياب من غير بصمة ولا تريكر/, /أيام غياب ورا بعض/, /أخطاء بصمة/, /ساعاتها أقل من/, /بصم في الفرعين/, /هيتخصم .* (تأخير|أخطاء كومبليت)/, /متلغي/, /المرتب قبل السلف/, /أقل من نص الأساسي/, /السلفة .* أكتر من نص/, /^✓/, /اتعمل تقييم/, /عنده جلسات في .* من غير بصمة/, /بيبصم كل يوم تقريب/];
 const alertLvl = a => { const t = String(a.txt || '').replace(/<[^>]+>/g, ''); return ALERT_Y.some(r => r.test(t)) ? 'y' : 'r' };
 // the same kind of alert for anybody, any month (names, numbers and dates taken out)
 const alertType = a => { let t = String(a.txt || '').replace(/<[^>]+>/g, ''); if (a.emp) t = t.split(a.emp).join(''); return 't' + hash36(t.replace(/"[^"]*"/g, '"').replace(/[\d٠-٩][\d٠-٩.,:%\/]*/g, '#').replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim().slice(0, 50)) };
@@ -2731,6 +2733,7 @@ function trkDiffs(P) {
       let c = null;
       if (TRK_ABS.includes(t) && r && !['absent', 'leave', 'course', 'sick', 'exam'].includes(k)) c = { why: `التريكر غياب (${TRK_AR[t]})، والبصمة فيها شغل`, sug: 'keep', sugT: has ? 'حضور: فيه بصمة' : `حضور: اشتغل ${ses} حالة`, opts: [['keep', 'حضور زي البصمة'], ['absent', 'غياب زي التريكر'], ['half', 'نص يوم']] };
       else if (t === 'غ ن' && r && k !== 'half' && k !== 'absent') { const short = r.worked != null && r.worked <= r.hours * HR; c = { why: 'التريكر غياب نص يوم، والبصمة يوم شغل', sug: short ? 'half' : 'keep', sugT: short ? `نص يوم: اشتغل ${fm2(r.worked)} س بس` : `يوم كامل: اشتغل ${r.worked != null ? fm2(r.worked) + ' س' : 'اليوم'}`, opts: [['half', 'نص يوم غياب'], ['keep', 'يوم كامل']] } }
+      else if (k === 'absent' && !r.prejoin && !t) c = null;   // no punch, no sessions, nothing in the tracker → absence, no question (shown only as info in the alerts)
       else if (k === 'absent' && !r.prejoin && !TRK_ABS.includes(t) && t !== 'غ ن') c = { why: t ? `البصمة غياب، والتريكر مكتوب فيه "${TRK_AR[t] || t}"` : 'البصمة غياب، والتريكر ما فيهوش غياب', sug: TRK_OT.includes(t) ? 'ot' : 'absent', sugT: TRK_OT.includes(t) ? 'أوفر تايم زي التريكر؟ مفيش بصمة تثبته' : 'غياب: مفيش بصمة ولا جلسات', opts: [['absent', 'غياب'], ['conf', 'حضور مؤكد'], ['leave', 'إجازة مدفوعة'], ['half', 'نص يوم']].concat(TRK_OT.includes(t) ? [['ot', 'يوم أوفر تايم'], ['othalf', 'نص يوم أوفر تايم']] : []) };
       else if (TRK_OT.includes(t) && r && k !== 'ot' && k !== 'absent' && !has && !r.noPunch) c = { why: `التريكر ${TRK_AR[t]}، والبصمة مفيهاش اليوم ده`, sug: 'otno', sugT: 'مش أوفر تايم: مفيش بصمة', opts: [['ot', 'يوم أوفر تايم'], ['othalf', 'نص يوم أوفر تايم'], ['otno', 'مش أوفر تايم']] };
       else if (has && r.worked != null && r.hours && r.worked <= r.hours * HR && k === 'present' && !TRK_ABS.includes(t)) c = { short: true, why: `البصمة ${fm2(r.worked)} س من ${fm2(r.hours)} س مطلوبة (${Math.round(r.worked / r.hours * 100)}%)`, sug: 'half', sugT: 'نص يوم: اشتغل نص الشفت أو أقل', opts: [['half', 'نص يوم غياب'], ['keep', 'يوم كامل']] };

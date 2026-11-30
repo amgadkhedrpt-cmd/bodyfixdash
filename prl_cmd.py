@@ -86,6 +86,29 @@ def main():
         t = op["op"]
         if t == "read":
             reply["results"].append({"read": op["doc"], "data": D(op["doc"])})
+        elif t == "newmonth":   # same as prlNewMonth in fin_prl.js: empty month + carry-over inputs from the month before
+            ym = op["ym"]; name = "mon-" + ym
+            if D(name) is not None: raise RuntimeError("month exists " + ym)
+            y, m = int(ym[:4]), int(ym[5:7]) - 1
+            if m == 0: y, m = y - 1, 12
+            prev = D("mon-%04d-%02d" % (y, m)) or {}
+            keep = ['loanMonths','workshop','fileBonusQty','fileBonusQlt','kpiRes','kpiResp','kpiTime','kpiRev','hygPC','eqPC','roomPC','cleanSched','autoOT']
+            inp = {}
+            for n, I in (prev.get("inputs") or {}).items():
+                o = {k: I[k] for k in keep if I.get(k) not in (None, "")}
+                if o: inp[n] = o
+            docs[name] = {"inputs": inp, "dayOverrides": [], "leaves": [], "docErrFactor": 1, "punchErrFactor": 0, "fz": {}, "penaltyEdits": {}, "permDec": {},
+                          "status": "open", "created": datetime.now(timezone.utc).isoformat(), "claudeLog": [{"at": datetime.now(timezone.utc).isoformat(), "path": ["newmonth"], "why": op.get("why", "")}]}
+            metas[name] = None; dirty.add(name)
+            ix = D("idx")
+            if ym not in (ix.get("mons") or []): ix["mons"] = sorted(set((ix.get("mons") or []) + [ym])); dirty.add("idx")
+            reply["results"].append({"newmonth": ym, "carried": len(inp)})
+        elif t == "empset":     # change one field of one employee in cfg, found by name
+            d = D("cfg"); e = next((x for x in d.get("employees", []) if x.get("name") == op["emp"]), None)
+            if e is None: raise RuntimeError("no employee " + op["emp"])
+            old = e.get(op["field"]); e[op["field"]] = op["value"]
+            d.setdefault("claudeLog", []).append({"at": datetime.now(timezone.utc).isoformat(), "path": ["employees", op["emp"], op["field"]], "old": old, "new": op["value"], "why": op.get("why", "")})
+            dirty.add("cfg"); reply["results"].append({"empset": op["emp"], "field": op["field"], "old": old, "new": op["value"]})
         elif t in ("set", "del", "add"):
             d = D(op["doc"])
             if d is None: raise RuntimeError("missing doc " + op["doc"])

@@ -931,7 +931,7 @@ function computePayroll(cfg, data, month) {
     const punchDaysFull = Math.max(0, pErr.length - pFree) * pPer;
     const punchDays = I.punchErrDays != null && I.punchErrDays !== '' ? num(I.punchErrDays) : punchDaysFull * pFac;
     const sec04 = bonusCash + otDays * shiftCost * mult + bonusDays * shiftCost - ut * shiftCost - penDays * shiftCost - punchDays * shiftCost - lateDays * shiftCost - penCash - loan - schedShortAmt;
-    const commitOk = str(I.commitOverride).toUpperCase() === 'Y' || (ut <= R.commit.maxAbsent && delays <= AL.commitLate);
+    const commitOk = str(I.commitOverride).toUpperCase() === 'Y' || (ut <= R.commit.maxAbsent && delays + (ym >= '2026-11' ? pNo.length : 0) <= AL.commitLate); // from Nov 2026 a day with no punch at all counts like a delay
     // files
     const rq = comp.req[e.name] || { ops: 0, apt: 0, asst: 0, moved: 0 };
     const fileReq = I.fileReq != null && I.fileReq !== '' ? num(I.fileReq) : rq.ops + rq.apt + (rq.asst || 0);

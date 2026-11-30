@@ -1373,17 +1373,18 @@ const PO = (() => {
   const pad2 = n => String(n).padStart(2, '0');
   const num = s => +String(s).replace(/,/g, '');
   const dateAfter = (t, label) => {
-    const m = t.match(new RegExp(label + '\\s*:?\\s*(?:[A-Za-z]+,\\s*)?(\\d{1,2})\\s+([A-Za-z]+)\\s+(\\d{4})', 'i'));
+    const m = t.match(new RegExp(L(label) + '\\s*:?\\s*(?:[A-Za-z]+,\\s*)?(\\d{1,2})\\s+([A-Za-z]+)\\s+(\\d{4})', 'i'));
     if (!m || !MON[m[2].toLowerCase()]) return '';
     return `${m[3]}-${pad2(MON[m[2].toLowerCase()])}-${pad2(+m[1])}`;
   };
+  const L = str => str.split('').map(c => c === ' ' ? '\\s*' : c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s?').join('');
   const clock = (h, mi, ap) => { h = +h % 12; if (/pm/i.test(ap)) h += 12; return h * 3600 + +mi * 60 };
   function parse(raw) {
     const t = String(raw).replace(/ /g, ' ').replace(/[ \t]+/g, ' ');
     const flat = t.replace(/\s+/g, ' ');
     const o = { warnings: [] };
     let m = flat.match(/Welcome,?\s*(?:Dr\.?\s*)?([A-Za-z][A-Za-z .'-]+?)\s*,/i); o.name = m ? m[1].trim() : '';
-    m = flat.match(/Position Title\s+(.+?)\s+(?:\(Class of (\d{4})\)\s+)?Shift Duration/i);
+    m = flat.match(new RegExp(L('Position Title') + '\\s+(.+?)\\s+(?:\\(Class of (\\d{4})\\)\\s+)?' + L('Shift Duration'), 'i'));
     o.title = m ? m[1].trim() : ''; const cls = flat.match(/Class of (\d{4})/i); o.gradYear = cls ? +cls[1] : 0;
     const ti = (o.title || flat).toLowerCase();
     o.job = /secretar|reception/.test(ti) ? 'Secretary' : /assistant/.test(ti) ? 'Assistant' : /housekeep|clean/.test(ti) ? 'Housekeeping' : /nutrition|dietit/.test(ti) ? 'Nutrition doctor' : 'Physical therapist';
@@ -1392,20 +1393,28 @@ const PO = (() => {
     const opts = [['7', 'part'], ['8', 'part'], ['7', 'full']];
     m = flat.match(/\[\s*[xX✓✔]\s*\]\s*(\d+)\s*-?\s*Hr\s*(Part|Full)/i);
     o.option = m ? opts.findIndex(([h, k]) => h === m[1] && k === m[2].toLowerCase()) : -1;
+    if (o.option < 0) {   // newer offers: column headers then "✓ SELECTED" right after the chosen one
+      const sq = flat.toLowerCase().replace(/\s+/g, ''), si = sq.indexOf('selected');
+      if (si > 0) { const H = [['7-hourpart', 0], ['8-hourpart', 1], ['7-hourfull', 2], ['7-hrpart', 0], ['8-hrpart', 1], ['7-hrfull', 2]]; let best = -1, bi = -1;
+        for (const [h, k] of H) { const j = sq.lastIndexOf(h, si); if (j > bi) { bi = j; best = k } } if (best >= 0) o.option = best }
+    }
     if (o.option < 0) { o.option = 0; o.warnings.push('ما لقيتش الاختيار المتعلّم عليه [X] في العرض: اتاخد أول اختيار، راجعه') }
     o.shiftHours = +opts[o.option][0];
     // salaries: three columns (7h PT, 8h PT, 7h FT)
     const row = label => { const i = flat.search(new RegExp(label, 'i')); if (i < 0) return null; const seg = flat.slice(i, i + 220); const v = [...seg.matchAll(/(?<!\+\s?)EGP\s*([\d,]+)/g)].map(x => num(x[1])); return v.length >= 3 ? v.slice(0, 3) : null };
-    const b0 = row('Start Base Salary'), b1 = row('Guaranteed Base \\(Post');
-    o.basic = b0 ? b0[o.option] : 0; o.basicAfter = b1 ? b1[o.option] : 0;
+    const b0 = row(L('Start Base Salary')) || row(L('Base Salary')) || row(L('Guaranteed Base')), b1 = row(L('Guaranteed Base') + '\\s*\\(\\s*' + L('Post'));
+    const noProb = new RegExp(L('Probation Period') + '\\s*None', 'i').test(flat);
+    o.basic = b0 ? b0[o.option] : 0; o.basicAfter = b1 ? b1[o.option] : 0; if (noProb) o.basicAfter = 0;
     o.choices = opts.map(([h, k], i) => ({ hours: +h, week: k === 'full' ? 6 : 3, label: `${h} ساعات ${k === 'full' ? 'دوام كامل (6 أيام)' : 'دوام جزئي (3 أيام)'}`, basic: b0 ? b0[i] : 0, after: b1 ? b1[i] : 0 })).filter(c => c.basic);
     if (!b0) o.warnings.push('ما لقيتش المرتب الأساسي');
     // working days & hours
-    m = flat.match(/Working Days\s+(.+?)\s+Working Hours/i);
-    o.days = m ? [...m[1].toLowerCase().matchAll(/(sunday|monday|tuesday|wednesday|thursday|friday|saturday)/g)].map(x => DAY[x[1]]) : [];
+    m = flat.match(new RegExp(L('Working Days') + '\\s+(.+?)\\s+' + L('Working Hours'), 'i'));
+    { const wd = m ? m[1].toLowerCase().replace(/\s+/g, ' ') : ''; const named = [...wd.matchAll(/(sunday|monday|tuesday|wednesday|thursday|friday|saturday)/g)].map(x => DAY[x[1]]);
+      if (/daily|every\s*day|all\s*days/.test(wd)) { const ex = /except|excluding|but/.test(wd) ? named : [5]; o.days = [6, 0, 1, 2, 3, 4, 5].filter(d => !ex.includes(d)) }   // "Daily, except Friday"
+      else o.days = named }
     if (!o.days.length) o.warnings.push('ما لقيتش أيام الشغل');
     if (o.option === 2 && o.days.length && o.days.length < 6) o.warnings.push(`الاختيار دوام كامل (6 أيام) بس أيام الشغل المكتوبة ${o.days.length}: راجع الأيام`);
-    m = flat.match(/Working Hours\s+(\d{1,2}):(\d{2})\s*(AM|PM)\s*to\s*(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+    m = flat.match(new RegExp(L('Working Hours') + '\\s+(\\d{1,2}):(\\d{2})\\s*(AM|PM)\\s*to\\s*(\\d{1,2}):(\\d{2})\\s*(AM|PM)', 'i'));
     o.start = m ? clock(m[1], m[2], m[3]) : null;
     if (m) { let e = clock(m[4], m[5], m[6]); if (e <= o.start) e += 86400; const h = (e - o.start) / 3600; if (Math.abs(h - o.shiftHours) > 0.01) o.warnings.push(`مواعيد الشغل ${h} ساعات بس الشفت المختار ${o.shiftHours} ساعات`) }
     const perWeek = o.option === 2 ? 6 : (o.days.length || 3);
@@ -1414,6 +1423,7 @@ const PO = (() => {
     m = flat.match(/until\s+(?:[A-Za-z]+,\s*)?(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/i); o.probationEnd = m && MON[m[2].toLowerCase()] ? `${m[3]}-${pad2(MON[m[2].toLowerCase()])}-${pad2(+m[1])}` : '';
     m = flat.match(/(\d+)\s*(?:extra|overtime|additional)\s*hours?\s*(?:\/|per)?\s*month/i) || flat.match(/(?:extra|overtime|additional)\s*hours?[^\d]{0,30}(\d+)\s*(?:hours?)?\s*(?:\/|per)\s*month/i); o.extraMonthly = m ? +m[1] : 0;
     m = flat.match(/Branch \(During Probation\)\s+(Haram|Dokki)/i); o.branchProbation = m ? m[1] : '';
+    m = flat.match(/Branch\s+(Haram|Dokki)\b/i); o.branch = m ? m[1] : '';
     if (!o.startDate) o.warnings.push('ما لقيتش تاريخ البدء');
     if (!o.name) o.warnings.push('ما لقيتش اسم الموظف');
     return o;

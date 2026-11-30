@@ -1062,7 +1062,7 @@ function computePayroll(cfg, data, month) {
       // paid days off (leave / course / sick / exam / paid half day) and lateness excused by a request
       const WHY = { course: 'لحضور كورس تعليمي', exam: 'لحضور امتحان', sick: 'لظروف مرضية بشهادة' };
       const PD = { leave: 'يوم إجازة مدفوعة الأجر', course: 'يوم غياب مدفوع الأجر ' + WHY.course, sick: 'يوم غياب مدفوع الأجر ' + WHY.sick, exam: 'يوم غياب مدفوع الأجر ' + WHY.exam };
-      const paid = x.att.filter(r => (PD[r.kind] && !r.swap) || (r.kind === 'half' && r.paidHalf)).map(r => `${dm(r.date)}: ${r.kind === 'half' ? 'نصف يوم غياب مدفوع الأجر' : PD[r.kind]}${r.dayNote ? ' (' + String(r.dayNote).replace(/^(كورس|مرضي|امتحانات?|إجازة|اجازة)[^:]{0,20}:\s*/, '') + ')' : ''}`);
+      const paid = x.att.filter(r => r.excuse || (PD[r.kind] && !r.swap) || (r.kind === 'half' && r.paidHalf)).map(r => r.excuse ? `${dm(r.date)}: اتلغى الغياب (${String(r.excuse).slice(0, 80)})` : `${dm(r.date)}: ${r.kind === 'half' ? 'نصف يوم غياب مدفوع الأجر' : PD[r.kind]}${r.dayNote ? ' (' + String(r.dayNote).replace(/^(كورس|مرضي|امتحانات?|إجازة|اجازة)[^:]{0,20}:\s*/, '') + ')' : ''}`);
       const RC = { 'كورس': 'course', 'امتحانات': 'exam', 'مرضي': 'sick' };
       const exc = (x.lateLog || []).filter(l => l.act === 'req').map(l => `${dm(l.date)}: نصف يوم غياب مدفوع الأجر ${WHY[RC[l.why.replace(' (طلب إجازة)', '')]] || ''}`.trim());
       x.notes.paidDays = [...paid, ...exc].join(' · ');
@@ -1944,6 +1944,7 @@ const SESS_AR = { Physio: 'ج.ع.ط', Recovery: 'ريكفري', Hejama: 'حجا�
 // ---------- alerts: things worth a look before paying ----------
 // employees whose last working day falls in (or before) this month but who are still paid this month
 function leavers(P) { const ymEnd = PE.monthDays(S.ym).slice(-1)[0]; return P.emps.map(x => ({ ...x, leftDate: (S.cfg.employees.find(e => e.name === x.name) || {}).leftDate })).filter(x => x.leftDate && x.leftDate <= ymEnd) }
+const excuseBtns = (emp, days) => S.canWrite && !closed() ? `<span style="white-space:nowrap">${days.map(d => `<button type="button" class="mini" data-excuse="${esc(emp + '|' + d)}" title="مش غياب، واكتب السبب">✕ ${d.slice(8)}/${d.slice(5, 7)} مش غياب</button>`).join(' ')}</span>` : '';
 function alerts(P) {
   const A = { files: [], att: [], pay: [], pen: [] }; const add = (g, txt, emp, act, days) => A[g].push({ txt, emp, act, days });
   const dl = a => a.map(d => d.slice(8) + '/' + d.slice(5, 7)).join('، ');
@@ -1989,8 +1990,8 @@ function alerts(P) {
     else if (pres.length >= 5) { const off = pres.map(r => (r.in - r.start) / 60).sort((a, b) => a - b); const med = off[Math.floor(off.length / 2)]; const near = off.filter(o => Math.abs(o - med) <= 15).length / off.length; if ((med >= 25 || (med <= -25 && x.job !== 'Physical therapist')) && near >= 0.7) add('att', `${esc(x.name)}: بيبصم كل يوم تقريباً ${med > 0 ? 'متأخر' : 'بدري'} ${Math.round(Math.abs(med))} دقيقة عن موعده. ممكن الجدول نفسه محتاج يتعدل.`, x.name) }
     const shD = att.filter(r => r.kind === 'present' && r.worked != null && r.worked < r.hours * 0.8 && !decided(x.name, r)).map(r => r.date), short = shD.length; if (short >= 2) add('att', `${esc(x.name)}: ${short} أيام ساعاتها أقل من 80% من المطلوب (${dl(shD)}).`, x.name, null, shD);
     { const T0 = (x.trk && x.trk.codes) || {}; const aa = att.filter(r => r.kind === 'absent' && !r.prejoin && !T0[r.date] && !decided(x.name, r)).map(r => r.date);
-      if (aa.length) add('att', `${esc(x.name)}: ${aa.length} ${aa.length > 2 && aa.length < 11 ? 'أيام' : 'يوم'} غياب من غير بصمة ولا تريكر، ${aa.length === 1 ? 'اتحسب' : 'اتحسبوا'} غياب (${dl(aa)}).`, x.name, null, aa) }
-    { const ah = att.filter(r => r.autoHalf).map(r => r.date); if (ah.length) add('att', `${esc(x.name)}: ${ah.length} ${ah.length > 2 && ah.length < 11 ? 'أيام' : 'يوم'} نص يوم غياب (التريكر نص يوم والبصمة نص الشفت أو أقل)، ${ah.length === 1 ? 'اتحسب' : 'اتحسبوا'} لوحده (${dl(ah)}).`, x.name, null, ah) }
+      if (aa.length) add('att', `${esc(x.name)}: ${aa.length} ${aa.length > 2 && aa.length < 11 ? 'أيام' : 'يوم'} غياب من غير بصمة ولا تريكر، ${aa.length === 1 ? 'اتحسب' : 'اتحسبوا'} غياب (${dl(aa)}).`, x.name, excuseBtns(x.name, aa), aa) }
+    { const ah = att.filter(r => r.autoHalf).map(r => r.date); if (ah.length) add('att', `${esc(x.name)}: ${ah.length} ${ah.length > 2 && ah.length < 11 ? 'أيام' : 'يوم'} نص يوم غياب (التريكر نص يوم والبصمة نص الشفت أو أقل)، ${ah.length === 1 ? 'اتحسب' : 'اتحسبوا'} لوحده (${dl(ah)}).`, x.name, excuseBtns(x.name, ah), ah) }
     if (tdN[x.name]) add('att', `${esc(x.name)}: ${tdN[x.name]} ${tdN[x.name] > 2 && tdN[x.name] < 11 ? 'أيام' : 'يوم'} مختلفين بين التريكر والبصمة أو ناقصين، لسه ما اتحسموش. شوفهم في تبويب البصمة تحت.`, x.name);
     const ad = aptDays[x.name]; if (ad) { const has = new Set(att.map(r => r.date)); const miss = [...ad].filter(d => d.slice(0, 7) === S.ym && !has.has(d) && !OVD.has(x.name + '|' + d)); if (miss.length) add('att', `${esc(x.name, null, miss)}: عنده جلسات في ${miss.length} يوم من غير بصمة (${miss.slice(0, 4).map(d => d.slice(8) + '/' + d.slice(5, 7)).join('، ')}${miss.length > 4 ? '…' : ''}).`, x.name) }
   }
@@ -2201,6 +2202,7 @@ function bindMonth(P) {
   $$('[data-drift]').forEach(b => b.onclick = ev => { ev.stopPropagation(); applyDrift(b.dataset.drift, !!b.dataset.deduct) });
   $$('[data-dismiss]').forEach(b => b.onclick = async ev => { ev.stopPropagation(); const M = mon(); await setMon({ dismissed: [...new Set([...(M.dismissed || []), b.dataset.dismiss])] }, 'اتخبى') });
   $('#unhide')?.addEventListener('click', async () => { await setMon({ dismissed: [] }, 'التنبيهات ظهرت') });
+  $$('[data-excuse]').forEach(bt => bt.onclick = ev => { ev.stopPropagation(); const [emp, date] = bt.dataset.excuse.split('|'); const x = { emp, date }; const w = askExcuse(x); if (w) applyTrk([[x, 'excuse', w]]) });
   $$('[data-mute]').forEach(b => b.onclick = async ev => { ev.stopPropagation(); if (!confirm('ما تنبهنيش على النوع ده تاني؟ (لأي موظف وفي أي شهر — تقدر ترجّعه من تحت الكارت)')) return;
     await W(S.db.doc('cfg/main').set({ ...S.cfg, muteAlerts: [...new Set([...(S.cfg.muteAlerts || []), b.dataset.mute])] }), 'النوع ده اتكتم') });
   $('#unmute')?.addEventListener('click', async () => { await W(S.db.doc('cfg/main').set({ ...S.cfg, muteAlerts: [] }), 'الأنواع المكتومة رجعت') });
@@ -2755,22 +2757,25 @@ function trkPanel(P, hasTrk) {
   const b = (i, m, t, sug) => `<button type="button" class="mini${sug ? ' sug' : ''}" data-tk="${i}" data-m="${m}">${sug ? '✓ ' : ''}${t}</button>`;
   return `<section class="panel" id="trkP"><h2>التريكر والبصمة: الاختلافات والأيام الناقصة${S.trkEmp ? ` · ${esc(S.trkEmp)} <button type="button" class="ghost mini" id="tkAllEmp">اعرض الكل</button>` : ''}</h2>${noTrk}<p class="sub">كل يوم مختلف بين التريكر والبصمة لوحده، وكمان أي يوم البصمة فيه نص ساعات الشفت أو أقل (الاقتراح نص يوم غياب)، ومعاه اقتراح (الزرار اللي عليه ✓) وباقي الاختيارات. البصمة أو الجلسات بتثبت الحضور، فلو التريكر غياب والدكتور اشتغل، الاقتراح حضور. اليوم اللي مفيهوش بصمة بس فيه جلسات بيتحسب حضور ويتعلّم خطأ بصمة.</p>
   ${L.length ? `${open.length && !ro ? `<div class="row" style="margin:6px 0 10px"><button type="button" id="tkAll">طبّق كل الاقتراحات (${open.length})</button><span class="muted">${L.length - open.length ? `${L.length - open.length} اتحسموا` : ''}</span></div>` : ''}
-  <div class="tbl"><table><thead><tr><th>الموظف</th><th>اليوم</th><th>التريكر</th><th>البصمة</th><th>الاختلاف</th><th>الاقتراح</th><th></th></tr></thead><tbody>${L.map((x, i) => `<tr${x.done ? ' style="opacity:.6"' : ''}><td>${esc(x.emp)}</td><td class="num">${x.date.slice(8)}/${x.date.slice(5, 7)} ${DAY_AR[PE.wdOf(x.date)]}</td><td>${x.t ? `<b>${esc(x.t)}</b> <span class="muted" style="font-size:12px">${esc(TRK_AR[x.t] || '')}</span>` : '<span class="muted">—</span>'}</td><td style="font-size:12.5px">${esc(x.fp)}</td><td style="font-size:12.5px">${esc(x.why)}</td><td style="font-size:12.5px"><b>${esc(x.sugT)}</b></td><td style="white-space:nowrap">${ro ? '' : x.done ? `<span class="chip gain">اتحسم: ${esc(x.cur)}</span>${b(i, 'undo', '↩ رجّعه')}` : x.opts.map(([m, t]) => b(i, m, t, m === x.sug)).join('')}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">التريكر والبصمة متطابقين يوم بيوم.</p>'}</section>`;
+  <div class="tbl"><table><thead><tr><th>الموظف</th><th>اليوم</th><th>التريكر</th><th>البصمة</th><th>الاختلاف</th><th>الاقتراح</th><th></th></tr></thead><tbody>${L.map((x, i) => `<tr${x.done ? ' style="opacity:.6"' : ''}><td>${esc(x.emp)}</td><td class="num">${x.date.slice(8)}/${x.date.slice(5, 7)} ${DAY_AR[PE.wdOf(x.date)]}</td><td>${x.t ? `<b>${esc(x.t)}</b> <span class="muted" style="font-size:12px">${esc(TRK_AR[x.t] || '')}</span>` : '<span class="muted">—</span>'}</td><td style="font-size:12.5px">${esc(x.fp)}</td><td style="font-size:12.5px">${esc(x.why)}</td><td style="font-size:12.5px"><b>${esc(x.sugT)}</b></td><td style="white-space:nowrap">${ro ? '' : x.done ? `<span class="chip gain">اتحسم: ${esc(x.cur)}</span>${b(i, 'undo', '↩ رجّعه')}${/غياب/.test(x.cur) && !/اتلغى/.test(x.cur) ? ` <button type="button" class="mini" data-tkx="${i}">✕ مش غياب</button>` : ''}` : x.opts.map(([m, t]) => b(i, m, t, m === x.sug)).join('') + (x.opts.some(([m]) => m === 'absent' || m === 'half') ? ` <button type="button" class="mini" data-tkx="${i}" title="مش هيتحسب غياب، واكتب السبب">✕ مش غياب</button>` : '')}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">التريكر والبصمة متطابقين يوم بيوم.</p>'}</section>`;
 }
+// «✕ مش غياب»: the day counts as attendance, with a reason you write (it shows on the payslip)
+function askExcuse(x) { if (!x) return ''; const w = (prompt(`ليه ${x.emp} مش غياب يوم ${x.date.slice(8)}/${x.date.slice(5, 7)}؟ (السبب بيظهر في القسيمة)`, '') || '').trim(); if (!w) { if (w === '') toast('لازم تكتب السبب'); return '' } return w }
 async function applyTrk(items) {
   const M = mon(); let ov = (M.dayOverrides || []).slice();
-  for (const [x, m] of items) {
+  for (const [x, m, why] of items) {
     const k = ov.findIndex(o => o.emp === x.emp && o.date === x.date); const cur = k >= 0 ? { ...ov[k] } : { emp: x.emp, date: x.date };
-    for (const f of ['kind', 'label', 'trkOk', 'trkIgnore', 'otHalf']) delete cur[f];
+    for (const f of ['kind', 'label', 'trkOk', 'trkIgnore', 'otHalf', 'excuse']) delete cur[f];
     if (m === 'undo') { /* back to what the files say */ }
     else if (m === 'keep') cur.trkOk = true;
+    else if (m === 'excuse') Object.assign(cur, { kind: 'conf', label: '✅ اتلغى الغياب: ' + String(why || '').slice(0, 60), excuse: String(why || ''), trkOk: true });
     else if (m === 'otno') { cur.trkIgnore = true; if (/أوفر/.test(x.cur)) Object.assign(cur, { kind: 'conf', label: 'حضور (مش أوفر تايم)' }); else cur.trkOk = true }
     else if (m === 'ot') { Object.assign(cur, { kind: 'ot', label: LBL.ot }); delete cur.otHalf }
     else if (m === 'othalf') Object.assign(cur, { kind: 'ot', label: '⭐ نص يوم أوفر تايم', otHalf: true });
     else if (m === 'absent') Object.assign(cur, { kind: 'absent', label: LBL.absent, in: null, out: null, start: null });
     else Object.assign(cur, { kind: m, label: LBL[m] });
     if (m !== 'absent') { if (cur.in === null) delete cur.in; if (cur.out === null) delete cur.out; if (cur.start === null) delete cur.start }
-    const empty = !cur.kind && !cur.dayNote && !cur.perm && !cur.trkOk && !cur.trkIgnore;
+    const empty = !cur.kind && !cur.dayNote && !cur.perm && !cur.trkOk && !cur.trkIgnore && !cur.excuse;
     if (k >= 0) { if (empty) ov.splice(k, 1); else ov[k] = cur } else if (!empty) ov.push(cur);
   }
   await setMon({ dayOverrides: ov }, 'اتحفظ');
@@ -2782,6 +2787,7 @@ function bindAtt() {
   $$('[data-undo]').forEach(b => b.onclick = async () => { const date = b.dataset.undo; const M = mon(); await setMon({ dayOverrides: (M.dayOverrides || []).filter(o => !(o.emp === S.attEmp && o.date === date)), leaves: (M.leaves || []).filter(l => !(l.emp === S.attEmp && l.from === date && l.to === date)) }, 'رجع زي البصمة'); logChange(`${S.attEmp} يوم ${date}`, '', 'رجع زي البصمة', S.ym) });
   $('#tkAllEmp')?.addEventListener('click', () => { S.trkEmp = null; render(); $('#trkP')?.scrollIntoView({ block: 'start' }) });
   $$('[data-tk]').forEach(bt => bt.onclick = () => { const x = (S.trkSug || [])[+bt.dataset.tk]; if (x) applyTrk([[x, bt.dataset.m]]) });
+  $$('[data-tkx]').forEach(bt => bt.onclick = ev => { ev.stopPropagation(); const x = (S.trkSug || [])[+bt.dataset.tkx]; const w = askExcuse(x); if (x && w) applyTrk([[x, 'excuse', w]]) });
   $('#tkAll')?.addEventListener('click', () => applyTrk((S.trkSug || []).filter(x => !x.done).map(x => [x, x.sug])));
   bindAlias();
   $('#reqIn')?.addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) saveReqFile(f) });

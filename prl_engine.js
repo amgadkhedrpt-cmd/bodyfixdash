@@ -806,7 +806,7 @@ function computePayroll(cfg, data, month) {
       // paid days off (leave / course / sick / exam / paid half day) and lateness excused by a request
       const WHY = { course: 'لحضور كورس تعليمي', exam: 'لحضور امتحان', sick: 'لظروف مرضية بشهادة' };
       const PD = { leave: 'يوم إجازة مدفوعة الأجر', course: 'يوم غياب مدفوع الأجر ' + WHY.course, sick: 'يوم غياب مدفوع الأجر ' + WHY.sick, exam: 'يوم غياب مدفوع الأجر ' + WHY.exam };
-      const paid = x.att.filter(r => (PD[r.kind] && !r.swap) || (r.kind === 'half' && r.paidHalf)).map(r => `${dm(r.date)}: ${r.kind === 'half' ? 'نصف يوم غياب مدفوع الأجر' : PD[r.kind]}${r.dayNote ? ' (' + String(r.dayNote).replace(/^(كورس|مرضي|امتحانات?|إجازة|اجازة)[^:]{0,20}:\s*/, '') + ')' : ''}`);
+      const paid = x.att.filter(r => r.excuse || (PD[r.kind] && !r.swap) || (r.kind === 'half' && r.paidHalf)).map(r => r.excuse ? `${dm(r.date)}: اتلغى الغياب (${String(r.excuse).slice(0, 80)})` : `${dm(r.date)}: ${r.kind === 'half' ? 'نصف يوم غياب مدفوع الأجر' : PD[r.kind]}${r.dayNote ? ' (' + String(r.dayNote).replace(/^(كورس|مرضي|امتحانات?|إجازة|اجازة)[^:]{0,20}:\s*/, '') + ')' : ''}`);
       const RC = { 'كورس': 'course', 'امتحانات': 'exam', 'مرضي': 'sick' };
       const exc = (x.lateLog || []).filter(l => l.act === 'req').map(l => `${dm(l.date)}: نصف يوم غياب مدفوع الأجر ${WHY[RC[l.why.replace(' (طلب إجازة)', '')]] || ''}`.trim());
       x.notes.paidDays = [...paid, ...exc].join(' · ');

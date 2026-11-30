@@ -132,12 +132,12 @@ function prlCompute(ym){
   let P=PP.computePayroll(cfg,data,opts);const permInfo={};
   try{const R0=(M.req&&M.req.rows)||[];if(R0.length){const all=PRL_PR.suggest(P,R0,PE.makeResolver(cfg),cfg.rules).list;const sug=all.filter(s=>s.partial);let again=false;
     if(sug.length){opts.reqExcuse=Object.fromEntries(sug.map(s=>[s.emp+'|'+s.date,({course:'كورس',exam:'امتحانات',sick:'مرضي'})[s.cat]+' (طلب إجازة)']));again=true}
-    const maxH=(cfg.rules.att&&cfg.rules.att.permMaxHours)||2,PD=M.permDec||{},pex={},byE={};
+    const maxH=(cfg.rules.att&&cfg.rules.att.permMaxHours)||2,PD=M.permDec||{},pex={},phr={},byE={};
     all.filter(s=>s.t==='P'&&!s.rej&&s.now!=='none'&&s.now!=='absent').forEach(s=>(byE[s.emp]=byE[s.emp]||[]).push(s));
     for(const [n,L] of Object.entries(byE)){const x=P.emps.find(e=>e.name===n);const lim=maxH*((x&&x.allow&&x.allow.f)||1);let used=0;
       for(const s of L.sort((a,b)=>a.date<b.date?-1:1)){const h=+s.req.h||0,k=n+'|'+s.date,dec=PD[k],within=used+h<=lim+1e-9,ok=dec==='ok'||(dec!=='no'&&within);used+=h;
-        permInfo[k]={emp:n,date:s.date,h,pt:s.req.pt,ok,within,dec,lim,used};if(ok&&s.req.pt==='in')pex[k]=h}}
-    if(Object.keys(permInfo).length){opts.permExcuse=pex;opts.permInfo=permInfo;again=true}
+        permInfo[k]={emp:n,date:s.date,h,pt:s.req.pt,ok,within,dec,lim,used};if((ok||dec==='hrs')&&s.req.pt==='in')pex[k]=h;if(dec==='hrs')phr[k]=h}}
+    if(Object.keys(permInfo).length){opts.permExcuse=pex;opts.permInfo=permInfo;opts.permHrs=phr;again=true}
     if(again)P=PP.computePayroll(cfg,data,opts)}}catch(e){console.warn('prl req',e)}
   P.permInfo=permInfo;P.dataInfo=data._info;P.cfg=cfg;
   try{P.fz=prlFz(P,cfg,data.appointments,M,ym)}catch(e){console.warn('prl fz',e);P.fz=null}

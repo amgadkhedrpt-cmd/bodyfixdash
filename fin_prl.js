@@ -23,19 +23,34 @@ async function prlGet(name){const m=prlDoc(await prlCall({action:'get',path:'prl
   const parts=await Promise.all(Array.from({length:m.n},(_,i)=>prlCall({action:'get',path:`prl/c/${name}/${m.slot}/${i}`}).then(j=>(prlDoc(j)||{}).s||'')));
   const ct=parts.join('');if(ct.length!==m.len)throw new Error('partial '+name);
   const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(m.iv)},PRL.key,b64(ct));return Object.assign(JSON.parse(await ungz(new Uint8Array(pt))),{_slot:m.slot})}
-async function prlPut(name,obj,say){const o=Object.assign({},obj);const slot=o._slot==='A'?'B':'A';delete o._slot;
+async function prlPut(name,obj,say){if(!PRL.keyOk)throw new Error('المفتاح مش متأكد منه — الحفظ موقوف');const o=Object.assign({},obj);const slot=o._slot==='A'?'B':'A';delete o._slot;
   const iv=crypto.getRandomValues(new Uint8Array(12));const s=u8b64(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},PRL.key,await gz(JSON.stringify(o)))));
   const CH=40000,n=Math.max(1,Math.ceil(s.length/CH)),items=Array.from({length:n},(_,i)=>({path:`prl/c/${name}/${slot}/${i}`,data:{s:s.slice(i*CH,(i+1)*CH)}}));
   for(let i=0;i<items.length;i+=6){if(say)say(`بيحفظ… ${Math.min(i+6,items.length)}/${items.length}`);await prlCall({action:'batch',items:items.slice(i,i+6)})}
   await prlCall({action:'batch',items:[{path:'prl/m/'+name,data:{v:1,slot,n,len:s.length,iv:u8b64(iv),at:new Date().toISOString()}}]});
   obj._slot=slot;return true}
 // own key (PBKDF2 of the page password + a salt kept in the collection sheet) — doesn't wait for the requests store
-async function prlKeyInit(pw,saved){PRL.keyBusy=true;PRL.keySt='';try{if(!prlSheet()){PRL.keySt='nosheet';return}
-    const m=prlDoc(await prlCall({action:'get',path:'prl/m/salt'}));let salt=m&&m.salt;
-    if(!salt){if(!pw){PRL.keySt='lock';return}salt=u8b64(crypto.getRandomValues(new Uint8Array(16)));await prlCall({action:'batch',items:[{path:'prl/m/salt',data:{salt,at:new Date().toISOString()}}]})}
-    if(saved&&saved['prl:'+salt])PRL.key=await crypto.subtle.importKey('raw',b64(saved['prl:'+salt]),{name:'AES-GCM'},true,['encrypt','decrypt']);
-    else if(pw)PRL.key=await cfgKeyFrom(pw,salt);else{PRL.keySt='lock';return}
-    try{const k=JSON.parse(sessionStorage.getItem('fin_k')||'null');if(k){k['prl:'+salt]=u8b64(new Uint8Array(await crypto.subtle.exportKey('raw',PRL.key)));sessionStorage.setItem('fin_k',JSON.stringify(k))}}catch(e){}}
+// does this key open the stored data? (no data yet = any key is fine)
+async function prlKeyOk(key){const m=prlDoc(await prlCall({action:'get',path:'prl/m/idx'}));if(!m||!m.n)return 'empty';
+  try{const parts=await Promise.all(Array.from({length:m.n},(_,i)=>prlCall({action:'get',path:`prl/c/idx/${m.slot}/${i}`}).then(j=>(prlDoc(j)||{}).s||'')));
+    await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(m.iv)},key,b64(parts.join('')));return 'ok'}catch(e){return 'bad'}}
+async function prlKeyInit(pw,saved){PRL.keyBusy=true;PRL.keySt='';PRL.keyOk=false;try{if(!prlSheet()){PRL.keySt='nosheet';return}
+    let m=null;for(let t=0;t<3&&!m;t++){try{m=prlDoc(await prlCall({action:'get',path:'prl/m/salt'}))}catch(e){if(t===2)throw e}if(!m)await new Promise(r=>setTimeout(r,800))}
+    let salt=m&&m.salt;const imp=k=>crypto.subtle.importKey('raw',b64(k),{name:'AES-GCM'},true,['encrypt','decrypt']);
+    let ss={};try{ss=Object.assign({},saved||{},JSON.parse(sessionStorage.getItem('fin_k')||'null')||{})}catch(e){}
+    if(!salt){   // never make a new salt while payroll data exists — that would lock it forever
+      const im=prlDoc(await prlCall({action:'get',path:'prl/m/idx'}));
+      if(im&&im.n){PRL.keySt='err:مفتاح المرتبات مش لاقيه في الشيت — ما تعدّلش حاجة وكلّم Claude';return}
+      if(!pw){PRL.keySt='lock';return}salt=u8b64(crypto.getRandomValues(new Uint8Array(16)));await prlCall({action:'batch',items:[{path:'prl/m/salt',data:{salt,at:new Date().toISOString()}}]})}
+    if(ss['prl:'+salt])PRL.key=await imp(ss['prl:'+salt]);else if(pw)PRL.key=await cfgKeyFrom(pw,salt);else{PRL.keySt='lock';return}
+    let ok=await prlKeyOk(PRL.key);
+    if(ok==='bad'){   // the salt in the sheet got replaced: try keys this browser still remembers, and put the right salt back
+      for(const [k,v] of Object.entries(ss)){if(!k.startsWith('prl:')||k==='prl:'+salt)continue;try{const kk=await imp(v);if(await prlKeyOk(kk)==='ok'){
+        await prlCall({action:'batch',items:[{path:'prl/m/salt',data:{salt:k.slice(4),at:new Date().toISOString(),restored:true}}]});salt=k.slice(4);PRL.key=kk;ok='ok';break}}catch(e){}}}
+    if(ok==='bad'){PRL.key=null;PRL.keySt='err:مفتاح المرتبات مش بيفتح البيانات — ما تعدّلش حاجة وكلّم Claude';return}
+    PRL.keyOk=true;
+    try{const k=JSON.parse(sessionStorage.getItem('fin_k')||'null')||{};k['prl:'+salt]=u8b64(new Uint8Array(await crypto.subtle.exportKey('raw',PRL.key)));sessionStorage.setItem('fin_k',JSON.stringify(k))}catch(e){}
+    try{const L=JSON.parse(localStorage.getItem('prl_kb')||'{}');L[salt]=1;localStorage.setItem('prl_kb',JSON.stringify(L))}catch(e){}}
   catch(e){PRL.keySt='err:'+(e.message||e)}finally{PRL.keyBusy=false;if(S.tab==='prl')render()}}
 async function prlLoad(force){
   if(PRL.busy||(PRL.loaded&&!force))return;

@@ -1,7 +1,7 @@
 # 🧾 قناة Claude لتعديل بيانات «حساب المرتبات» من غير ما حد يشوف الباسورد.
 # الباسورد = FIN_PASS (سر في GitHub). الأوامر بتيجي متشفّرة لمفتاح القناة (مشتق من FIN_PASS)، والرد بيرجع متشفّر لمفتاح جلسة Claude.
 # السجل العام ما بيطبعش غير «تم / فشل» ونص متشفّر. ما بيعدلش غير المطلوب بالاسم.
-import base64, gzip, json, os, sys, urllib.request as U
+import hashlib, base64, gzip, json, os, sys, urllib.request as U
 from datetime import datetime, timezone
 from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey, X25519PublicKey
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
@@ -84,6 +84,18 @@ def main():
         return docs[name]
     for op in cmd.get("ops", []):
         t = op["op"]
+        if t == "probe":   # which docs open fine (meta only, no content)
+            out = {}
+            for nm in op["docs"]:
+                m = doc(call({"action": "get", "path": "prl/m/" + nm}))
+                try:
+                    get(nm); ok = "ok"
+                except Exception as e:
+                    ok = type(e).__name__
+                out[nm] = {"ok": ok, "slot": (m or {}).get("slot"), "n": (m or {}).get("n"), "at": (m or {}).get("at")}
+            sm = doc(call({"action": "get", "path": "prl/m/salt"})) or {}
+            out["_salt"] = {"at": sm.get("at"), "len": len(sm.get("salt") or ""), "h": hashlib.sha256((sm.get("salt") or "").encode()).hexdigest()[:8]}
+            print("PROBE:", json.dumps(out)); reply["results"].append({"probe": out}); continue
         if t == "read":
             reply["results"].append({"read": op["doc"], "data": D(op["doc"])})
         elif t == "newmonth":   # same as prlNewMonth in fin_prl.js: empty month + carry-over inputs from the month before

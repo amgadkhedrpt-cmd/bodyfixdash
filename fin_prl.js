@@ -268,7 +268,7 @@ function vPrl(){
   const M=PRL.mons[ym];const closed=M&&M.status==='closed';
   const subs=[['tool','📋 المرتبات (كل التابات)'],['rad','🎯 المراجعة والبونص'],['in','📥 الغيابات والطلبات'],['imp','⇄ نقل من الأداة']];
   if(!subs.some(x=>x[0]===PRL.sub))PRL.sub='tool';
-  if(PRL.sub==='tool')return `<div class="card" style="padding:8px 12px"><div class="bar" style="gap:8px;flex-wrap:wrap"><b>🧾 حساب المرتبات</b>${subs.map(([k,t])=>`<button data-psub="${k}" class="${PRL.sub===k?'pri':''}">${t}</button>`).join('')}<span class="sub">الملفات بتيجي أوتوماتيك من السحب · الحفظ مشفّر</span></div></div>
+  if(PRL.sub==='tool')return `<div class="card" style="padding:8px 12px"><div class="bar" style="gap:8px;flex-wrap:wrap"><b>🧾 حساب المرتبات</b>${subs.map(([k,t])=>`<button data-psub="${k}" class="${PRL.sub===k?'pri':''}">${t}</button>`).join('')}<span class="sub">الملفات بتيجي أوتوماتيك من السحب · الحفظ مشفّر</span><span class="sub" id="prlAiSt" style="display:block;width:100%">${prlAiStHTML()}</span></div></div>
    <iframe id="prlFrame" src="prl_tool.html?v=${Date.now()}" title="حساب المرتبات" style="width:100%;height:calc(100vh - 150px);min-height:620px;border:1px solid var(--brd);border-radius:12px;background:#fff;margin-top:8px"></iframe>`;
   let h=`<div class="card"><div class="bar" style="gap:8px;flex-wrap:wrap"><b>🧾 حساب المرتبات</b>
    <select id="prM">${ms.slice().reverse().map(m=>`<option value="${m}"${m===ym?' selected':''}>${ml(m)}${PRL.mons[m]&&PRL.mons[m].status==='closed'?' 🔒':''}</option>`).join('')}</select>
@@ -383,7 +383,7 @@ async function prlFetchTrk(ym){const url=(()=>{try{return localStorage.getItem('
   const A=(d&&d.attendance&&(d.attendance[q]||d.attendance[String(q)]))||{};const rows=[];
   for(const [emp,days] of Object.entries(A))for(const [day,c] of Object.entries(days||{})){const code=String(c||'').replace(/\s+/g,' ').trim();if(code&&day.slice(0,7)===ym)rows.push([emp,day,code])}
   return rows}
-async function prlFetchReq(ym){const d=await jsonp({action:'getData'},45000);const R=(d&&d.requests)||[];if(!R.length)throw new Error('مفيش طلبات');
+async function prlFetchReq(ym){let d=await jsonp({action:'getAll'},45000);if(!(d&&d.requests&&d.requests.length))d=await jsonp({action:'getData'},45000);const R=(d&&d.requests)||[];if(!R.length)throw new Error('مفيش طلبات');
   const sheets={};const by={};for(const r of R){const ty=String(r._type||'');const nm=/اذن|إذن/.test(ty)?'طلب إذن':/ترك/.test(ty)?'طلب ترك عمل':'طلب أجازة';(by[nm]=by[nm]||[]).push(r)}
   for(const [nm,L] of Object.entries(by)){const keys=[...new Set(L.flatMap(r=>Object.keys(r).filter(k=>k[0]!=='_')))];sheets[nm]=[keys,...L.map(r=>keys.map(k=>r[k]??''))]}
   return PRL_PR.read(sheets,ym)}
@@ -473,6 +473,8 @@ function prlNewEmps(ym){let P;try{P=prlGet1(ym)}catch(e){return []}if(!P)return 
 async function prlAutoIn(){PRL._ai=PRL._ai||{};const open=Object.keys(PRL.mons||{}).filter(m=>m>=PRL_FROM&&PRL.mons[m]&&PRL.mons[m].status!=='closed').sort(),last=open[open.length-1];
   const old=t=>!t||!t.at||Date.now()-Date.parse(t.at)>3*3600e3;
   for(const ym of open){if(PRL._ai[ym])continue;PRL._ai[ym]=1;const M=PRL.mons[ym];let ch=false;
-    if(!M.trk||(ym===last&&old(M.trk)))try{const rows=await prlFetchTrk(ym);if(rows&&(rows.length||!M.trk)){M.trk={rows,src:'شيت الغيابات',at:new Date().toISOString()};ch=true}}catch(e){console.warn('trk',ym,e)}
-    if(!M.req||(ym===last&&old(M.req)))try{const rows=await prlFetchReq(ym);if(rows&&(rows.length||!M.req)){M.req={rows,src:'الطلبات',at:new Date().toISOString()};ch=true}}catch(e){console.warn('req',ym,e)}
+    if(!M.trk||(ym===last&&old(M.trk)))try{const rows=await prlFetchTrk(ym);if(rows&&(rows.length||!M.trk)){M.trk={rows,src:'شيت الغيابات',at:new Date().toISOString()};ch=true}prlAiSt(ym,'trk','✓ '+rows.length+' سطر')}catch(e){console.warn('trk',ym,e);prlAiSt(ym,'trk','⚠️ '+(e.message||e))}
+    if(!M.req||(ym===last&&old(M.req)))try{const rows=await prlFetchReq(ym);if(rows&&(rows.length||!M.req)){M.req={rows,src:'الطلبات',at:new Date().toISOString()};ch=true}prlAiSt(ym,'req','✓ '+rows.length+' طلب')}catch(e){console.warn('req',ym,e);prlAiSt(ym,'req','⚠️ '+(e.message||e))}
     if(ch){PRL.stale=true;PRL.P=null;try{await prlSaveMon(ym)}catch(e){console.warn(e)}try{window.prlToolRefresh&&window.prlToolRefresh()}catch(e){}if(S.tab==='prl'&&PRL.sub!=='tool')render()}}}
+function prlAiSt(ym,k,t){(PRL._aiSt=PRL._aiSt||{})[ym]=Object.assign((PRL._aiSt||{})[ym]||{},{[k]:t});const el=document.getElementById('prlAiSt');if(el)el.innerHTML=prlAiStHTML()}
+function prlAiStHTML(){const S2=PRL._aiSt||{};return Object.entries(S2).map(([ym,o])=>`${ml(ym)}: التريكر ${esc(o.trk||'…')} · الطلبات ${esc(o.req||'…')}`).join(' — ')}

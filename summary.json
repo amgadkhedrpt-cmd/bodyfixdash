@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-11-30T12:25:24.237927+00:00",
+  "last_updated": "2026-11-30T12:41:01.842771+00:00",
   "total": 23000,
   "doctors": [
     "Abeer",
@@ -55,11 +55,11 @@
   "by_type": {
     "جلسة علاج طبيعي": 11345,
     "متابعه": 2142,
-    "متابعة تغذيه": 2025,
+    "متابعة تغذيه": 2024,
     "متابعه انقطاع": 1044,
     "اعادة تقييم": 997,
     "تقييم الجلسه الأخيره": 823,
-    "منقطع نهائي": 708,
+    "منقطع نهائي": 709,
     "كشف علاج طبيعي": 701,
     "موعد محجوز": 444,
     "حقن مونجارو": 426,
@@ -92,15 +92,15 @@
     "جلسة تغذيه": 1
   },
   "by_status": {
-    "Completed": 14906,
+    "Completed": 14908,
     "Canceled": 3846,
-    "No Show": 1502,
-    "Waiting List": 1046,
+    "No Show": 1501,
+    "Waiting List": 1044,
     "Open": 980,
     "Note": 468,
-    "Confirmed": 229,
-    "In Progress": 12,
-    "Checked In": 11
+    "Confirmed": 226,
+    "Checked In": 14,
+    "In Progress": 13
   },
   "by_date": {
     "2027-08-15": {
@@ -685,9 +685,9 @@
       }
     },
     "2026-12-02": {
-      "total": 164,
+      "total": 165,
       "doctors": {
-        "Follow up": 35,
+        "Follow up": 36,
         "Hisham": 1,
         "Dr. Yasmin Sakr": 5,
         "Dr. Ahmad Mokhtar": 8,
@@ -1700,7 +1700,7 @@
     "Dr. Ahmad Ibrahim": 340,
     "Dr. Ahmad Mokhtar": 475,
     "Dr. Ahmed Ashraf": 655,
-    "Dr. Alaa Harfoush": 2928,
+    "Dr. Alaa Harfoush": 2927,
     "Dr. Mohammad Reda": 366,
     "Dr. Sara Hussein": 809,
     "Dr. Yasmin Ayman": 283,
@@ -1708,7 +1708,7 @@
     "Dr. Yasmin Sakr": 333,
     "Fares": 234,
     "Fatma Mahmoud": 368,
-    "Follow up": 3974,
+    "Follow up": 3975,
     "Gomaa Mohammad": 398,
     "Hazem Ibrahim": 382,
     "Hisham": 277,
@@ -2897,13 +2897,13 @@
       "id": "43c9c181-3971-42f6-92af-2ef85eff3d6f",
       "start": "2026-11-30T16:00:00.000Z",
       "end": "2026-11-30T16:30:00.000Z",
-      "status": "Waiting List",
-      "type": "متابعه",
+      "status": "Completed",
+      "type": "منقطع نهائي",
       "doctor": "Follow up",
       "branch": "FIX ZONE",
       "patient": "عائشة ناصر الرهوي حنتتوش",
       "phone": "+20_1214959215",
-      "note": "قال نكلمه نحجز موعد كشف //10:38am  قال اكلمه الساعه 2 عشان يكونو اتفقو علي موعد الكشف"
+      "note": "قال نكلمه نحجز موعد كشف //10:38am  قال اكلمه الساعه 2 عشان يكونو اتفقو علي موعد الكشف/// قالت هتمشي علي العلاج فقط ومش هتعمل جلسات وبلغتها اني هتابع معاها قالتلي لا"
     },
     {
       "id": "3b616611-6182-4c31-8ed9-5e134062ce07",
@@ -3603,17 +3603,6 @@
       "reason": "الدكتوره لغت"
     },
     {
-      "id": "0b91371d-6fe3-4b37-b690-c06767276f9d",
-      "start": "2026-11-30T13:45:00.000Z",
-      "end": "2026-11-30T14:00:00.000Z",
-      "status": "Confirmed",
-      "type": "شوك ويف منطقه واحده",
-      "doctor": "Dr. Ahmad Ibrahim",
-      "branch": "BODYFIX Center",
-      "patient": "خالد علي محسن الفاضلي",
-      "phone": "+20_1149681289"
-    },
-    {
       "id": "c5bfa8ef-ccd5-40ba-b306-95bf6618663d",
       "start": "2026-11-30T13:30:00.000Z",
       "end": "2026-11-30T14:00:00.000Z",
@@ -3836,7 +3825,7 @@
       "id": "0796f59a-7c89-4b12-82c7-1d6487f59937",
       "start": "2026-11-30T13:00:00.000Z",
       "end": "2026-11-30T14:00:00.000Z",
-      "status": "Confirmed",
+      "status": "Checked In",
       "type": "جلسة علاج طبيعي",
       "doctor": "Gomaa Mohammad",
       "branch": "BODYFIX Center",
@@ -3870,12 +3859,23 @@
       "id": "2235acc2-13de-4a14-9d53-74cb5a0ea0d9",
       "start": "2026-11-30T12:30:00.000Z",
       "end": "2026-11-30T14:00:00.000Z",
-      "status": "Confirmed",
+      "status": "Checked In",
       "type": "جلسة علاج طبيعي",
       "doctor": "Mahmoud El Kashef",
       "branch": "FIX ZONE",
       "patient": "طلال محمد مصلح على",
       "phone": "+996_772068596"
+    },
+    {
+      "id": "0b91371d-6fe3-4b37-b690-c06767276f9d",
+      "start": "2026-11-30T12:30:00.000Z",
+      "end": "2026-11-30T13:00:00.000Z",
+      "status": "Checked In",
+      "type": "شوك ويف منطقه واحده",
+      "doctor": "Dr. Ahmad Ibrahim",
+      "branch": "BODYFIX Center",
+      "patient": "خالد علي محسن الفاضلي",
+      "phone": "+20_1149681289"
     },
     {
       "id": "02d21947-71f3-417b-bef0-4e874443ba84",
@@ -3949,7 +3949,7 @@
       "id": "b41791a3-95b6-4930-970d-312e967faa5c",
       "start": "2026-11-30T12:00:00.000Z",
       "end": "2026-11-30T13:30:00.000Z",
-      "status": "Checked In",
+      "status": "In Progress",
       "type": "جلسة علاج طبيعي",
       "doctor": "Youssef Mohammad",
       "branch": "BODYFIX Center",
@@ -3995,7 +3995,7 @@
       "id": "8a3c6f2d-d1f2-4acc-8260-cd4a678db53a",
       "start": "2026-11-30T12:00:00.000Z",
       "end": "2026-11-30T13:00:00.000Z",
-      "status": "No Show",
+      "status": "Checked In",
       "type": "الغاء مفاجئ",
       "doctor": "Gomaa Mohammad",
       "branch": "BODYFIX Center",
@@ -4289,13 +4289,13 @@
       "id": "3c5033ae-be87-483c-88d3-151e465d06b0",
       "start": "2026-11-30T10:00:00.000Z",
       "end": "2026-11-30T10:30:00.000Z",
-      "status": "Waiting List",
+      "status": "Completed",
       "type": "متابعه",
       "doctor": "Follow up",
       "branch": "FIX ZONE",
       "patient": "عمرو عاشور عبد المعز يس",
       "phone": "+2_01122205614",
-      "note": "10:33am  مبيردش\n12:34مبيردش"
+      "note": "10:33am  مبيردش\n12:34مبيردش//2:31 مغلق"
     },
     {
       "id": "22786ec5-307d-4355-abee-03cbe4ae7c25",

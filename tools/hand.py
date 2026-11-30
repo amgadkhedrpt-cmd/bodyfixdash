@@ -17,3 +17,4 @@ key=HKDF(algorithm=hashes.SHA256(),length=32,salt=b"bodyfix-prl",info=b"reply").
 rw=lambda k:k.public_bytes(serialization.Encoding.Raw,serialization.PublicFormat.Raw)
 json.dump({"epk":base64.b64encode(rw(e.public_key())).decode(),"iv":base64.b64encode(iv).decode(),
   "ct":base64.b64encode(AESGCM(key).encrypt(iv,gzip.compress(json.dumps(out,ensure_ascii=False).encode()),None)).decode()},open('hand.enc','w'))
+# cleanup

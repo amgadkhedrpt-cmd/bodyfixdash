@@ -138,7 +138,7 @@ button.mini{font-size:12.5px;padding:3px 10px;margin-inline-start:6px;min-height
 button.mini.sug{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .bigwarn{font-size:15px;border-width:2px;padding:14px 16px}.bigwarn b{font-size:16px}
 input.autov{font-style:italic;background:var(--accent-soft)}
-.backfab{position:fixed;z-index:15;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:16px;padding:10px 16px;border-radius:999px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+.sheet .backfab{z-index:25}.backfab{position:fixed;z-index:15;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:16px;padding:10px 16px;border-radius:999px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.3)}
 .sheet .in.pop{width:min(1100px,100%)}
 .rqd{display:inline-block;vertical-align:top;font-size:12.5px}.rqd>summary{cursor:pointer;list-style:none;display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid var(--line);background:var(--surface);white-space:nowrap}.rqd>summary::-webkit-details-marker{display:none}.rqd[open]{display:block;margin:4px 0}.rqc{border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin-top:4px;background:var(--surface);line-height:1.6;white-space:normal;font-family:inherit}
 @keyframes flash{0%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}.flash{animation:flash 1.6s ease-out}
@@ -936,7 +936,10 @@ function computePayroll(cfg, data, month) {
     const pFac = ym < (R.att.punchErrFrom || '2026-10') ? 0 : month.punchErrFactor != null && month.punchErrFactor !== '' ? num(month.punchErrFactor) : 1; // rule starts Oct 2026
     const punchDaysFull = Math.max(0, pErr.length - pFree) * pPer;
     const punchDays = I.punchErrDays != null && I.punchErrDays !== '' ? num(I.punchErrDays) : punchDaysFull * pFac;
-    const sec04 = bonusCash + otDays * shiftCost * mult + bonusDays * shiftCost - ut * shiftCost - penDays * shiftCost - punchDays * shiftCost - lateDays * shiftCost - penCash - loan - schedShortAmt;
+    // permissions over the monthly limit that you chose to charge by the hour (mon.permDec = 'hrs'): hours × (daily rate ÷ shift hours)
+    const permDedList = Object.entries(month.permHrs || {}).filter(([k]) => k.split('|')[0] === e.name).map(([k, h]) => ({ date: k.split('|')[1], h: num(h) })).filter(p => p.h > 0).sort((a, b) => a.date < b.date ? -1 : 1);
+    const permDedH = permDedList.reduce((s, p) => s + p.h, 0), permDedAmt = permDedH * shiftCost / ((shiftHrs + extraHrsOf()) || 7);
+    const sec04 = bonusCash + otDays * shiftCost * mult + bonusDays * shiftCost - ut * shiftCost - penDays * shiftCost - punchDays * shiftCost - lateDays * shiftCost - penCash - loan - schedShortAmt - permDedAmt;
     const commitOk = str(I.commitOverride).toUpperCase() === 'Y' || (ut <= R.commit.maxAbsent && delays + (ym >= '2026-11' ? pNo.length : 0) <= AL.commitLate); // from Nov 2026 a day with no punch at all counts like a delay
     // files
     const rq = comp.req[e.name] || { ops: 0, apt: 0, asst: 0, moved: 0 };
@@ -1022,7 +1025,7 @@ function computePayroll(cfg, data, month) {
     emps.push({
       name: e.name, job, branch: e.branch, senior: !!e.senior, joinDate: e.joinDate || '', nextAppraisal: e.nextAppraisal || '', instapay: !!e.instapay,
       basic, annual, annualNote: str(v('annualNote', '') || ''), extraAdd, extraAddNote: str(I.extraAddNote || ''), extraHrs, otMonthly, newBasic, sec01, shifts, shiftHrs, shiftCost, hourCost,
-      ym0: ym, allow: AL, bonusCash, punch: { errs: pErr, noPunch: pNo, free: pFree, per: pPer, fac: pFac, full: punchDaysFull, days: punchDays }, docDaysFull, docFac: dFac, attDays, absent, delays, docDaysEff, notesOff, lateDays, lateList, lateLog, lateOv: I.ov_lateDays != null && I.ov_lateDays !== '', otAuto, otDayCount, otDays, ut, bonusDays, penDays, penDaysNotes, docDays, penCash, schedShortH, schedShortAmt, schedShortOn, loan, loanPrev, loanNew, loanTotal, loanLeft, loanInst, loanLeftMonths, mult, sec04, commitOk,
+      ym0: ym, allow: AL, bonusCash, punch: { errs: pErr, noPunch: pNo, free: pFree, per: pPer, fac: pFac, full: punchDaysFull, days: punchDays }, docDaysFull, docFac: dFac, attDays, absent, delays, docDaysEff, notesOff, lateDays, lateList, lateLog, lateOv: I.ov_lateDays != null && I.ov_lateDays !== '', otAuto, otDayCount, otDays, ut, bonusDays, penDays, penDaysNotes, docDays, penCash, schedShortH, schedShortAmt, schedShortOn, permDedList, permDedH, permDedAmt, loan, loanPrev, loanNew, loanTotal, loanLeft, loanInst, loanLeftMonths, mult, sec04, commitOk,
       fileReq, fileDone, fileReqAuto: rq.ops + rq.apt + (rq.asst || 0), fileReqParts: rq, fileDoneAuto: comp.done[e.name] || 0,
       sec02, sec03, sales, extra, grand, D, fixzoneDays,
       trk: { codes: T, abs: trkAbs, half: trkHalf, sysAbs, your: trkAbs.length + 0.5 * trkHalf.length },
@@ -1061,6 +1064,7 @@ function computePayroll(cfg, data, month) {
       if (x.ut && pre) parts.push(`${pre} يوم قبل التعيين/بعد ترك العمل`);
 
       if (x.schedShortAmt) parts.push(`ساعات ناقصة عن العقد: ${Math.round(x.schedShortH * 10) / 10} س`);
+      if (x.permDedAmt) parts.push(`خصم أذونات بالساعة: ${x.permDedList.map(p => `${+p.date.slice(8)}/${+p.date.slice(5, 7)} (${Math.round(p.h * 10) / 10} س)`).join('، ')}`);
       x.notes.ded = parts.join(' · ');
       // paid days off (leave / course / sick / exam / paid half day) and lateness excused by a request
       const WHY = { course: 'لحضور كورس تعليمي', exam: 'لحضور امتحان', sick: 'لظروف مرضية بشهادة' };
@@ -1073,7 +1077,7 @@ function computePayroll(cfg, data, month) {
       const PI = Object.values(month.permInfo || {}).filter(p => p.emp === x.name).sort((a, b) => a.date < b.date ? -1 : 1);
       const exc2 = PI.filter(p => p.ok && !p.within);
       if (exc2.length) x.notes.autoPen = [x.notes.autoPen, `⚠️ ${exc2.map(p => `إذن ${dm(p.date)} (${fmH(p.h)})`).join('، ')} اتحسب استثناءً رغم تجاوز حد الأذونات الشهري (${fmH(exc2[0].lim)}). في الحالات دي بيتم الخصم، والإذن لازم يكون بإخطار مسبق قبل فترة كافية.`].filter(Boolean).join(' / ');
-      x.notes.perms = PI.map(p => `${dm(p.date)}: إذن ${p.pt === 'in' ? 'دخول متأخر' : 'انصراف بدري'} ${fmH(p.h)}${p.ok ? '' : ' (مش محسوب: عدّى الحد الشهري)'}`).join(' · ') }
+      x.notes.perms = PI.map(p => `${dm(p.date)}: إذن ${p.pt === 'in' ? 'دخول متأخر' : 'انصراف بدري'} ${fmH(p.h)}${p.ok ? '' : p.dec === 'hrs' ? ' (عدّى الحد الشهري: اتخصم بسعر الساعة)' : p.dec === 'half' ? ' (عدّى الحد الشهري: اتخصم نص يوم)' : ' (مش محسوب: عدّى الحد الشهري)'}`).join(' · ') }
     const [a, b, c] = x.delayBuckets;
     x.notes.delay = a || b || c ? `ملاحظات التأخير:\nتأخير أكتر من 10 دقايق وأقل من نص ساعة: ${a} يوم\nتأخير أكتر من نص ساعة وأقل من ساعة: ${b} يوم\nتأخير أكتر من ساعة وأقل من ساعتين: ${c} يوم` : '';
   }
@@ -1105,7 +1109,7 @@ function breakdown(x) {
   const commit = num(k.commit);
   const p = {
     base: x.job === 'Nutrition doctor' && !x.sec01 ? 0 : x.basic + x.annual + x.extraAdd, dailyOT: x.otMonthly, ot: x.otDays * sc * x.mult, bonusDays: x.bonusDays * sc, bonus: x.bonusCash || 0,
-    absence: -x.ut * sc - (x.schedShortAmt || 0), late: -(x.lateDays || 0) * sc, penalties: -(x.penDays * sc + x.penCash + ((x.punch && x.punch.days) || 0) * sc), loans: -x.loan,
+    absence: -x.ut * sc - (x.schedShortAmt || 0), late: -(x.lateDays || 0) * sc - (x.permDedAmt || 0), penalties: -(x.penDays * sc + x.penCash + ((x.punch && x.punch.days) || 0) * sc), loans: -x.loan,
     sessions: x.sec02, commit, kpi: x.sec03 - commit, sales: x.sales, extra: x.extra,
   };
   return p;
@@ -1617,12 +1621,12 @@ function compute() {
   try { const R0 = rows('req'); if (R0.length) { const all = PR.suggest(S.P, R0, PE.makeResolver(cfg), cfg.rules).list; const sug = all.filter(s => s.partial); let again = false;
     if (sug.length) { opts.reqExcuse = Object.fromEntries(sug.map(s => [s.emp + '|' + s.date, ({ course: 'كورس', exam: 'امتحانات', sick: 'مرضي' })[s.cat] + ' (طلب إجازة)'])); again = true }
     // permissions: applied on their own while inside the monthly limit (x2 for full time); over the limit you decide (mon.permDec)
-    const maxH = (cfg.rules.att && cfg.rules.att.permMaxHours) || 2, PD = M.permDec || {}, pe = {}, byE = {};
+    const maxH = (cfg.rules.att && cfg.rules.att.permMaxHours) || 2, PD = M.permDec || {}, pe = {}, ph = {}, byE = {};
     all.filter(s => s.t === 'P' && !s.rej && s.now !== 'none' && s.now !== 'absent').forEach(s => (byE[s.emp] = byE[s.emp] || []).push(s));
     for (const [n, L] of Object.entries(byE)) { const x = S.P.emps.find(e => e.name === n); const lim = maxH * ((x && x.allow && x.allow.f) || 1); let used = 0;
       for (const s of L.sort((a, b) => a.date < b.date ? -1 : 1)) { const h = +s.req.h || 0, k = n + '|' + s.date, dec = PD[k], within = used + h <= lim + 1e-9, ok = dec === 'ok' || (dec !== 'no' && within); used += h;
-        S.permInfo[k] = { emp: n, date: s.date, h, pt: s.req.pt, ok, within, dec, lim, used }; if (ok && s.req.pt === 'in') pe[k] = h } }
-    if (Object.keys(S.permInfo).length) { opts.permExcuse = pe; opts.permInfo = S.permInfo; again = true }
+        S.permInfo[k] = { emp: n, date: s.date, h, pt: s.req.pt, ok, within, dec, lim, used }; if ((ok || dec === 'hrs') && s.req.pt === 'in') pe[k] = h; if (dec === 'hrs') ph[k] = h } }
+    if (Object.keys(S.permInfo).length) { opts.permExcuse = pe; opts.permInfo = S.permInfo; opts.permHrs = ph; again = true }
     if (again) S.P = PP.computePayroll(cfg, data, opts) } } catch (e) { console.warn(e) }
   S.P.hasData = Object.keys(S.src).length > 0;
   return S.P;
@@ -2033,7 +2037,7 @@ function alerts(P) {
       const seq = [{ ym: S.ym, n: x.delays }]; for (let i = 0; i < wm - 1; i++) { const want = addM(S.ym, -(i + 1)), h = H.find(h => h.ym === want); seq.push({ ym: want, n: h && h.emps[x.name] ? h.emps[x.name].delays : null }) }
       if (seq.every(q => q.n != null && q.n >= wc)) { const I2 = (mon().inputs || {})[x.name] || {}, done = /إنذار كتابي/.test(I2.penNote || '');
         add('pen', `${esc(x.name)}: اتأخر ${wc} مرات أو أكتر ${wm} شهور ورا بعض (${seq.slice().reverse().map(q => `${mls(q.ym)} ${q.n}`).join('، ')}) — محتاج إنذار كتابي.${done ? ' ✓ اتكتب في القسيمة.' : ''}`, x.name) } }
-    for (const pi of Object.values(S.permInfo || {}).filter(p => p.emp === x.name && !p.within && !p.dec)) add('pen', `${esc(x.name)}: إذن ${pi.pt === 'in' ? 'دخول' : 'انصراف'} ${fm2(pi.h)} س يوم ${+pi.date.slice(8)}/${+pi.date.slice(5, 7)} عدّى حد الأذونات الشهري (${fm2(pi.lim)} س، المستخدم ${fm2(pi.used)} س). يتعفى ولا يتخصم؟`, x.name);
+    for (const pi of Object.values(S.permInfo || {}).filter(p => p.emp === x.name && !p.within && !p.dec && !(mon().dayOverrides || []).some(o => o.emp === p.emp && o.date === p.date && o.kind))) add('pen', `${esc(x.name)}: إذن ${pi.pt === 'in' ? 'دخول' : 'انصراف'} ${fm2(pi.h)} س يوم ${+pi.date.slice(8)}/${+pi.date.slice(5, 7)} عدّى حد الأذونات الشهري (${fm2(pi.lim)} س، المستخدم ${fm2(pi.used)} س). اليوم دلوقتي: ${(r => !r ? '—' : ['present', 'ot', 'conf'].includes(r.kind) && r.in != null ? `حضور ${hm(r.in)}–${hm(r.out)}${r.worked != null ? ` (${fm2(r.worked)} س من ${fm2(r.hours)})` : ''}` : esc(r.label))(x.att.find(r => r.date === pi.date))}. تعمل فيه إيه؟`, x.name);
     if (x.lateDays) add('pen', `${esc(x.name)}: هيتخصم ${fm2(x.lateDays)} يوم تأخير.${x.lateList.doubled ? ' (مضاعف ×2)' : ''}`, x.name);
   }
   return A;
@@ -2117,7 +2121,9 @@ function alertActs(a, g) {
   if (/مش مفهوم/.test(t)) L.push(['حدد الخصم', 'tab:pen']);
   if (/ميعاد إعادة التقييم/.test(t) && e) L.push(['اتعمل من غير زيادة', 'appr:ask|' + e], ['أجّله شهر', 'appr:later|' + e]);
   if (/^✓ .*اتعمل تقييم/.test(t) && e) { if (!/سنوي، في ميعاد تعيينه/.test(t)) L.push(['في ميعاد التعيين', 'appr:anniv|' + e]); L.push(['بعد 3 شهور', 'appr:m3|' + e], ['بعد 6 شهور', 'appr:m6|' + e], ['تاريخ تاني', 'emp:' + e]); if (!/إمتى؟/.test(t)) L.push(['↩ مش تقييم', 'appr:undo|' + e]) }
-  { const m = t.match(/عدّى حد الأذونات الشهري/) && t.match(/يوم (\d+)\/(\d+)/); if (m) { const d = S.ym.slice(0, 4) + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[1]).padStart(2, '0'); L.push(['اعفيه', `permdec:ok|${e}|${d}`], ['اخصمه', `permdec:no|${e}|${d}`]) } }
+  { const m = t.match(/عدّى حد الأذونات الشهري/) && t.match(/يوم (\d+)\/(\d+)/); if (m) { const d = S.ym.slice(0, 4) + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[1]).padStart(2, '0');
+    const pi = (S.permInfo || {})[e + '|' + d] || {}, xe = S.P && S.P.emps.find(q => q.name === e), dr = xe && xe.att.find(r => r.date === d), hrs = (dr && dr.hours) || 8, half = (+pi.h || 0) >= hrs / 2 - 1e-9;
+    L.push(['اعفيه (يوم كامل)', `permdec:ok|${e}|${d}`], [`${half ? '' : '✓ '}اخصم الساعات (${fm2(+pi.h || 0)} س)`, `permdec:hrs|${e}|${d}`], [`${half ? '✓ ' : ''}اخصم نص يوم`, `permdec:half|${e}|${d}`]) } }
   if (/يوم أخطاء كومبليت/.test(t)) L.push(['تجاهل الخصم', 'skip:doc|' + e]);
   if (/يوم تأخير\./.test(t)) { L.push(['تجاهل الخصم', 'skip:late|' + e]); L.push(/مضاعف ×2/.test(t) ? ['الغي المضاعفة', 'dbl:off|' + e] : ['ضاعف الخصم', 'dbl:on|' + e]) }
   if (/محتاج إنذار كتابي/.test(t)) L.push(/اتكتب في القسيمة/.test(t) ? ['شيل الإنذار', 'warn:off|' + e] : ['اكتب الإنذار في القسيمة', 'warn:on|' + e]);
@@ -2143,7 +2149,7 @@ function openCompare(name) {
     else if (x.D.sessions) { const t = Object.values(x.D.sessions).filter(v => v.n).map(v => `${v.label} ${v.n}`); if (t.length) why.push(`جلسات ${mls(S.ym)}: ${t.join('، ')} (تفاصيل ${mls(prevS.ym)} مش محفوظة لأنه متقفل على ملف)`) }
     for (const pn of (x.penalties || []).filter(q => !q.off && (q.days || q.cash))) why.push(`جزاء ${mls(S.ym)}: ${String(pn.penalty || pn.text || '').slice(0, 70)}${pn.days ? ` (${fm2(pn.days)} يوم)` : ''}`);
     if (x.docDaysEff) why.push(`خصم أخطاء كومبليت: ${fm2(x.docDaysEff)} يوم (${x.docErrors.length} خطأ)`);
-    if (x.schedShortAmt) why.push(`ساعات ناقصة في الجدول: ${fm2(x.schedShortH)} س`); }
+    if (x.schedShortAmt) why.push(`ساعات ناقصة في الجدول: ${fm2(x.schedShortH)} س`); if (x.permDedAmt) why.push(`خصم أذونات: ${fm2(x.permDedH)} س`); }
   const mon2 = prevS ? mls(prevS.ym) : 'الشهر اللي فات';
   $('#sheet').hidden = false; $('#sheet').innerHTML = `<div class="in" role="dialog" aria-label="مقارنة ${esc(name)}"><div class="bar"><b>${esc(name)}: ${mls(S.ym)} مقارنة بـ ${mon2}</b><span class="chip acc">${JOB_AR[x.job]}</span><button type="button" id="cmpSlip">افتح القسيمة</button><button type="button" class="ghost" id="shClose" aria-label="اقفل">✕</button></div><div class="body">
    ${!p ? `<section class="panel"><div class="callout warn"><b>مفيش بيانات لـ ${esc(name)} في ${mon2}.</b> يمكن موظف جديد، أو الشهر اللي فات ما اتقفلش.</div></section>` : `
@@ -2192,6 +2198,7 @@ function drawPop() {
   sh.hidden = false;
   sh.innerHTML = `<div class="in pop" role="dialog" aria-label="${esc(title)}"><div class="bar"><b>${esc(title)}</b><button type="button" class="ghost" id="popClose" aria-label="ارجع للتنبيهات">✕ ارجع للتنبيهات</button></div><div class="body">${body}</div></div>`;
   $('#sheet .in').scrollTop = sc;
+  $('#sheet .in').insertAdjacentHTML('beforeend', '<button type="button" class="backfab" id="popBack">↩️ ارجع للتنبيهات</button>'); $('#popBack').onclick = () => closePop();
   $('#popClose').onclick = () => closePop(); sh.onclick = ev => { if (ev.target.id === 'sheet') closePop() };
   if (bind) bind();
   $$('#sheet [data-go]').forEach(b => b.onclick = ev => { ev.stopPropagation(); goAlert(b.dataset.go) });
@@ -2228,7 +2235,13 @@ async function goAlert2(k, arg) {
     else if (w === 'later') e.nextAppraisal = addMD(old, 1);
     else if (w === 'undo') { if (A) e.nextAppraisal = A.old; await setMon({ apprAuto: AA.filter(a => a.emp !== emp), apprSkip: [...new Set([...(mon().apprSkip || []), emp])] }) }
     if (await W(S.db.doc('cfg/main').set({ ...S.cfg, employees: emps }), 'اتحدّث')) { S.cfg.employees = emps; logChange(`${emp}: التقييم القادم`, old, e.nextAppraisal, S.ym) } S.P = null; render() }
-  else if (k === 'permdec') { const [v, emp, date] = arg.split('|'); const PD = { ...(mon().permDec || {}) }, key = emp + '|' + date, old = PD[key]; if (v) PD[key] = v; else delete PD[key]; await setMon({ permDec: PD }, 'اتعدّل'); logChange(`${emp}: إذن ${date}`, old || 'تلقائي', v === 'ok' ? 'اتعفى' : v === 'no' ? 'اتخصم' : 'تلقائي', S.ym); S.P = null; render() }
+  else if (k === 'permdec') { const [v, emp, date] = arg.split('|'); const PD = { ...(mon().permDec || {}) }, key = emp + '|' + date, old = PD[key]; if (v) PD[key] = v; else delete PD[key];
+    const patch = { permDec: PD };
+    if (v === 'half' || old === 'half') { const ov = (mon().dayOverrides || []).slice(), i = ov.findIndex(o => o.emp === emp && o.date === date);
+      if (v === 'half') { const cur = i >= 0 ? { ...ov[i] } : { emp, date }; Object.assign(cur, { kind: 'half', label: LBL.half, fromPerm: true }); if (i >= 0) ov[i] = cur; else ov.push(cur) }
+      else if (i >= 0 && ov[i].fromPerm) { const cur = { ...ov[i] }; delete cur.kind; delete cur.label; delete cur.fromPerm; if (!cur.dayNote && !cur.trkOk && !cur.trkIgnore && !cur.excuse && !cur.perm) ov.splice(i, 1); else ov[i] = cur }
+      patch.dayOverrides = ov }
+    await setMon(patch, 'اتعدّل'); logChange(`${emp}: إذن ${date}`, old || 'تلقائي', ({ ok: 'اتعفى', no: 'اتخصم', hrs: 'اتخصم بالساعة', half: 'اتخصم نص يوم' })[v] || 'تلقائي', S.ym); S.P = null; render() }
   else if (k === 'dbl' || k === 'warn') { const [w, emp] = arg.split('|'); const inputs = { ...(mon().inputs || {}) }; const I = { ...(inputs[emp] || {}) };
     if (k === 'dbl') { const x0 = compute().emps.find(q => q.name === emp); const auto = x0 && x0.lateList.dblAuto; if ((w === 'on') === !!auto) delete I.lateDouble; else I.lateDouble = w; logChange(`${emp}: مضاعفة خصم التأخير`, '', w === 'on' ? 'مضاعف' : 'مش مضاعف', S.ym) }
     else { const RL = S.cfg.rules.late || {}, txt = `إنذار كتابي: تكرار التأخير ${+RL.warnMonths || 3} شهور متتالية. في حالة التكرار يتم تطبيق اللائحة.`; const cur = String(I.penNote || '').split('\n').filter(l => !/إنذار كتابي/.test(l)); if (w === 'on') cur.push(txt); const v = cur.join('\n').trim(); if (v) I.penNote = v; else delete I.penNote; logChange(`${emp}: إنذار كتابي`, '', w === 'on' ? 'اتكتب' : 'اتشال', S.ym) }
@@ -2396,6 +2409,7 @@ function dedList(x) {
   if (pn > 0.001 || x.penCash) { const v = (x.penalties || []).filter(p => !p.off && (p.days || p.cash)).map(p => String(p.violation || p.penalty || '').slice(0, 50)); L.push({ t: 'جزاء', d: pn > 0.001 ? pn : null, a: Math.max(0, pn) * sc + (x.penCash || 0), why: [...v, x.notes.penManual].filter(Boolean).join(' · ') || (I0.ov_penDays != null && I0.ov_penDays !== '' ? `<span class="chip warn">إجمالي الجزاء متكتب بإيدك ${fm2(+I0.ov_penDays)} يوم من غير سبب</span>` : '<span class="chip warn">من غير سبب</span>') }) }
   if (x.punch && x.punch.days) L.push({ t: 'أخطاء بصمة', d: x.punch.days, a: x.punch.days * sc, why: `${x.punch.errs.length} خطأ: ` + x.punch.errs.map(dm).join('، ') });
   if (x.schedShortAmt) L.push({ t: 'ساعات ناقصة', d: null, a: x.schedShortAmt, why: `${fm2(x.schedShortH)} س عن العقد (جدول مؤقت)` });
+  for (const p of x.permDedList || []) L.push({ t: 'خصم إذن', d: null, a: p.h * x.permDedAmt / x.permDedH, why: `${dm(p.date)}: ${fm2(p.h)} س بسعر الساعة (عدّى حد الأذونات)` });
   return L;
 }
 const dkOpen = k => (S.dkOpen && S.dkOpen.has(k)) ? 'open' : '';
@@ -2467,8 +2481,10 @@ function bindPay() {
 function openEmp(name, keep) {
   S.emp = name; const P = compute(); const x = P.emps.find(e => e.name === name); if (!x) { S.emp = null; $('#sheet').hidden = true; return }
   const sc = keep ? ($('#sheet .in')?.scrollTop || 0) : 0;
+  if (!keep) S.empY = window.scrollY;
   $('#sheet').hidden = false; $('#sheet').innerHTML = `<div class="in" role="dialog" aria-label="${esc(name)}"><div class="bar"><b>${esc(name)}</b><span class="chip acc">${JOB_AR[x.job]}</span><button type="button" id="pdfOne">PDF</button><button type="button" class="ghost" id="shClose" aria-label="اقفل">✕</button></div><div class="body">${empForm(x)}${explain(x)}<div>${slipHTML(x)}</div></div></div>`;
   $('#sheet .in').scrollTop = sc;
+  $('#sheet .in').insertAdjacentHTML('beforeend', `<button type="button" class="backfab" id="shBack">↩️ ${S.pop ? 'ارجع للنافذة' : S.tab === 'month' ? 'ارجع للتنبيهات' : 'ارجع'}</button>`); $('#shBack').onclick = closeEmp;
   $('#shClose').onclick = closeEmp; $('#sheet').onclick = e => { if (e.target.id === 'sheet') closeEmp() };
   $('#pdfOne').onclick = e => makePDF([x], slipName(x), e.currentTarget);
   bindEmpForm(x);
@@ -2500,7 +2516,7 @@ function lateSel(x, l) {
   const opts = [['skip', 'تجاهل'], ['0', 'لفت نظر بس'], ['mins', 'خصم وقت التأخير بس'], [String(hd), 'خصم ساعة'], [String(2 * hd), 'خصم ساعتين'], ['0.25', 'خصم ربع يوم'], ['0.5', 'خصم نص يوم'], ['1', 'خصم يوم']];
   return `<select data-late="${l.date}" data-lemp="${esc(x.name)}" aria-label="إجراء التأخير" style="font-size:12px;padding:2px 4px;max-width:120px"><option value="">تلقائي</option>${opts.map(([v, t]) => `<option value="${v}" ${c !== '' && (c === v || Math.abs(+c - +v) < 1e-6) ? 'selected' : ''}>${t}</option>`).join('')}<optgroup label="غيّر اليوم نفسه"><option value="d:err">خطأ بصمة (من غير تأخير)</option><option value="d:half">غياب نص يوم (بدل التأخير)</option><option value="d:halfpaid">نص يوم مدفوع</option><option value="d:course">كورس مدفوع</option><option value="d:leave">إجازة مدفوعة</option><option value="d:conf">حضور مؤكد (من غير تأخير)</option></optgroup></select>`;
 }
-function closeEmp() { S.emp = null; $('#sheet').hidden = true; $('#sheet').innerHTML = '' }
+function closeEmp() { const y = S.empY; S.emp = null; S.empY = null; $('#sheet').hidden = true; $('#sheet').innerHTML = ''; if (S.pop) { drawPop(); return } if (y != null) window.scrollTo({ top: y }) }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.emp) closeEmp() });
 function inp(x, key, label, opt = {}) {
   const I = (mon().inputs || {})[x.name] || {}; const v = I[key] ?? '';
@@ -2674,7 +2690,7 @@ function slipHTML(x) {
   if (x.job === 'Secretary') s3 = `<div class="sec"><h4>KPIs</h4><table>${head}<tbody>${tr('الالتزام', '', k.commit)}${tr('سرعة الاستجابة', pct(k.resp), k.resp * 0.4 * 300)}${tr('التحقيق في الموعد', pct(k.time), k.time * 0.4 * 300)}${tr('نتائج المهام', pct(k.res), k.res * 0.2 * 300)}${tr('نمو الإيرادات', pct(k.rev), k.revB)}${st('الإجمالي', x.sec03)}${k.reviews || k.videos ? tr('تقييمات جوجل/فيسبوك', k.reviews, k.reviews * 50) + tr('فيديوهات', k.videos, k.videos * 50) : ''}</tbody></table></div>`;
   if (x.job === 'Housekeeping') s3 = `<div class="sec"><h4>KPIs</h4><table>${head}<tbody>${tr('الالتزام', '', k.commit)}${tr('جدول التنظيف العميق', pct(k.cleanSched), k.cleanB)}${st('الإجمالي', x.sec03)}</tbody></table></div>`;
   const otNote = (() => { const L = []; const AD = aptDayMap(); for (const r of x.att.filter(r => r.kind === 'ot')) { const a = (AD[x.name] || {})[r.date]; L.push(`${r.date.slice(8)}/${r.date.slice(5, 7)} ${DAY_AR[PE.wdOf(r.date)]}${r.otHalf ? ' (نص يوم)' : ''}: يوم خارج جدوله${a ? ` — ${a.n} ${a.n >= 3 && a.n <= 10 ? "جلسات" : "جلسة"} من ${a.from} لـ ${a.to}` : ''}`) } if (x.otAuto > 0.004) L.push(`${fm2(x.otAuto * (x.shiftHrs || 7))} ساعة زيادة في البصمة على مدار الشهر (بعد خصم دقايق التأخير والمشي بدري) = ${fm2(x.otAuto)} يوم`); return esc(L.join(' · ')) })();
-  const s4 = `<div class="sec"><h4>إضافات وخصومات</h4><table>${head}<tbody>${x.bonusCash ? tr('مكافأة', '', x.bonusCash, esc(x.notes.bonus || '')) : ''}${x.otDays ? tr('أوفر تايم', x.otDays.toFixed(2) + ' يوم', x.otDays * sc * x.mult, [otNote, x.mult !== 1 ? '× ' + x.mult : ''].filter(Boolean).join(' · ')) : ''}${x.bonusDays ? tr('مكافأة', x.bonusDays + ' يوم', x.bonusDays * sc, esc(x.notes.bonus || '')) : ''}${x.ut ? tr('غياب', x.ut + ' يوم', -x.ut * sc) : ''}${x.schedShortAmt ? tr('ساعات ناقصة في الجدول', fm2(x.schedShortH) + ' س', -x.schedShortAmt, 'جدول مؤقت أقصر من العقد') : ''}${x.lateDays ? tr('خصم التأخير', fm2(x.lateDays) + ' يوم', -x.lateDays * sc, (x.lateList.doubled ? 'مضاعف ×2 · ' : '') + 'التفاصيل في سجل الحضور') : ''}${x.penDays ? tr('جزاء', x.penDays + ' يوم', -x.penDays * sc) : ''}${x.punch && x.punch.days ? tr('أخطاء البصمة', x.punch.days + ' يوم', -x.punch.days * sc, `${x.punch.errs.length} خطأ`) : ''}${x.penCash ? tr('جزاء (مبلغ)', '', -x.penCash) : ''}${x.loan ? tr('سلفة', '', -x.loan) : ''}${x.sales ? tr('بونص المبيعات (3%)', fmt(x.D.salesAmt), x.sales) : ''}${st('الإجمالي', x.sec04 + x.sales)}</tbody></table></div>`;
+  const s4 = `<div class="sec"><h4>إضافات وخصومات</h4><table>${head}<tbody>${x.bonusCash ? tr('مكافأة', '', x.bonusCash, esc(x.notes.bonus || '')) : ''}${x.otDays ? tr('أوفر تايم', x.otDays.toFixed(2) + ' يوم', x.otDays * sc * x.mult, [otNote, x.mult !== 1 ? '× ' + x.mult : ''].filter(Boolean).join(' · ')) : ''}${x.bonusDays ? tr('مكافأة', x.bonusDays + ' يوم', x.bonusDays * sc, esc(x.notes.bonus || '')) : ''}${x.ut ? tr('غياب', x.ut + ' يوم', -x.ut * sc) : ''}${x.schedShortAmt ? tr('ساعات ناقصة في الجدول', fm2(x.schedShortH) + ' س', -x.schedShortAmt, 'جدول مؤقت أقصر من العقد') : ''}${(x.permDedList || []).map(p => tr(`خصم إذن ${+p.date.slice(8)}/${+p.date.slice(5, 7)}`, fm2(p.h) + ' س', -p.h * x.permDedAmt / x.permDedH, 'عدّى حد الأذونات الشهري، اتخصم بسعر الساعة')).join('')}${x.lateDays ? tr('خصم التأخير', fm2(x.lateDays) + ' يوم', -x.lateDays * sc, (x.lateList.doubled ? 'مضاعف ×2 · ' : '') + 'التفاصيل في سجل الحضور') : ''}${x.penDays ? tr('جزاء', x.penDays + ' يوم', -x.penDays * sc) : ''}${x.punch && x.punch.days ? tr('أخطاء البصمة', x.punch.days + ' يوم', -x.punch.days * sc, `${x.punch.errs.length} خطأ`) : ''}${x.penCash ? tr('جزاء (مبلغ)', '', -x.penCash) : ''}${x.loan ? tr('سلفة', '', -x.loan) : ''}${x.sales ? tr('بونص المبيعات (3%)', fmt(x.D.salesAmt), x.sales) : ''}${st('الإجمالي', x.sec04 + x.sales)}</tbody></table></div>`;
   const auto = x.notes.autoPenOverride || x.notes.autoPen;
   const rem = [x.notes.thanks ? `<p class="rem pos">🌟 ${esc(x.notes.thanks)}</p>` : '', x.notes.paidDays ? `<p class="rem pos">🟢 أيام مدفوعة الأجر: ${esc(x.notes.paidDays)}</p>` : '', x.notes.perms ? `<p class="rem">🕐 الأذونات: ${esc(x.notes.perms)}</p>` : '', x.notes.bonus ? `<p class="rem pos">🏅 ${esc(x.notes.bonus)}</p>` : '', x.notes.ded ? `<p class="rem red">📌 ${esc(x.notes.ded)}</p>` : '', auto || x.notes.penManual ? `<p class="rem red">⚖️ ${esc([auto, x.notes.penManual].filter(Boolean).join(' / '))}</p>` : '', x.notes.general ? `<p class="rem">📝 ${esc(x.notes.general)}</p>` : '', ...x.att.filter(r => (r.dayNote || (r.note && r.paid != null)) && !['leave', 'course', 'sick', 'exam'].includes(r.kind) && !r.paidHalf).map(r => `<p class="rem">📅 ${r.date.slice(8)}/${r.date.slice(5, 7)} ${esc(r.label)}: ${esc(r.dayNote || r.note)}</p>`), x.notes.delay && !(x.lateLog || []).length ? `<p class="rem">${esc(x.notes.delay)}</p>` : ''].join('');
   const as = x.attSummary;
@@ -2753,7 +2769,7 @@ function reqPanel(P) {
   const act = (s, i) => { if (ro) return '';
     if (s.t === 'P') { const pi = (S.permInfo || {})[s.emp + '|' + s.date]; if (!pi) return '';
       const pb = (v, t) => `<button type="button" class="mini" data-go="permdec:${v}|${esc(s.emp)}|${s.date}">${t}</button>`;
-      return (pi.ok ? `<span class="chip gain">${pi.pt === 'in' ? 'اتعفى' : 'اتسجّل'}${pi.dec ? '' : ' تلقائي'}</span>` + pb('no', 'اخصمه') : `<span class="chip loss">${pi.within ? 'متخصوم بقرارك' : 'عدّى الحد'}</span>` + pb('ok', 'اعفيه')) + (pi.dec ? pb('', '↩ تلقائي') : '') }
+      return (pi.ok ? `<span class="chip gain">${pi.pt === 'in' ? 'اتعفى' : 'اتسجّل'}${pi.dec ? '' : ' تلقائي'}</span>` + pb('no', 'اخصمه') : pi.dec === 'hrs' || pi.dec === 'half' ? `<span class="chip loss">${pi.dec === 'hrs' ? 'اتخصم بالساعة' : 'اتخصم نص يوم'}</span>` + pb('ok', 'اعفيه') : `<span class="chip loss">${pi.within ? 'متخصوم بقرارك' : 'عدّى الحد'}</span>` + pb('ok', 'اعفيه')) + (pi.dec ? pb('', '↩ تلقائي') : '') }
     if (s.partial) return '<span class="chip gain">اتعفى من التأخير</span>';
     if (s.done) return PAID.includes(s.now) ? '<span class="chip gain">مدفوع</span>' + btn(i, 'unpay', 'رجّعه غياب') : '<span class="chip loss">غياب</span>' + btn(i, 'paid', 'خليه مدفوع');
     if (s.rej) return btn(i, 'note', 'سجّل السبب (غياب)') + btn(i, 'paid', 'خليه مدفوع');
@@ -3337,7 +3353,7 @@ function workbook(P) {
     if (x.sec02) tot('الجلسات / التارجت', x.sec02);
     const k = x.D.kpi || {}; if (k.commit != null) add('بونص الالتزام', '', k.commit); if (k.workshop) add('بونص الورشة', '', k.workshop); if (x.sec03) tot('KPIs', x.sec03);
     if (x.bonusCash) add('مكافأة', '', x.bonusCash, x.notes.bonus || '');
-    if (x.otDays) add('أوفر تايم', x.otDays.toFixed(2) + ' يوم', x.otDays * x.shiftCost * x.mult); if (x.bonusDays) add('بونص', x.bonusDays + ' يوم', x.bonusDays * x.shiftCost); if (x.ut) add('غياب', x.ut + ' يوم', -x.ut * x.shiftCost); if (x.schedShortAmt) add('ساعات ناقصة في الجدول', fm2(x.schedShortH) + ' س', -x.schedShortAmt); if (x.lateDays) add('خصم التأخير', fm2(x.lateDays) + ' يوم', -x.lateDays * x.shiftCost); if (x.penDays) add('جزاء', x.penDays + ' يوم', -x.penDays * x.shiftCost); if (x.penCash) add('جزاء (مبلغ)', '', -x.penCash); if (x.loan) add('سلفة', '', -x.loan); if (x.sales) add('بونص المبيعات', '', x.sales); if (x.extra) add('تقييمات وفيديوهات', '', x.extra);
+    if (x.otDays) add('أوفر تايم', x.otDays.toFixed(2) + ' يوم', x.otDays * x.shiftCost * x.mult); if (x.bonusDays) add('بونص', x.bonusDays + ' يوم', x.bonusDays * x.shiftCost); if (x.ut) add('غياب', x.ut + ' يوم', -x.ut * x.shiftCost); if (x.schedShortAmt) add('ساعات ناقصة في الجدول', fm2(x.schedShortH) + ' س', -x.schedShortAmt); if (x.permDedAmt) add('خصم أذونات', fm2(x.permDedH) + ' س', -x.permDedAmt); if (x.lateDays) add('خصم التأخير', fm2(x.lateDays) + ' يوم', -x.lateDays * x.shiftCost); if (x.penDays) add('جزاء', x.penDays + ' يوم', -x.penDays * x.shiftCost); if (x.penCash) add('جزاء (مبلغ)', '', -x.penCash); if (x.loan) add('سلفة', '', -x.loan); if (x.sales) add('بونص المبيعات', '', x.sales); if (x.extra) add('تقييمات وفيديوهات', '', x.extra);
     tot('الصافي المستحق', x.grand);
     const notes = [x.notes.thanks ? '🌟 ' + x.notes.thanks : '', x.notes.paidDays ? '🟢 أيام مدفوعة الأجر: ' + x.notes.paidDays : '', x.notes.perms ? '🕐 الأذونات: ' + x.notes.perms : '', x.notes.bonus, x.notes.ded ? '📌 ' + x.notes.ded : '', (x.lateLog || []).length ? 'التأخير: ' + x.lateLog.map(l => `${+l.date.slice(8)}/${+l.date.slice(5, 7)} ${l.min}د ${PP.lateAct(l)}`).join(' | ') : '', x.notes.autoPenOverride || x.notes.autoPen, x.notes.penManual, x.notes.general, (x.lateLog || []).length ? '' : x.notes.delay].filter(Boolean).join('\n'); if (notes) { ps.push([c(notes, 'note')]); merges.push(`A${ps.length}:D${ps.length}`) }
     ps.push([]);

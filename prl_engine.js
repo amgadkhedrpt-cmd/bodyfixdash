@@ -677,7 +677,10 @@ function computePayroll(cfg, data, month) {
     const pFac = ym < (R.att.punchErrFrom || '2026-10') ? 0 : month.punchErrFactor != null && month.punchErrFactor !== '' ? num(month.punchErrFactor) : 1; // rule starts Oct 2026
     const punchDaysFull = Math.max(0, pErr.length - pFree) * pPer;
     const punchDays = I.punchErrDays != null && I.punchErrDays !== '' ? num(I.punchErrDays) : punchDaysFull * pFac;
-    const sec04 = bonusCash + otDays * shiftCost * mult + bonusDays * shiftCost - ut * shiftCost - penDays * shiftCost - punchDays * shiftCost - lateDays * shiftCost - penCash - loan - schedShortAmt;
+    // permissions over the monthly limit that you chose to charge by the hour (mon.permDec = 'hrs'): hours × (daily rate ÷ shift hours)
+    const permDedList = Object.entries(month.permHrs || {}).filter(([k]) => k.split('|')[0] === e.name).map(([k, h]) => ({ date: k.split('|')[1], h: num(h) })).filter(p => p.h > 0).sort((a, b) => a.date < b.date ? -1 : 1);
+    const permDedH = permDedList.reduce((s, p) => s + p.h, 0), permDedAmt = permDedH * shiftCost / ((shiftHrs + extraHrsOf()) || 7);
+    const sec04 = bonusCash + otDays * shiftCost * mult + bonusDays * shiftCost - ut * shiftCost - penDays * shiftCost - punchDays * shiftCost - lateDays * shiftCost - penCash - loan - schedShortAmt - permDedAmt;
     const commitOk = str(I.commitOverride).toUpperCase() === 'Y' || (ut <= R.commit.maxAbsent && delays + (ym >= '2026-11' ? pNo.length : 0) <= AL.commitLate); // from Nov 2026 a day with no punch at all counts like a delay
     // files
     const rq = comp.req[e.name] || { ops: 0, apt: 0, asst: 0, moved: 0 };
@@ -763,7 +766,7 @@ function computePayroll(cfg, data, month) {
     emps.push({
       name: e.name, job, branch: e.branch, senior: !!e.senior, joinDate: e.joinDate || '', nextAppraisal: e.nextAppraisal || '', instapay: !!e.instapay,
       basic, annual, annualNote: str(v('annualNote', '') || ''), extraAdd, extraAddNote: str(I.extraAddNote || ''), extraHrs, otMonthly, newBasic, sec01, shifts, shiftHrs, shiftCost, hourCost,
-      ym0: ym, allow: AL, bonusCash, punch: { errs: pErr, noPunch: pNo, free: pFree, per: pPer, fac: pFac, full: punchDaysFull, days: punchDays }, docDaysFull, docFac: dFac, attDays, absent, delays, docDaysEff, notesOff, lateDays, lateList, lateLog, lateOv: I.ov_lateDays != null && I.ov_lateDays !== '', otAuto, otDayCount, otDays, ut, bonusDays, penDays, penDaysNotes, docDays, penCash, schedShortH, schedShortAmt, schedShortOn, loan, loanPrev, loanNew, loanTotal, loanLeft, loanInst, loanLeftMonths, mult, sec04, commitOk,
+      ym0: ym, allow: AL, bonusCash, punch: { errs: pErr, noPunch: pNo, free: pFree, per: pPer, fac: pFac, full: punchDaysFull, days: punchDays }, docDaysFull, docFac: dFac, attDays, absent, delays, docDaysEff, notesOff, lateDays, lateList, lateLog, lateOv: I.ov_lateDays != null && I.ov_lateDays !== '', otAuto, otDayCount, otDays, ut, bonusDays, penDays, penDaysNotes, docDays, penCash, schedShortH, schedShortAmt, schedShortOn, permDedList, permDedH, permDedAmt, loan, loanPrev, loanNew, loanTotal, loanLeft, loanInst, loanLeftMonths, mult, sec04, commitOk,
       fileReq, fileDone, fileReqAuto: rq.ops + rq.apt + (rq.asst || 0), fileReqParts: rq, fileDoneAuto: comp.done[e.name] || 0,
       sec02, sec03, sales, extra, grand, D, fixzoneDays,
       trk: { codes: T, abs: trkAbs, half: trkHalf, sysAbs, your: trkAbs.length + 0.5 * trkHalf.length },
@@ -802,6 +805,7 @@ function computePayroll(cfg, data, month) {
       if (x.ut && pre) parts.push(`${pre} يوم قبل التعيين/بعد ترك العمل`);
 
       if (x.schedShortAmt) parts.push(`ساعات ناقصة عن العقد: ${Math.round(x.schedShortH * 10) / 10} س`);
+      if (x.permDedAmt) parts.push(`خصم أذونات بالساعة: ${x.permDedList.map(p => `${+p.date.slice(8)}/${+p.date.slice(5, 7)} (${Math.round(p.h * 10) / 10} س)`).join('، ')}`);
       x.notes.ded = parts.join(' · ');
       // paid days off (leave / course / sick / exam / paid half day) and lateness excused by a request
       const WHY = { course: 'لحضور كورس تعليمي', exam: 'لحضور امتحان', sick: 'لظروف مرضية بشهادة' };
@@ -846,7 +850,7 @@ function breakdown(x) {
   const commit = num(k.commit);
   const p = {
     base: x.job === 'Nutrition doctor' && !x.sec01 ? 0 : x.basic + x.annual + x.extraAdd, dailyOT: x.otMonthly, ot: x.otDays * sc * x.mult, bonusDays: x.bonusDays * sc, bonus: x.bonusCash || 0,
-    absence: -x.ut * sc - (x.schedShortAmt || 0), late: -(x.lateDays || 0) * sc, penalties: -(x.penDays * sc + x.penCash + ((x.punch && x.punch.days) || 0) * sc), loans: -x.loan,
+    absence: -x.ut * sc - (x.schedShortAmt || 0), late: -(x.lateDays || 0) * sc - (x.permDedAmt || 0), penalties: -(x.penDays * sc + x.penCash + ((x.punch && x.punch.days) || 0) * sc), loans: -x.loan,
     sessions: x.sec02, commit, kpi: x.sec03 - commit, sales: x.sales, extra: x.extra,
   };
   return p;

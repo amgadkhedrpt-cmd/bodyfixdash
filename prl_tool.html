@@ -2163,15 +2163,29 @@ const alertKeyOld = a => 'a' + hash36(a.txt.replace(/<[^>]+>/g, ''));
 const alertKey = a => 's' + hash36((a.emp || '') + '|' + a.txt.replace(/<[^>]+>/g, '').replace(/[\d٠-٩][\d٠-٩.,:%\/]*/g, '#').replace(/\s+/g, ' ').slice(0, 60));
 const isDis = (dis, a) => dis.has(alertKey(a)) || dis.has(alertKeyOld(a));
 const key = alertKey;
+// 🔴 = needs a decision (the tool can't get it right without you) · 🟡 = already calculated by a rule, just for a look
+const ALERT_Y = [/أخطاء بصمة/, /ساعاتها أقل من/, /بصم في الفرعين/, /هيتخصم .* (تأخير|أخطاء كومبليت)/, /متلغي/, /المرتب قبل السلف/, /أقل من نص الأساسي/, /السلفة .* أكتر من نص/, /^✓/, /اتعمل تقييم/, /عنده جلسات في .* من غير بصمة/, /بيبصم كل يوم تقريب/];
+const alertLvl = a => { const t = String(a.txt || '').replace(/<[^>]+>/g, ''); return ALERT_Y.some(r => r.test(t)) ? 'y' : 'r' };
+// the same kind of alert for anybody, any month (names, numbers and dates taken out)
+const alertType = a => { let t = String(a.txt || '').replace(/<[^>]+>/g, ''); if (a.emp) t = t.split(a.emp).join(''); return 't' + hash36(t.replace(/"[^"]*"/g, '"').replace(/[\d٠-٩][\d٠-٩.,:%\/]*/g, '#').replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim().slice(0, 50)) };
 function alertsPanel(P) {
   const A0 = alerts(P); const G = [['files', 'الملفات'], ['att', 'البصمة'], ['pay', 'المرتبات'], ['pen', 'الخصومات']];
-  const dis = new Set(mon().dismissed || []);
-  const A = {}; let hidden = 0; for (const [g] of G) A[g] = (A0[g] || []).filter(a => { a.key = key(a); if (isDis(dis, a)) { hidden++; return false } return true });
-  const n = Object.values(A).reduce((s, a) => s + a.length, 0); S.alertN = n;
-  const hid = hidden ? ` <span class="muted">· ${hidden} متخبيين</span> <button type="button" class="ghost mini" id="unhide">اظهرهم</button>` : '';
-  if (!n) return `<section class="panel" id="alerts"><h2>التنبيهات</h2><p class="sub">مفيش حاجة محتاجة مراجعة.${hid}</p></section>`;
-  return `<section class="panel" id="alerts"><h2>التنبيهات (${n})</h2><p class="sub">حاجات تستاهل نظرة قبل ما تصرف المرتبات. دوس على أي تنبيه فيه اسم موظف عشان تفتحه. التنبيه بيختفي لوحده لما تحسم الأيام بتاعته، ولو مش محتاجه دوس "خبّيه".${hid}</p>
-  ${G.filter(([g]) => A[g].length).map(([g, l]) => `<h3>${l} <span class="chip ${g === 'pen' ? 'pend' : 'warn'}">${A[g].length}</span></h3><ul class="notes">${A[g].map(a => `<li${a.emp ? ` class="click" data-aemp="${esc(a.emp)}" tabindex="0" style="cursor:pointer"` : ''}>${a.txt}${a.act ? ' ' + a.act : ''}${alertActs(a, g).map(([l, v]) => ` <button type="button" class="mini sug" data-go="${esc(v)}">${l}</button>`).join('')}${S.canWrite ? ` <button type="button" class="ghost mini" data-dismiss="${a.key}" title="خبّي التنبيه ده للشهر ده">✕ خبّيه</button>` : ''}</li>`).join('')}</ul>`).join('')}</section>`;
+  const dis = new Set(mon().dismissed || []), mute = new Set(S.cfg.muteAlerts || []);
+  const L = []; let hidden = 0, muted = 0;
+  for (const [g, gl] of G) for (const a of (A0[g] || [])) { a.key = key(a); a.type = alertType(a); a.g = g; a.gl = gl;
+    if (isDis(dis, a)) { hidden++; continue } if (mute.has(a.type)) { muted++; continue } a.lv = alertLvl(a); L.push(a) }
+  const R = L.filter(a => a.lv === 'r'), Y = L.filter(a => a.lv === 'y'); const n = R.length; S.alertN = n;
+  const hid = (hidden ? ` <span class="muted">· ${hidden} متخبيين الشهر ده</span> <button type="button" class="ghost mini" id="unhide">اظهرهم</button>` : '') +
+    (muted ? ` <span class="muted">· ${muted} من أنواع مكتومة</span> <button type="button" class="ghost mini" id="unmute">رجّع الأنواع المكتومة (${(S.cfg.muteAlerts || []).length})</button>` : '');
+  const one = a => `${a.txt}${a.act ? ' ' + a.act : ''}${alertActs(a, a.g).map(([l, v]) => ` <button type="button" class="mini sug" data-go="${esc(v)}">${l}</button>`).join('')}${S.canWrite ? ` <button type="button" class="ghost mini" data-dismiss="${a.key}" title="خبّي التنبيه ده للشهر ده">✕ خبّيه</button> <button type="button" class="ghost mini" data-mute="${a.type}" title="ما تنبهنيش على النوع ده تاني (لأي حد وفي أي شهر)">🔕 النوع ده</button>` : ''}`;
+  // one line per person: their alerts together; alerts that aren't about a person stay on their own on top
+  const list = arr => { const gen = arr.filter(a => !a.emp), by = new Map(); for (const a of arr.filter(a => a.emp)) { if (!by.has(a.emp)) by.set(a.emp, []); by.get(a.emp).push(a) }
+    return `<ul class="notes">${gen.map(a => `<li>${one(a)}</li>`).join('')}${[...by].map(([e, as]) => as.length === 1 ? `<li class="click" data-aemp="${esc(e)}" tabindex="0" style="cursor:pointer">${one(as[0])}</li>`
+      : `<li><b class="click" data-aemp="${esc(e)}" tabindex="0" style="cursor:pointer">${esc(e)}</b> <span class="chip">${as.length}</span><ul class="notes" style="margin:4px 0 0">${as.map(a => `<li>${one(a).replace(esc(e) + ': ', '')}</li>`).join('')}</ul></li>`).join('')}</ul>` };
+  const emps = arr => new Set(arr.filter(a => a.emp).map(a => a.emp)).size + arr.filter(a => !a.emp).length;
+  return `<section class="panel" id="alerts"><h2>التنبيهات ${n ? `(${n})` : ''}</h2><p class="sub">فوق: الحاجات اللي محتاجة قرارك. تحت (مقفول): حاجات الأداة حسبتها لوحدها بالقواعد، افتحها لو حابب تبص. التنبيه بيختفي لوحده لما تحسمه، أو دوس «خبّيه» للشهر ده، أو «🔕 النوع ده» عشان ما يظهرش تاني خالص.${hid}</p>
+   ${n ? `<h3>🔴 محتاج قرارك <span class="chip warn">${n}</span></h3>${list(R)}` : '<div class="callout" style="margin:6px 0"><b>✓ مفيش حاجة محتاجة قرارك.</b></div>'}
+   ${Y.length ? `<details style="margin-top:10px"><summary style="cursor:pointer"><b>🟡 اتحسب لوحده</b> <span class="chip">${Y.length}</span> <span class="muted">(${emps(Y)} موظف/حاجة · دوس تفتح)</span></summary>${list(Y)}</details>` : ''}</section>`;
 }
 function bindMonth(P) {
   $$('#main tr[data-emp]').forEach(t => { t.onclick = () => openEmp(t.dataset.emp) });
@@ -2181,6 +2195,9 @@ function bindMonth(P) {
   $$('[data-drift]').forEach(b => b.onclick = ev => { ev.stopPropagation(); applyDrift(b.dataset.drift, !!b.dataset.deduct) });
   $$('[data-dismiss]').forEach(b => b.onclick = async ev => { ev.stopPropagation(); const M = mon(); await setMon({ dismissed: [...new Set([...(M.dismissed || []), b.dataset.dismiss])] }, 'اتخبى') });
   $('#unhide')?.addEventListener('click', async () => { await setMon({ dismissed: [] }, 'التنبيهات ظهرت') });
+  $$('[data-mute]').forEach(b => b.onclick = async ev => { ev.stopPropagation(); if (!confirm('ما تنبهنيش على النوع ده تاني؟ (لأي موظف وفي أي شهر — تقدر ترجّعه من تحت الكارت)')) return;
+    await W(S.db.doc('cfg/main').set({ ...S.cfg, muteAlerts: [...new Set([...(S.cfg.muteAlerts || []), b.dataset.mute])] }), 'النوع ده اتكتم') });
+  $('#unmute')?.addEventListener('click', async () => { await W(S.db.doc('cfg/main').set({ ...S.cfg, muteAlerts: [] }), 'الأنواع المكتومة رجعت') });
   $$('[data-deact]').forEach(b => b.onclick = async ev => { ev.stopPropagation(); const n = b.dataset.deact; const ld = b.dataset.left || PE.monthDays(addM(S.ym, -1)).slice(-1)[0]; const emps = S.cfg.employees.map(e => e.name === n ? { ...e, active: false, leftDate: ld, leftAt: ld.slice(0, 7) } : e); const dd = ld.split('-').reverse().join('/'); if (await W(S.db.doc('cfg/main').set({ ...S.cfg, employees: emps }), `${n}: آخر يوم ${dd}`)) logChange(`${n}: ساب الشغل`, 'شغال', 'آخر يوم ' + dd, S.ym) });
   $$('[data-ignname]').forEach(b => b.onclick = async ev => { ev.stopPropagation(); const n = b.dataset.ignname; if (await W(S.db.doc('cfg/main').set({ ...S.cfg, aliases: { ...S.cfg.aliases, [n]: '' } }), 'اتجاهل')) logChange(`ربط اسم "${n}"`, '', 'تجاهل') });
   $$('[data-offer]').forEach(i => { i.onclick = ev => ev.stopPropagation(); i.onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) readOffer(f, i.dataset.offer) } });

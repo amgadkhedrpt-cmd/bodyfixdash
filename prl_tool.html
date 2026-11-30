@@ -138,6 +138,8 @@ button.mini{font-size:12.5px;padding:3px 10px;margin-inline-start:6px;min-height
 button.mini.sug{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .bigwarn{font-size:15px;border-width:2px;padding:14px 16px}.bigwarn b{font-size:16px}
 input.autov{font-style:italic;background:var(--accent-soft)}
+.backfab{position:fixed;z-index:15;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:16px;padding:10px 16px;border-radius:999px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+.sheet .in.pop{width:min(1100px,100%)}
 @keyframes flash{0%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}.flash{animation:flash 1.6s ease-out}
 #attDays tr.hl td{background:color-mix(in srgb,var(--warn, #b57600) 18%,transparent)}#attDays tr.hl td:first-child{box-shadow:inset -4px 0 0 var(--warn, #b57600)}
 .dedin td{padding:2px 6px!important;white-space:nowrap;border-bottom:1px solid var(--line)}.dedin select{font-size:12px;padding:1px 4px}
@@ -1682,6 +1684,8 @@ function render() {
   applyQ();
   setTimeout(autoAppraisal, 0);
   if (S.emp) openEmp(S.emp, true);
+  else if (S.pop) drawPop();
+  drawBack();
 }
 // global name search: filters employee rows / items in whatever tab is open (English name, or an Arabic alias)
 function qNames(q) {
@@ -2075,6 +2079,7 @@ function alertActs(a, g) {
     if (/أنواع مواعيد مش متصنفة/.test(t)) L.push(['صنّفهم', 'sec:atypes']);
     return L;
   }
+  if (/^KPIs لسه محتاجة تقييمك/.test(t)) L.push(['قيّمهم دلوقتي', 'kpi:']);
   if (!e) return L;
   if (/مختلفين بين التريكر/.test(t)) L.push(['روح للاختلافات', 'trk:' + e]);
   else if (/غياب ورا بعض|أخطاء بصمة|أقل من 80%|من غير بصمة|بصم في الفرعين|آخر بصمة/.test(t)) L.push([a.days && a.days.length ? `افتح الأيام دي (${a.days.length})` : 'افتح أيامه', 'att:' + e + (a.days && a.days.length ? '|' + a.days.join(',') : '')]);
@@ -2085,7 +2090,6 @@ function alertActs(a, g) {
   if (/أخطاء كومبليت/.test(t)) L.push(['شوف الأخطاء', 'tab:comp']);
   else if (/يوم تأخير/.test(t)) L.push(['افتح أيامه', 'att:' + e]);
   if (/مش مفهوم/.test(t)) L.push(['حدد الخصم', 'tab:pen']);
-  if (/^KPIs لسه محتاجة تقييمك/.test(t)) L.push(['قيّمهم دلوقتي', 'kpi:']);
   if (/ميعاد إعادة التقييم/.test(t) && e) L.push(['اتعمل من غير زيادة', 'appr:ask|' + e], ['أجّله شهر', 'appr:later|' + e]);
   if (/^✓ .*اتعمل تقييم/.test(t) && e) { if (!/سنوي، في ميعاد تعيينه/.test(t)) L.push(['في ميعاد التعيين', 'appr:anniv|' + e]); L.push(['بعد 3 شهور', 'appr:m3|' + e], ['بعد 6 شهور', 'appr:m6|' + e], ['تاريخ تاني', 'emp:' + e]); if (!/إمتى؟/.test(t)) L.push(['↩ مش تقييم', 'appr:undo|' + e]) }
   { const m = t.match(/عدّى حد الأذونات الشهري/) && t.match(/يوم (\d+)\/(\d+)/); if (m) { const d = S.ym.slice(0, 4) + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[1]).padStart(2, '0'); L.push(['اعفيه', `permdec:ok|${e}|${d}`], ['اخصمه', `permdec:no|${e}|${d}`]) } }
@@ -2133,8 +2137,56 @@ function openCompare(name) {
   const close = () => { $('#sheet').hidden = true; $('#sheet').innerHTML = '' };
   $('#shClose').onclick = close; $('#sheet').onclick = e => { if (e.target.id === 'sheet') close() }; $('#cmpSlip').onclick = () => openEmp(name);
 }
+// ---- floating decision window: decide from the alerts without leaving your place ----
+function openPop(k, arg) {
+  S.pop = { k, arg, y: window.scrollY, first: true };
+  if (k === 'att') { const [emp, ds_] = arg.split('|'); S.attEmp = emp; S.attHL = new Set((ds_ || '').split(',').filter(Boolean)) }
+  drawPop();
+}
+function closePop(msg) {
+  const y = S.pop ? S.pop.y : null; S.pop = null; $('#sheet').hidden = true; $('#sheet').innerHTML = '';
+  render(); if (y != null) window.scrollTo({ top: y }); if (msg) toast(msg);
+}
+function drawPop() {
+  const p = S.pop; if (!p) return; let P; try { P = compute() } catch (e) { return }
+  let title = '', body = '', bind = null;
+  if (p.k === 'trk') {
+    const keep = S.trkEmp; S.trkEmp = p.arg; body = trkPanel(P, (S.src.trk || []).length); S.trkEmp = keep;
+    body = body.replace(/\s*<button[^>]*id="tkAllEmp"[^>]*>[^<]*<\/button>/, '');
+    const open = (S.trkSug || []).filter(x => !x.done).length;
+    if (p.first) p.had = open > 0; else if (p.had && !open) { closePop(`✓ ${p.arg}: اتحسم`); return }
+    title = p.arg; bind = bindTrk;
+  } else if (p.k === 'att') {
+    const x = P.emps.find(e => e.name === S.attEmp); if (!x) { closePop(); return }
+    const e = S.cfg.employees.find(e => e.name === x.name); const LMa = Object.fromEntries((x.lateLog || []).map(l => [l.date, l]));
+    body = attDaysPanel(P, x, e, LMa); title = x.name; bind = () => { bindAttDays(); bindLate() };
+  } else if (p.k === 'kpi') {
+    body = kpiPanel(P); title = 'KPIs'; bind = bindKpi;
+  }
+  const sh = $('#sheet'), sc = p.first ? 0 : ($('#sheet .in')?.scrollTop || 0); p.first = false;
+  sh.hidden = false;
+  sh.innerHTML = `<div class="in pop" role="dialog" aria-label="${esc(title)}"><div class="bar"><b>${esc(title)}</b><button type="button" class="ghost" id="popClose" aria-label="ارجع للتنبيهات">✕ ارجع للتنبيهات</button></div><div class="body">${body}</div></div>`;
+  $('#sheet .in').scrollTop = sc;
+  $('#popClose').onclick = () => closePop(); sh.onclick = ev => { if (ev.target.id === 'sheet') closePop() };
+  if (bind) bind();
+  $$('#sheet [data-go]').forEach(b => b.onclick = ev => { ev.stopPropagation(); goAlert(b.dataset.go) });
+  if (p.k === 'att') { const f = $('#sheet tr.hl'); if (f && !sc) f.scrollIntoView({ block: 'center' }) }
+}
+// after jumping from an alert to another tab: a button that brings you back to the same spot
+function drawBack() {
+  let b = $('#backFab'); if (S.tab === 'month') S.back = null;
+  if (!S.back) { if (b) b.remove(); return }
+  if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'backFab'; b.className = 'backfab'; document.body.appendChild(b) }
+  b.textContent = '↩️ ارجع للتنبيهات';
+  b.onclick = () => { const y = S.back.y; S.back = null; S.tab = 'month'; render(); window.scrollTo({ top: y }) };
+}
 async function goAlert(v) {
   const [k, ...rest] = v.split(':'); const arg = rest.join(':');
+  if (S.tab === 'month' && (k === 'trk' || k === 'att' || k === 'kpi')) { openPop(k, arg); return }
+  const from = S.tab, y0 = window.scrollY;
+  try { await goAlert2(k, arg) } finally { if (from === 'month' && S.tab !== 'month') { S.back = { y: y0 }; drawBack() } }
+}
+async function goAlert2(k, arg) {
   const scroll = sel => setTimeout(() => { const el = typeof sel === 'string' ? $(sel) : sel; if (el) { el.scrollIntoView({ block: 'start', behavior: 'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600) } }, 60);
   if (k === 'att') { const [emp, ds_] = arg.split('|'); S.tab = 'att'; S.attEmp = emp; S.attHL = new Set((ds_ || '').split(',').filter(Boolean)); render(); const first = $('#attDays tr.hl'); scroll(first || '#attDays'); if (S.attHL.size) { const shown = $$('#attDays tr.hl').length; if (shown < S.attHL.size) toast(`${S.attHL.size - shown} من الأيام دي مش أيام شغل في جدوله فمش ظاهرة. ضيفها من «ضيف يوم مش ظاهر» لو اشتغلها`) } }
   else if (k === 'trk') { S.tab = 'att'; S.trkEmp = arg; render(); scroll('#trkP') }
@@ -2653,10 +2705,7 @@ function viewAtt(P) {
   const pTog = S.canWrite && !closed() ? `<div class="row" style="margin:6px 0;gap:6px;align-items:center;flex-wrap:wrap"><b>خصم أخطاء البصمة الشهر ده:</b>${[[1, 'كامل (بعد خطأين: ربع يوم لكل خطأ)'], [0, 'لفت نظر بس']].map(([v, t]) => `<button type="button" class="mini${pf == v ? ' sug' : ''}" data-pfac="${v}">${pf == v ? '✓ ' : ''}${t}</button>`).join('')}</div>` : '';
   return `${lockNote()}${reqPanel(P)}<section class="panel">${pTog}<h2>البصمة: ${ml(S.ym)}</h2><p class="sub">الأيام محسوبة من ملف البصمة وجدول شفتات كل موظف. يوم شغله ومفيش بصمة بس عنده جلسات Completed بيتحسب حضور ويتعلّم "خطأ بصمة" ومعاه عدد الحالات. دوس على موظف عشان تشوف أيامه وتعدّل يوم.</p>
   <div class="tbl"><table><thead><tr><th>الموظف</th><th class="n">حضور</th><th class="n">غياب</th><th class="n">تأخير > 10</th><th class="n">خطأ بصمة</th><th class="n">أوفر تايم يوم</th><th class="n">حضور مؤكد</th></tr></thead><tbody>${sum.map(r => `<tr class="click" data-ae="${esc(r.n)}" tabindex="0" ${r.n === S.attEmp ? 'style="outline:2px solid var(--accent);outline-offset:-2px"' : ''}><td>${esc(r.n)}</td><td class="n num">${r.a}</td><td class="n">${r.u ? `<span class="chip loss">${r.u}</span>` : '<span class="muted">—</span>'}</td><td class="n num">${r.l || ''}</td><td class="n">${r.er ? `<span class="chip warn">${r.er}</span>` : ''}</td><td class="n">${r.ot ? `<span class="chip pend">${r.ot}</span>` : ''}</td><td class="n">${r.c ? `<span class="chip gain">${r.c}</span>` : ''}</td></tr>`).join('')}</tbody></table></div></section>
-  <section class="panel" id="attDays"><h2>${esc(x.name)}</h2><p class="sub">${schedText(e, S.ym + '-15')}${x.lateDays ? ` · <b>خصم التأخير: ${fm2(x.lateDays)} يوم${x.lateList.doubled ? (x.lateList.dblMode === 'on' ? ' (مضاعف ×2 بقرارك)' : ' (مضاعف ×2 عشان اتخصم الشهر اللي فات)') : ''}${x.lateOv ? ' (متعدّل يدوي من القسيمة)' : ''}</b>${S.canWrite && !closed() ? ` <button type="button" class="mini" data-go="${x.lateList.doubled ? 'dbl:off' : 'dbl:on'}|${esc(x.name)}">${x.lateList.doubled ? 'الغي المضاعفة' : 'ضاعف الخصم'}</button>` : ''}` : ''}</p>
-  <div class="tbl"><table><thead><tr><th>التاريخ</th><th>اليوم</th><th>الحالة</th><th class="n">حضور</th><th class="n">انصراف</th><th class="n">الموعد</th><th class="n">ساعات</th><th class="n">تأخير د</th><th class="n">${x.job === 'Physical therapist' ? 'صافي' : 'صافي إضافي د'}</th><th>التريكر</th><th>ملاحظة الموظف</th><th></th></tr></thead><tbody>
-  ${x.att.map(r => `<tr${S.attHL && S.attHL.has(r.date) && S.attEmp === x.name ? ' class="hl"' : ''}><td class="num">${r.date.slice(8)}/${r.date.slice(5, 7)}</td><td>${DAY_AR[PE.wdOf(r.date)]}</td><td><span class="chip ${KIND_CHIP[r.kind] || ''}">${esc(r.label)}</span>${hasOv(r.date) && S.canWrite && !closed() ? ` <button type="button" class="mini" data-undo="${r.date}" title="يشيل أي تعديل على اليوم ده ويرجّعه زي ملف البصمة">↩ رجّعه زي البصمة</button>` : r.manual ? ' <span class="chip mute">يدوي</span>' : ''}${r.earlyCut ? ` <span class="chip mute">اتشال ${Math.round(r.earlyCut)} د قبل 3</span>` : ''}</td><td class="n num">${r.in != null ? hm(r.in) : ''}</td><td class="n num">${r.out != null ? hm(r.out) : ''}</td><td class="n num">${r.start != null ? hm(r.start) : ''}</td><td class="n num">${r.worked != null ? r.worked.toFixed(1) + '/' + r2(r.hours) : ''}</td><td class="n num ${r.late ? 'neg' : ''}">${r.delay ? Math.round(r.delay) : ''}${LMa[r.date] ? `<div style="font-size:11.5px;color:var(--ink);white-space:nowrap">${PP.lateAct(LMa[r.date])}</div>${lateSel(x, LMa[r.date])}` : ''}</td><td class="n num">${r.anomaly ? '<span class="chip warn">شاذ</span>' : r.net ? Math.round(r.net) : ''}</td><td>${x.trk.codes[r.date] ? `<span class="chip ${/^غ/.test(x.trk.codes[r.date]) ? 'loss' : /^ض/.test(x.trk.codes[r.date]) ? 'pend' : 'mute'}">${esc(TRK_AR[x.trk.codes[r.date]] || x.trk.codes[r.date])}</span>` : ''}</td><td class="muted" style="font-size:12.5px;min-width:140px">${esc((r.notes || []).join(' | ') || r.note || '')}</td><td>${S.canWrite && !closed() ? `<select data-dayov="${r.date}" aria-label="غيّر اليوم"><option value="">غيّر…</option><option value="present">حضور مؤكد</option><option value="absent">غياب مؤكد</option><option value="half">غياب نص يوم</option><option value="halfpaid">نص يوم مدفوع</option><option value="leave">إجازة مدفوعة</option><option value="course">غياب مدفوع - كورس</option><option value="sick">مرضي مدفوع</option><option value="exam">مدفوع - امتحانات</option><option value="ot">أوفر تايم يوم</option><option value="othalf">نص يوم أوفر تايم</option>${r.manual ? '<option value="__del">رجّعه زي البصمة</option>' : ''}</select> <input data-daynote="${r.date}" value="${esc(r.dayNote || '')}" placeholder="السبب (بيظهر في القسيمة)" aria-label="سبب التعديل" style="width:170px">` : ''}</td></tr>`).join('')}</tbody></table></div>
-  ${S.canWrite && !closed() ? `<form class="row" id="addDay" style="margin-top:10px" onsubmit="return false"><span class="muted">ضيف يوم مش ظاهر:</span><input type="date" id="adDate" min="${S.ym}-01" max="${S.ym}-31" aria-label="التاريخ"><select id="adKind" aria-label="الحالة"><option value="conf">حضور مؤكد</option><option value="absent">غياب</option><option value="ot">أوفر تايم يوم</option><option value="leave">إجازة مدفوعة</option></select><button type="button" id="adGo">ضيف</button></form>` : ''}</section>${cmpPanel}`;
+  ${attDaysPanel(P, x, e, LMa)}${cmpPanel}`;
 }
 function schedText(e, date) {
   if (!e) return ''; const s = PE.schedFor(e, date); const parts = [];
@@ -2726,6 +2775,12 @@ async function saveReqFile(f) {
 }
 // ---------- tracker vs fingerprint, day by day ----------
 const TRK_ABS = ['غ ط', 'غ ئ'], TRK_OT = ['ض ي', 'ض ن'];
+function attDaysPanel(P, x, e, LMa) {
+  return `<section class="panel" id="attDays"><h2>${esc(x.name)}</h2><p class="sub">${schedText(e, S.ym + '-15')}${x.lateDays ? ` · <b>خصم التأخير: ${fm2(x.lateDays)} يوم${x.lateList.doubled ? (x.lateList.dblMode === 'on' ? ' (مضاعف ×2 بقرارك)' : ' (مضاعف ×2 عشان اتخصم الشهر اللي فات)') : ''}${x.lateOv ? ' (متعدّل يدوي من القسيمة)' : ''}</b>${S.canWrite && !closed() ? ` <button type="button" class="mini" data-go="${x.lateList.doubled ? 'dbl:off' : 'dbl:on'}|${esc(x.name)}">${x.lateList.doubled ? 'الغي المضاعفة' : 'ضاعف الخصم'}</button>` : ''}` : ''}</p>
+  <div class="tbl"><table><thead><tr><th>التاريخ</th><th>اليوم</th><th>الحالة</th><th class="n">حضور</th><th class="n">انصراف</th><th class="n">الموعد</th><th class="n">ساعات</th><th class="n">تأخير د</th><th class="n">${x.job === 'Physical therapist' ? 'صافي' : 'صافي إضافي د'}</th><th>التريكر</th><th>ملاحظة الموظف</th><th></th></tr></thead><tbody>
+  ${x.att.map(r => `<tr${S.attHL && S.attHL.has(r.date) && S.attEmp === x.name ? ' class="hl"' : ''}><td class="num">${r.date.slice(8)}/${r.date.slice(5, 7)}</td><td>${DAY_AR[PE.wdOf(r.date)]}</td><td><span class="chip ${KIND_CHIP[r.kind] || ''}">${esc(r.label)}</span>${hasOv(r.date) && S.canWrite && !closed() ? ` <button type="button" class="mini" data-undo="${r.date}" title="يشيل أي تعديل على اليوم ده ويرجّعه زي ملف البصمة">↩ رجّعه زي البصمة</button>` : r.manual ? ' <span class="chip mute">يدوي</span>' : ''}${r.earlyCut ? ` <span class="chip mute">اتشال ${Math.round(r.earlyCut)} د قبل 3</span>` : ''}</td><td class="n num">${r.in != null ? hm(r.in) : ''}</td><td class="n num">${r.out != null ? hm(r.out) : ''}</td><td class="n num">${r.start != null ? hm(r.start) : ''}</td><td class="n num">${r.worked != null ? r.worked.toFixed(1) + '/' + r2(r.hours) : ''}</td><td class="n num ${r.late ? 'neg' : ''}">${r.delay ? Math.round(r.delay) : ''}${LMa[r.date] ? `<div style="font-size:11.5px;color:var(--ink);white-space:nowrap">${PP.lateAct(LMa[r.date])}</div>${lateSel(x, LMa[r.date])}` : ''}</td><td class="n num">${r.anomaly ? '<span class="chip warn">شاذ</span>' : r.net ? Math.round(r.net) : ''}</td><td>${x.trk.codes[r.date] ? `<span class="chip ${/^غ/.test(x.trk.codes[r.date]) ? 'loss' : /^ض/.test(x.trk.codes[r.date]) ? 'pend' : 'mute'}">${esc(TRK_AR[x.trk.codes[r.date]] || x.trk.codes[r.date])}</span>` : ''}</td><td class="muted" style="font-size:12.5px;min-width:140px">${esc((r.notes || []).join(' | ') || r.note || '')}</td><td>${S.canWrite && !closed() ? `<select data-dayov="${r.date}" aria-label="غيّر اليوم"><option value="">غيّر…</option><option value="present">حضور مؤكد</option><option value="absent">غياب مؤكد</option><option value="half">غياب نص يوم</option><option value="halfpaid">نص يوم مدفوع</option><option value="leave">إجازة مدفوعة</option><option value="course">غياب مدفوع - كورس</option><option value="sick">مرضي مدفوع</option><option value="exam">مدفوع - امتحانات</option><option value="ot">أوفر تايم يوم</option><option value="othalf">نص يوم أوفر تايم</option>${r.manual ? '<option value="__del">رجّعه زي البصمة</option>' : ''}</select> <input data-daynote="${r.date}" value="${esc(r.dayNote || '')}" placeholder="السبب (بيظهر في القسيمة)" aria-label="سبب التعديل" style="width:170px">` : ''}</td></tr>`).join('')}</tbody></table></div>
+  ${S.canWrite && !closed() ? `<form class="row" id="addDay" style="margin-top:10px" onsubmit="return false"><span class="muted">ضيف يوم مش ظاهر:</span><input type="date" id="adDate" min="${S.ym}-01" max="${S.ym}-31" aria-label="التاريخ"><select id="adKind" aria-label="الحالة"><option value="conf">حضور مؤكد</option><option value="absent">غياب</option><option value="ot">أوفر تايم يوم</option><option value="leave">إجازة مدفوعة</option></select><button type="button" id="adGo">ضيف</button></form>` : ''}</section>`;
+}
 function trkDiffs(P) {
   const ovs = mon().dayOverrides || []; const out = []; const HR = num((cfgFor(S.ym).rules.att || {}).halfDayRatio, 0.5) || 0.5;
   for (const y of P.emps) {
@@ -2781,19 +2836,25 @@ async function applyTrk(items) {
   await setMon({ dayOverrides: ov }, 'اتحفظ');
   logChange(`التريكر والبصمة: ${items.length} يوم`, '', items.map(([x, m]) => `${x.emp} ${x.date} ${m}`).join('، ').slice(0, 290), S.ym);
 }
-function hasOv(date) { return (mon().dayOverrides || []).some(o => o.emp === S.attEmp && o.date === date) || (mon().leaves || []).some(l => l.emp === S.attEmp && l.from === date && l.to === date) }
-function bindAtt() {
-  bindLate(); bindPfac();
-  $$('[data-undo]').forEach(b => b.onclick = async () => { const date = b.dataset.undo; const M = mon(); await setMon({ dayOverrides: (M.dayOverrides || []).filter(o => !(o.emp === S.attEmp && o.date === date)), leaves: (M.leaves || []).filter(l => !(l.emp === S.attEmp && l.from === date && l.to === date)) }, 'رجع زي البصمة'); logChange(`${S.attEmp} يوم ${date}`, '', 'رجع زي البصمة', S.ym) });
-  $('#tkAllEmp')?.addEventListener('click', () => { S.trkEmp = null; render(); $('#trkP')?.scrollIntoView({ block: 'start' }) });
+function bindTrk() {
   $$('[data-tk]').forEach(bt => bt.onclick = () => { const x = (S.trkSug || [])[+bt.dataset.tk]; if (x) applyTrk([[x, bt.dataset.m]]) });
   $$('[data-tkx]').forEach(bt => bt.onclick = ev => { ev.stopPropagation(); const x = (S.trkSug || [])[+bt.dataset.tkx]; const w = askExcuse(x); if (x && w) applyTrk([[x, 'excuse', w]]) });
   $('#tkAll')?.addEventListener('click', () => applyTrk((S.trkSug || []).filter(x => !x.done).map(x => [x, x.sug])));
+}
+function hasOv(date) { return (mon().dayOverrides || []).some(o => o.emp === S.attEmp && o.date === date) || (mon().leaves || []).some(l => l.emp === S.attEmp && l.from === date && l.to === date) }
+function bindAtt() {
+  bindLate(); bindPfac();
+  $('#tkAllEmp')?.addEventListener('click', () => { S.trkEmp = null; render(); $('#trkP')?.scrollIntoView({ block: 'start' }) });
+  bindTrk();
   bindAlias();
   $('#reqIn')?.addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) saveReqFile(f) });
   $$('[data-rq]').forEach(b => b.onclick = () => { const s = (S.reqSug || [])[+b.dataset.rq]; if (s) applyReq([[s, b.dataset.m]]) });
   $('#rqAllPaid')?.addEventListener('click', () => applyReq((S.reqSug || []).filter(s => s.t === 'L' && s.paid && !s.done && !s.rej).map(s => [s, 'paid'])));
   $$('[data-ae]').forEach(t => { t.onclick = () => { S.attHL = null; S.attEmp = t.dataset.ae; render(); $('#attDays')?.scrollIntoView({ block: 'start' }) }; t.onkeydown = e => { if (e.key === 'Enter') t.onclick() } });
+  bindAttDays();
+}
+function bindAttDays() {
+  $$('[data-undo]').forEach(b => b.onclick = async () => { const date = b.dataset.undo; const M = mon(); await setMon({ dayOverrides: (M.dayOverrides || []).filter(o => !(o.emp === S.attEmp && o.date === date)), leaves: (M.leaves || []).filter(l => !(l.emp === S.attEmp && l.from === date && l.to === date)) }, 'رجع زي البصمة'); logChange(`${S.attEmp} يوم ${date}`, '', 'رجع زي البصمة', S.ym) });
   const save = async (date, kind) => {
     const M = mon(); const old = (M.dayOverrides || []).find(o => o.emp === S.attEmp && o.date === date); const keepNote = old && old.dayNote ? { dayNote: old.dayNote } : {}; let ov = (M.dayOverrides || []).filter(o => !(o.emp === S.attEmp && o.date === date)); let lv = (M.leaves || []).filter(o => !(o.emp === S.attEmp && o.from === date && o.to === date));
     if (['leave', 'course', 'sick', 'exam'].includes(kind)) { ov.push({ emp: S.attEmp, date, kind, label: LBL[kind], in: null, out: null , ...keepNote }) }

@@ -96,6 +96,9 @@ def main():
             sm = doc(call({"action": "get", "path": "prl/m/salt"})) or {}
             out["_salt"] = {"at": sm.get("at"), "len": len(sm.get("salt") or ""), "h": hashlib.sha256((sm.get("salt") or "").encode()).hexdigest()[:8]}
             print("PROBE:", json.dumps(out)); reply["results"].append({"probe": out}); continue
+        if t == "restore":   # put back a whole document (re-encrypted with the current key) — used after the salt got replaced
+            nm = op["doc"]; m = doc(call({"action": "get", "path": "prl/m/" + nm}))
+            docs[nm] = op["value"]; metas[nm] = m; dirty.add(nm); reply["results"].append({"restored": nm}); continue
         if t == "read":
             reply["results"].append({"read": op["doc"], "data": D(op["doc"])})
         elif t == "newmonth":   # same as prlNewMonth in fin_prl.js: empty month + carry-over inputs from the month before

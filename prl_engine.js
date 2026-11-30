@@ -575,7 +575,10 @@ function computePayroll(cfg, data, month) {
     // attendance
     let rows = att.rows.filter(r => r.emp === e.name); rows = applyEarlyCutoff(rows, e, att.rows);
     const ptOT = isPT && (e.autoOT || /^y/i.test(str(I.autoOT || ''))); // a doctor whose extra punch hours count as overtime (set per person)
-    const calcs = rows.map(r => { const c = rowCalc(r, isPT && !ptOT); const rawDelay = r.in == null ? null : Math.max(0, (r.in - (r.start || 0)) / 60); return { ...r, ...c, rawDelay, raw: r.in } });
+    const T0h = ym >= '2026-11' ? (trk[e.name] || {}) : {};   // from Nov 2026: tracker half day + punch up to 60% of the shift → half day on its own
+    const calcs = rows.map(r => { let c = rowCalc(r, isPT && !ptOT);
+      if (T0h[r.date] === 'غ ن' && r.kind === 'present' && !r.manual && !r.trkOk && !r.trkIgnore && r.in != null && c.worked != null && r.hours && c.worked <= r.hours * 0.6) { r = { ...r, kind: 'half', autoHalf: true, label: '🟠 غياب نص يوم' }; c = rowCalc(r, isPT && !ptOT) }
+      const rawDelay = r.in == null ? null : Math.max(0, (r.in - (r.start || 0)) / 60); return { ...r, ...c, rawDelay, raw: r.in } });
     const attDays = ov('attDays', calcs.filter(r => r.kind !== 'absent').length);
     const absent = calcs.filter(r => r.kind === 'absent').length + 0.5 * calcs.filter(r => r.kind === 'half' && !r.paidHalf).length; // a paid half day isn't deducted
     const delays = ov('delays', calcs.filter(r => r.late && !['half', 'ot', 'leave', 'course', 'sick', 'exam'].includes(r.kind) && !(month.reqExcuse || {})[e.name + '|' + r.date] && !(((month.permExcuse || {})[e.name + '|' + r.date] || 0) * 60 >= r.rawDelay - 10)).length); // a half day is charged as half an absence, not as lateness

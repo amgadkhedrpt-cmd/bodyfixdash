@@ -581,7 +581,7 @@ function computePayroll(cfg, data, month) {
       const rawDelay = r.in == null ? null : Math.max(0, (r.in - (r.start || 0)) / 60); return { ...r, ...c, rawDelay, raw: r.in } });
     const attDays = ov('attDays', calcs.filter(r => r.kind !== 'absent').length);
     const absent = calcs.filter(r => r.kind === 'absent').length + 0.5 * calcs.filter(r => r.kind === 'half' && !r.paidHalf).length; // a paid half day isn't deducted
-    const delays = ov('delays', calcs.filter(r => r.late && !['half', 'ot', 'leave', 'course', 'sick', 'exam'].includes(r.kind) && !(month.reqExcuse || {})[e.name + '|' + r.date] && !(((month.permExcuse || {})[e.name + '|' + r.date] || 0) * 60 >= r.rawDelay - 10)).length); // a half day is charged as half an absence, not as lateness
+    const delays = ov('delays', calcs.filter(r => r.late && !['half', 'ot', 'leave', 'course', 'sick', 'exam', 'conf'].includes(r.kind) && !(month.reqExcuse || {})[e.name + '|' + r.date] && !(((month.permExcuse || {})[e.name + '|' + r.date] || 0) * 60 >= r.rawDelay - 10)).length); // a half day is charged as half an absence, not as lateness
     const netMin = calcs.reduce((s, r) => s + (r.net || 0), 0);
     const shiftHrs = num(v('shiftHours', 7), 7) || 7;
     const otAuto = isPT && R.att.ptNoAutoOT && !ptOT ? 0 : Math.max(0, netMin) / 60 / shiftHrs; // late minutes reduce overtime (as decided)
@@ -643,7 +643,7 @@ function computePayroll(cfg, data, month) {
       // first bucket can start earlier for some jobs (e.g. assistants / secretaries from 10 min)
       const fj = (LR.firstMinByJob || {})[job]; const firstMin = fj != null && fj !== '' ? num(fj) : (LR.buckets[0] || {}).min;
       const FT = LR.freeTotal != null && LR.freeTotal !== '' ? Math.round(num(LR.freeTotal) * allowF) : null; let freeUsed = 0; AL.lateFree = FT;
-      for (const r of calcs.filter(r => r.in != null && !r.anomaly && r.rawDelay > lateMin && !['half', 'ot', 'leave', 'course', 'sick', 'exam'].includes(r.kind)).sort((a, b) => a.date < b.date ? -1 : 1)) {
+      for (const r of calcs.filter(r => r.in != null && !r.anomaly && r.rawDelay > lateMin && !['half', 'ot', 'leave', 'course', 'sick', 'exam', 'conf'].includes(r.kind)).sort((a, b) => a.date < b.date ? -1 : 1)) {
         const L = { date: r.date, min: Math.round(r.rawDelay) };
         if (r.kind === 'err') continue;
         if (perm.has(r.date) || r.perm) { lateLog.push({ ...L, act: 'perm', days: 0 }); continue }

@@ -681,7 +681,7 @@ function computePayroll(cfg, data, month) {
     const permDedList = Object.entries(month.permHrs || {}).filter(([k]) => k.split('|')[0] === e.name).map(([k, h]) => ({ date: k.split('|')[1], h: num(h) })).filter(p => p.h > 0).sort((a, b) => a.date < b.date ? -1 : 1);
     const permDedH = permDedList.reduce((s, p) => s + p.h, 0), permDedAmt = permDedH * shiftCost / ((shiftHrs + extraHrsOf()) || 7);
     const sec04 = bonusCash + otDays * shiftCost * mult + bonusDays * shiftCost - ut * shiftCost - penDays * shiftCost - punchDays * shiftCost - lateDays * shiftCost - penCash - loan - schedShortAmt - permDedAmt;
-    const commitOk = str(I.commitOverride).toUpperCase() === 'Y' || (ut <= R.commit.maxAbsent && delays + (ym >= '2026-11' ? pNo.length : 0) <= AL.commitLate); // from Nov 2026 a day with no punch at all counts like a delay
+    const commitOk = str(I.commitOverride).toUpperCase() === 'N' ? false : str(I.commitOverride).toUpperCase() === 'Y' || (ut <= R.commit.maxAbsent && delays + (ym >= '2026-11' ? pNo.length : 0) <= AL.commitLate); // from Nov 2026 a day with no punch at all counts like a delay
     // files
     const rq = comp.req[e.name] || { ops: 0, apt: 0, asst: 0, moved: 0 };
     const fileReq = I.fileReq != null && I.fileReq !== '' ? num(I.fileReq) : rq.ops + rq.apt + (rq.asst || 0);

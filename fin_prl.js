@@ -128,7 +128,7 @@ function prlCompute(ym){
   const ps=prlPrevSnap(ym)||{};const pe=ps.emps||{};
   const prevLate=Object.fromEntries(Object.entries(pe).map(([n,e])=>[n,e.lateDays||0]));
   const prevLoans=M.prevLoans||Object.fromEntries(Object.entries(pe).filter(([,e])=>e.loanLeft).map(([n,e])=>[n,{left:e.loanLeft,inst:e.loanInst||0}]));
-  const opts={ym,loanOff:M.loanOff||[],docErrFactor:M.docErrFactor,punchErrFactor:M.punchErrFactor,inputs:M.inputs||{},prevNext:prlPrevNext(ym),penaltyEdits:M.penaltyEdits||{},prevLate,prevLoans};
+  const opts={ym,loanOff:M.loanOff||[],docErrFactor:M.docErrFactor,punchErrFactor:M.punchErrFactor,inputs:M.inputs||{},prevNext:prlPrevNext(ym),penaltyEdits:M.penaltyEdits||{},prevWs:PP.prevWsMiss(prlAddM(ym,-1),prlPrevSnap(ym),(PRL.mons[prlAddM(ym,-1)]||{}).inputs,cfg.employees),prevLate,prevLoans};
   let P=PP.computePayroll(cfg,data,opts);const permInfo={};
   try{const R0=(M.req&&M.req.rows)||[];if(R0.length){const all=PRL_PR.suggest(P,R0,PE.makeResolver(cfg),cfg.rules).list;const sug=all.filter(s=>s.partial);let again=false;
     if(sug.length){opts.reqExcuse=Object.fromEntries(sug.map(s=>[s.emp+'|'+s.date,({course:'كورس',exam:'امتحانات',sick:'مرضي'})[s.cat]+' (طلب إجازة)']));again=true}

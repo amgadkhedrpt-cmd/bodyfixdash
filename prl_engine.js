@@ -599,7 +599,10 @@ function computePayroll(cfg, data, month) {
     const docDays = I.docErrDays != null && I.docErrDays !== '' ? num(I.docErrDays) : docDaysFull * dFac;
     const pens = notes.list.filter(p => p.emp === e.name).map(p => { const ed = (month.penaltyEdits || {})[p.id]; return ed ? { ...p, ...ed } : p });
     const penDaysNotes = pens.filter(p => !p.off).reduce((s, p) => s + num(p.days), 0); let penCash = pens.filter(p => !p.off).reduce((s, p) => s + num(p.cash), 0);
-    const penDays = ov('penDays', num(v('penDays', 0)) + penDaysNotes + docDays);
+    // workshop (PTs, from Nov 2026): missed → warning; missed two months in a row (from Dec 2026) → half a day, unless you cancel it (wsDedOff)
+    const wsMiss = job === 'Physical therapist' && ym >= '2026-11' && attDays > 0 && !/YES|INSTRUCTOR|ASSISTANT|TRAINING/.test(str(v('workshop', '')).toUpperCase());
+    const wsRep = wsMiss && ym >= '2026-12' && !!(month.prevWs || {})[e.name], wsOff = wsRep && !!I.wsDedOff, wsDays = wsRep && !wsOff ? 0.5 : 0;
+    const penDays = ov('penDays', num(v('penDays', 0)) + penDaysNotes + docDays + wsDays);
     // when the total was overridden below the automatic deductions, the slip says warning only (no deduction) for complete errors
     const docDaysEff = I.ov_penDays != null && I.ov_penDays !== '' && num(I.ov_penDays) < docDays + penDaysNotes ? 0 : docDays;
     const notesOff = I.ov_penDays != null && I.ov_penDays !== '' && num(I.ov_penDays) < penDaysNotes + docDays;
@@ -770,7 +773,7 @@ function computePayroll(cfg, data, month) {
     emps.push({
       name: e.name, job, branch: e.branch, senior: !!e.senior, joinDate: e.joinDate || '', nextAppraisal: e.nextAppraisal || '', instapay: !!e.instapay,
       basic, annual, annualNote: str(v('annualNote', '') || ''), extraAdd, extraAddNote: str(I.extraAddNote || ''), extraHrs, otMonthly, newBasic, sec01, shifts, shiftHrs, shiftCost, hourCost,
-      ym0: ym, allow: AL, bonusCash, punch: { errs: pErr, noPunch: pNo, free: pFree, per: pPer, fac: pFac, full: punchDaysFull, days: punchDays }, docDaysFull, docFac: dFac, attDays, absent, delays, docDaysEff, notesOff, lateDays, lateList, lateLog, lateOv: I.ov_lateDays != null && I.ov_lateDays !== '', otAuto, otDayCount, otDays, ut, bonusDays, penDays, penDaysNotes, docDays, penCash, schedShortH, schedShortAmt, schedShortOn, permDedList, permDedH, permDedAmt, loan, loanPrev, loanNew, loanTotal, loanLeft, loanInst, loanLeftMonths, mult, sec04, commitOk,
+      ym0: ym, wsMiss, wsRep, wsOff, wsDays, allow: AL, bonusCash, punch: { errs: pErr, noPunch: pNo, free: pFree, per: pPer, fac: pFac, full: punchDaysFull, days: punchDays }, docDaysFull, docFac: dFac, attDays, absent, delays, docDaysEff, notesOff, lateDays, lateList, lateLog, lateOv: I.ov_lateDays != null && I.ov_lateDays !== '', otAuto, otDayCount, otDays, ut, bonusDays, penDays, penDaysNotes, docDays, penCash, schedShortH, schedShortAmt, schedShortOn, permDedList, permDedH, permDedAmt, loan, loanPrev, loanNew, loanTotal, loanLeft, loanInst, loanLeftMonths, mult, sec04, commitOk,
       fileReq, fileDone, fileReqAuto: rq.ops + rq.apt + (rq.asst || 0), fileReqParts: rq, fileDoneAuto: comp.done[e.name] || 0,
       sec02, sec03, sales, extra, grand, D, fixzoneDays,
       trk: { codes: T, abs: trkAbs, half: trkHalf, sysAbs, your: trkAbs.length + 0.5 * trkHalf.length },
@@ -792,6 +795,7 @@ function computePayroll(cfg, data, month) {
     { const pu = x.punch, dl = a => a.map(d => +d.slice(8) + '/' + +d.slice(5, 7)).join('، ');
       if (pu && pu.errs.length && x.ym0 >= '2026-10') msgs.push(`⚠️ أخطاء البصمة: ${pu.errs.length} (${dl(pu.errs)}) — ${pu.days ? `خصم ${pu.days === 0.25 ? 'ربع يوم' : pu.days === 0.5 ? 'نص يوم' : pu.days + ' يوم'}.` : pu.fac !== 1 && pu.full ? 'لفت نظر الشهر ده من غير خصم.' : 'لفت نظر.'}${pu.fac !== 1 || !pu.days ? ` من الشهر الجاي: أول ${pu.free === 2 ? 'خطأين' : pu.free + ' أخطاء'} لفت نظر، وبعد كده كل خطأ بصمة خصم ربع يوم.` : ''}`);
       if (pu && pu.noPunch.length && x.ym0 >= '2026-10') msgs.push(`⚠️ أيام من غير بصمة خالص (${dl(pu.noPunch)}): اتحسبت حضور من الجلسات، لازم البصمة كل يوم.`) }
+    if (x.wsMiss) msgs.push(x.wsRep && !x.wsOff ? '⚠️ لم يتم حضور الورشة للمرة الثانية على التوالي — خصم نصف يوم من الراتب.' : '⚠️ لم يتم حضور الورشة — لفت نظر، ويتم خصم نصف يوم من الراتب في حالة التكرار.');
     const pv = x.penalties.filter(p => !p.off).map(p => `${p.violation} ← ${x.notesOff ? 'لفت نظر' : p.penalty}`); if (pv.length) msgs.push('⚖️ ' + pv.join(' | '));
     x.notes.autoPen = msgs.join(' / ');
     // thanks: no complete errors / all files done / commitment kept
@@ -877,7 +881,7 @@ const TGT_AR = { H1: 'كشف التغذية', H2: 'متابعة التغذية',
 // compact record kept per closed month, used for comparisons later
 function snapshot(P, perf) {
   const emps = {};
-  for (const x of P.emps) emps[x.name] = { job: x.job, grand: r2(x.grand), parts: Object.fromEntries(Object.entries(breakdown(x)).map(([k, v]) => [k, r2(v)])), flags: Object.fromEntries(Object.entries(bonusFlags(x)).map(([k, v]) => [k, { label: v.label, on: v.on, amount: r2(v.amount) }])), attDays: x.attDays, ut: x.ut, delays: x.delays, lateDays: r2(x.lateDays || 0), bonusD: x.bonusDays || 0, bonusNote: (x.notes && x.notes.bonus) || '', sessions: Object.fromEntries(Object.entries(x.D.sessions || {}).map(([k, v]) => [k, v.n])), sessB: Object.fromEntries(Object.entries(x.D.sessions || {}).map(([k, v]) => [k, r2(v.bonus || 0)])), fileReq: x.fileReq, fileDone: x.fileDone, docErr: x.docErrors.length, loanPrev: x.loanPrev, loanNew: x.loanNew, loanDed: x.loan, loanLeft: x.loanLeft, loanInst: x.loanInst, score: perf && perf[x.name] ? perf[x.name].score : null };
+  for (const x of P.emps) emps[x.name] = { job: x.job, grand: r2(x.grand), parts: Object.fromEntries(Object.entries(breakdown(x)).map(([k, v]) => [k, r2(v)])), flags: Object.fromEntries(Object.entries(bonusFlags(x)).map(([k, v]) => [k, { label: v.label, on: v.on, amount: r2(v.amount) }])), attDays: x.attDays, wsMiss: !!x.wsMiss, ut: x.ut, delays: x.delays, lateDays: r2(x.lateDays || 0), bonusD: x.bonusDays || 0, bonusNote: (x.notes && x.notes.bonus) || '', sessions: Object.fromEntries(Object.entries(x.D.sessions || {}).map(([k, v]) => [k, v.n])), sessB: Object.fromEntries(Object.entries(x.D.sessions || {}).map(([k, v]) => [k, r2(v.bonus || 0)])), fileReq: x.fileReq, fileDone: x.fileDone, docErr: x.docErrors.length, loanPrev: x.loanPrev, loanNew: x.loanNew, loanDed: x.loan, loanLeft: x.loanLeft, loanInst: x.loanInst, score: perf && perf[x.name] ? perf[x.name].score : null };
   return { ym: P.ym, total: r2(P.total), byJob: Object.fromEntries(Object.entries(P.byJob).map(([k, v]) => [k, r2(v)])), emps };
 }
 // comparisons always use pay before loan deductions, so a loan never looks like a pay cut
@@ -972,7 +976,18 @@ function performance(P, ret, rules) {
 }
 const pct = x => x == null || !isFinite(x) ? '—' : Math.round(x * 100) + '%';
 
-const api = { readBonusNotes, nutItem, lateAct, preLoan, retention, performance, breakdown, bonusFlags, snapshot, compare, PART_AR, TGT_AR, computePayroll, parsePenalty, readNotes, readLoans, mergeDocErrors, sessionsBy, completion, secrAchieved, JOBS, JOB_AR };
+// who missed the workshop in month pym: from its snapshot when closed, else from its inputs (PTs only, counted from Nov 2026)
+function prevWsMiss(pym, snap, inputs, employees) {
+  const o = {}; if (!pym || pym < '2026-11') return o;
+  const ok = w => /YES|INSTRUCTOR|ASSISTANT|TRAINING/.test(String(w || '').toUpperCase());
+  const se = (snap && snap.emps) || {};
+  for (const e of employees || []) { if (e.job !== 'Physical therapist') continue; const s0 = se[e.name];
+    if (s0 && s0.wsMiss != null) { if (s0.wsMiss) o[e.name] = true; continue }
+    if (s0 && !(s0.attDays > 0)) continue; if (!snap && !(inputs || {})[e.name]) continue;
+    if (!ok(((inputs || {})[e.name] || {}).workshop)) o[e.name] = true }
+  return o;
+}
+const api = { prevWsMiss, readBonusNotes, nutItem, lateAct, preLoan, retention, performance, breakdown, bonusFlags, snapshot, compare, PART_AR, TGT_AR, computePayroll, parsePenalty, readNotes, readLoans, mergeDocErrors, sessionsBy, completion, secrAchieved, JOBS, JOB_AR };
 if (typeof module !== 'undefined') module.exports = api;
 root.PP = api;
 })(typeof window !== 'undefined' ? window : globalThis);

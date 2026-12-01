@@ -719,7 +719,7 @@ function computePayroll(cfg, data, month) {
         const prev = (month.prevNext || {})[e.name] || {}; const T = (e.targets || {})[k] || {};
         const curr = I['t_' + k] != null && I['t_' + k] !== '' ? num(I['t_' + k]) : (T.curr || prev[k] || 0);
         const a = I['a_' + k] != null && I['a_' + k] !== '' ? num(I['a_' + k]) : ach[br][k];
-        const pct = curr ? a / curr : 0; const b = pct >= R.secr.hit ? bon : 0;
+        const pct = curr ? a / curr : 0, force = !!num(I['tgOk_' + k], 0); const b = pct >= R.secr.hit || force ? bon : 0;   // tgOk_: you chose to count it although it was missed
         // next month's target: raised when this month's was beaten, otherwise kept
         const TG = R.secr.tgt || {}; const grow = num(TG.growth, 0.05), raiseAt = num(TG.raiseAt, 1), lowerBelow = num(TG.lowerBelow, 0), lowerBy = num(TG.lowerBy, 0.1);
         const step = v => v < 50 ? 5 : v < 500 ? 10 : 50; const up = v => Math.ceil(v / step(v)) * step(v), down = v => Math.max(step(v), Math.floor(v / step(v)) * step(v));
@@ -730,7 +730,7 @@ function computePayroll(cfg, data, month) {
         else why = pct >= R.secr.hit ? `اتحقق ${Math.round(pct * 100)}%: البونص اتاخد ومش محتاج يزيد` : `ما اتحققش (${Math.round(pct * 100)}%): يفضل زي ما هو`;
         const typed = I['n_' + k] != null && I['n_' + k] !== '';
         const next = typed ? num(I['n_' + k]) : (T.next || sugNext);
-        tg[k] = { curr, next, ach: a, pct, bonus: b, max: bon, sugNext, sugWhy: why, typed }; sec02 += b;
+        tg[k] = { curr, next, ach: a, pct, bonus: b, max: bon, sugNext, sugWhy: why, typed, force: force && pct < R.secr.hit }; sec02 += b;
       }
       const [w1, w2, w3] = R.secr.effW; const resp = num(v('kpiResp', 1), 1), time = num(v('kpiTime', 1), 1), res = num(v('kpiRes', 1), 1), rev = num(v('kpiRev', 0), 0);
       const eff = (resp * w1 + time * w2 + res * w3) * R.secr.effPool, revB = rev * (basic + annual), commitB = commitOk ? R.commit.Secretary : 0;

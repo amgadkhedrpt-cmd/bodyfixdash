@@ -982,7 +982,7 @@ function computePayroll(cfg, data, month) {
         const prev = (month.prevNext || {})[e.name] || {}; const T = (e.targets || {})[k] || {};
         const curr = I['t_' + k] != null && I['t_' + k] !== '' ? num(I['t_' + k]) : (T.curr || prev[k] || 0);
         const a = I['a_' + k] != null && I['a_' + k] !== '' ? num(I['a_' + k]) : ach[br][k];
-        const pct = curr ? a / curr : 0; const b = pct >= R.secr.hit ? bon : 0;
+        const pct = curr ? a / curr : 0, force = !!num(I['tgOk_' + k], 0); const b = pct >= R.secr.hit || force ? bon : 0;   // tgOk_: you chose to count it although it was missed
         // next month's target: raised when this month's was beaten, otherwise kept
         const TG = R.secr.tgt || {}; const grow = num(TG.growth, 0.05), raiseAt = num(TG.raiseAt, 1), lowerBelow = num(TG.lowerBelow, 0), lowerBy = num(TG.lowerBy, 0.1);
         const step = v => v < 50 ? 5 : v < 500 ? 10 : 50; const up = v => Math.ceil(v / step(v)) * step(v), down = v => Math.max(step(v), Math.floor(v / step(v)) * step(v));
@@ -993,7 +993,7 @@ function computePayroll(cfg, data, month) {
         else why = pct >= R.secr.hit ? `اتحقق ${Math.round(pct * 100)}%: البونص اتاخد ومش محتاج يزيد` : `ما اتحققش (${Math.round(pct * 100)}%): يفضل زي ما هو`;
         const typed = I['n_' + k] != null && I['n_' + k] !== '';
         const next = typed ? num(I['n_' + k]) : (T.next || sugNext);
-        tg[k] = { curr, next, ach: a, pct, bonus: b, max: bon, sugNext, sugWhy: why, typed }; sec02 += b;
+        tg[k] = { curr, next, ach: a, pct, bonus: b, max: bon, sugNext, sugWhy: why, typed, force: force && pct < R.secr.hit }; sec02 += b;
       }
       const [w1, w2, w3] = R.secr.effW; const resp = num(v('kpiResp', 1), 1), time = num(v('kpiTime', 1), 1), res = num(v('kpiRes', 1), 1), rev = num(v('kpiRev', 0), 0);
       const eff = (resp * w1 + time * w2 + res * w3) * R.secr.effPool, revB = rev * (basic + annual), commitB = commitOk ? R.commit.Secretary : 0;
@@ -2438,6 +2438,7 @@ function kpiPanel(P) {
   </details></section>`;
 }
 // secretaries' branch targets: this month's target vs achieved, and next month's (suggested, editable for the whole branch)
+const tgPct = v => { const h = (((typeof S !== 'undefined' && S.cfg && S.cfg.rules.secr) || {}).hit) || 0.9, r = Math.round(v * 100); return v < h && r >= h * 100 ? (Math.floor(v * 1000) / 10) + '%' : r + '%' };
 function tgtReview(P, ro) {
   const by = {}; for (const x of P.emps.filter(x => x.job === 'Secretary' && x.D.branchKey && x.D.targets)) (by[x.D.branchKey] = by[x.D.branchKey] || []).push(x);
   const nm = { H: 'الهرم', D: 'الدقي' }, nextM = mls(addM(S.ym, 1)), curM = mls(S.ym);
@@ -2446,7 +2447,7 @@ function tgtReview(P, ro) {
     const revRow = `<div class="row" style="gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap"><b>زيادة الإيراد في فرع ${nm[br] || br}:</b><input type="number" step="0.5" data-revb="${br}" value="${rv == null || rv === '' || rv === undefined ? '' : Math.round(+rv * 1000) / 10}" placeholder="0" style="width:80px" ${ro ? 'disabled' : ''} aria-label="زيادة الإيراد ${nm[br] || br}"><span class="muted">%</span>${rv ? `<span class="chip gain">بونص ${Math.round(+rv * 1000) / 10}% من الأساسي: ${L.map(x => `${esc(x.name)} ${fmt((x.D.kpi || {}).revB || 0)}`).join('، ')}</span>` : '<span class="muted" style="font-size:12.5px">كل سكرتارية الفرع بياخدوا نفس النسبة من أساسيهم (الأساسي + الزيادة)</span>'}</div>`;
     return `<div style="margin:10px 0 14px"><h3 style="margin:4px 0">تارجت السكرتارية: فرع ${nm[br] || br} <span class="muted" style="font-size:12.5px">(${L.map(x => esc(x.name)).join('، ')})</span></h3>${revRow}
     <div class="tbl"><table><thead><tr><th>الخدمة</th><th class="n">تارجت ${curM}</th><th class="n">المحقق</th><th class="n">النسبة</th><th>البونص</th><th>تارجت ${nextM}</th><th>ليه</th></tr></thead><tbody>
-    ${Object.entries(T).map(([k, t]) => `<tr><td>${PP.TGT_AR[k]}</td><td class="n num">${fmt(t.curr || 0)}</td><td class="n num"><b>${fmt(t.ach || 0)}</b></td><td class="n"><span class="chip ${t.pct >= 1 ? 'gain' : t.bonus > 0 ? 'acc' : 'loss'}">${pct(t.pct)}</span></td><td>${t.bonus > 0 ? `<span class="chip gain">✓ ${fmt(t.bonus)}</span>` : '<span class="chip loss">✗</span>'}</td>
+    ${Object.entries(T).map(([k, t]) => `<tr><td>${PP.TGT_AR[k]}</td><td class="n num">${fmt(t.curr || 0)}</td><td class="n num"><b>${fmt(t.ach || 0)}</b></td><td class="n"><span class="chip ${t.pct >= 1 ? 'gain' : t.bonus > 0 && !t.force ? 'acc' : 'loss'}">${tgPct(t.pct)}</span></td><td>${t.force ? `<span class="chip gain">✓ ${fmt(t.bonus)} بقرارك</span>${ro ? '' : ` <button type="button" class="ghost mini" data-tgok="${br}" data-k="${k}" data-v="">↩ رجّعه</button>`}` : t.bonus > 0 ? `<span class="chip gain">✓ ${fmt(t.bonus)}</span>` : `<span class="chip loss">✗</span>${ro ? '' : ` <button type="button" class="mini" data-tgok="${br}" data-k="${k}" data-v="1">✓ احسبه</button>`}`}</td>
       <td><input type="number" min="0" step="1" data-tgtb="${br}" data-k="${k}" value="${t.next ?? ''}" ${typedAll(k) ? '' : 'class="autov"'} style="width:84px" ${ro ? 'disabled' : ''} aria-label="تارجت ${nextM} ${PP.TGT_AR[k]}">${t.next != null && t.curr != null && t.next !== t.curr ? ` <span class="muted" style="font-size:11.5px">${t.next > t.curr ? '▲' : '▼'} ${fmt(Math.abs(t.next - t.curr))}</span>` : ''}</td><td class="muted" style="font-size:12px">${typedAll(k) ? 'انت كتبته' : esc(t.sugWhy || '')}</td></tr>`).join('')}
     </tbody></table></div></div>` }).join('');
 }
@@ -2455,6 +2456,9 @@ function bindKpi() {
   $$('[data-revb]').forEach(el => el.onchange = async () => { const br = el.dataset.revb, v = el.value === '' ? null : +el.value / 100; const inputs = { ...(mon().inputs || {}) };
     for (const x of compute().emps.filter(x => x.job === 'Secretary' && x.D.branchKey === br)) { const I = { ...(inputs[x.name] || {}) }; if (v == null) delete I.kpiRev; else I.kpiRev = v; inputs[x.name] = I }
     await setMon({ inputs }, 'اتحفظ'); logChange(`زيادة الإيراد (${br === 'H' ? 'الهرم' : 'الدقي'})`, '', el.value + '%', S.ym); S.P = null; render() });
+  $$('[data-tgok]').forEach(el => el.onclick = async () => { const br = el.dataset.tgok, k = el.dataset.k, v = el.dataset.v; const inputs = { ...(mon().inputs || {}) };
+    for (const x of compute().emps.filter(x => x.job === 'Secretary' && x.D.branchKey === br)) { const I = { ...(inputs[x.name] || {}) }; if (v) I['tgOk_' + k] = 1; else delete I['tgOk_' + k]; inputs[x.name] = I }
+    await setMon({ inputs }, v ? 'اتحسب ✓' : 'رجع'); logChange(`تارجت ${PP.TGT_AR[k]} (${br === 'H' ? 'الهرم' : 'الدقي'})`, '', v ? 'اتحسب بقرارك' : 'رجع زي النسبة', S.ym); S.P = null; render() });
   $$('[data-tgtb]').forEach(el => el.onchange = async () => { const br = el.dataset.tgtb, k = el.dataset.k, v = el.value === '' ? null : +el.value; const inputs = { ...(mon().inputs || {}) };
     for (const x of compute().emps.filter(x => x.job === 'Secretary' && x.D.branchKey === br)) { const I = { ...(inputs[x.name] || {}) }; if (v == null) delete I['n_' + k]; else I['n_' + k] = v; inputs[x.name] = I }
     await setMon({ inputs }, 'اتحفظ'); logChange(`تارجت ${PP.TGT_AR[k]} (${br === 'H' ? 'الهرم' : 'الدقي'}) للشهر الجاي`, '', el.value, S.ym); S.P = null; render() });

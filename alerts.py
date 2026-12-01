@@ -1943,6 +1943,7 @@ def build_alerts(appointments, now=None, packages=None):
     # 🛑 مكتوب في ملحوظة أي ميعاد النهارده إنه هيوقف / مسافر / مش هيكمل → لو لسه محجوزله مواعيد جاية (أو مثبت — الصفحة بتشوف الشيت)
     #    المهمة: الغي مواعيده الجاية + شيله من شيت التثبيت. had_future = كان ليه مواعيد جاية النهارده (عشان لما تتلغى تتحسب 🤖)
     STOP_RE = re.compile(r"وقف(?!ل)|موقف|مش (?:هي|هت|ه)?كمل|مش هيكمل|مش هتكمل|سافر|مسافر|هيسافر|هتسافر|هايسافر")
+    RENEW_NOTE_RE = re.compile(r"تجديد|جدد|يجدد|هيجدد|هتجدد|جددت|باق[ةه] جديد|حجز باق|حجزت باق|فتح باق|فتحت باق")
     stop_notes = []
     try:
         import os as _os, json as _json
@@ -1957,6 +1958,8 @@ def build_alerts(appointments, now=None, packages=None):
             tod = [a for a in v if a["start"].date() == today and STOP_RE.search((a.get("note") or ""))]
             if not tod:
                 continue
+            if any(RENEW_NOTE_RE.search(a.get("note") or "") for a in v if a["start"].date() == today):
+                continue   # «تجديد جلستين وهيسافر» = جدد → مواعيده الجاية صح، مش هيوقف
             a0 = sorted(tod, key=lambda a: a["start"])[-1]
             fut = sorted([a for a in v if a["start"] > now and a["status"] in BOOKED and not _fu_kind(a["type"])], key=lambda a: a["start"])
             pid_ = a0.get("pid") or ""

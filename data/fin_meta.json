@@ -1,5 +1,5 @@
 {
- "at": "2026-12-01T09:50:43.824Z",
+ "at": "2026-12-01T10:05:25.511Z",
  "errors": [],
  "exp_types_from": "{me{company{expenseTypes}}}",
  "finance_links": [],
@@ -96,20 +96,20 @@
  "ph2_n": 56,
  "conf_hist": {
   "from": "2026-10-25",
-  "events": 7117,
+  "events": 7118,
   "added": 0,
   "named": 3939
  },
  "conf": {
-  "confirmed_now": 125,
-  "new": 1,
+  "confirmed_now": 123,
+  "new": 0,
   "cx_changed": 0
  },
  "payroll": {
   "pr_enc": 389,
   "pr_asst": 155,
   "pr_notes": 5,
-  "pr_ops": 1838
+  "pr_ops": 1839
  },
  "kinds": {
   "pay": {
@@ -327,7 +327,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 134412,
+    "rows": 134413,
     "cols": [
      "start",
      "status",
@@ -346,8 +346,10 @@
     "values": {
      "status": [
       "CANCELED",
+      "CHECKEDIN",
       "COMPLETED",
       "CONFIRMED",
+      "INPROGRESS",
       "NOSHOW",
       "NOTE",
       "OPEN",
@@ -471,7 +473,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 8138,
+    "rows": 8139,
     "cols": [
      "duration",
      "createdAt",
@@ -932,7 +934,7 @@
     "months": 8,
     "first": "2026-05",
     "last": "2026-12",
-    "rows": 15875,
+    "rows": 15876,
     "cols": [
      "name",
      "end",
@@ -1178,23 +1180,10 @@
  },
  "hash": {
   "data/fin.enc": "af5615b37c411561",
-  "data/fin_c.enc": "bae284cf06634011"
+  "data/fin_c.enc": "2aaf2902eb0aea7a"
  },
  "written": [
   "data/fin_c.enc"
  ],
- "secs": 94,
- "skipped_at": "2026-12-01T09:58:40.498Z",
- "today_hash": "db2ef306eaad6540",
- "today_at": "2026-12-01T09:58:40.498Z",
- "today_n": {
-  "pay": {
-   "haram": 1,
-   "dokki": 0
-  },
-  "apt": {
-   "haram": 196,
-   "dokki": 33
-  }
- }
+ "secs": 140
 }

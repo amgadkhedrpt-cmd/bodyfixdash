@@ -1,6 +1,7 @@
 name: payroll read-only view
 on:
   push:
+    branches: [main]
     paths: ['data/prl_view.enc']
 concurrency:
   group: prl-view

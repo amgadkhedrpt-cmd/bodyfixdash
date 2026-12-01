@@ -1,6 +1,7 @@
 name: payroll edit channel
 on:
   push:
+    branches: [main]
     paths: ['data/prl_cmd.enc']
 concurrency:
   group: prl-cmd

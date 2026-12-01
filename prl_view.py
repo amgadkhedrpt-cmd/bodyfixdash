@@ -35,6 +35,11 @@ def main():
           return {ym, emps:P.emps.map(x=>({name:x.name,job:x.job,grand:Math.round(x.grand),parts:Object.fromEntries(Object.entries(PP.breakdown(x)).map(([k,v])=>[k,Math.round(v)])),
             bonusDays:x.bonusDays||0,bonusCash:x.bonusCash||0,bonusNote:(x.notes&&x.notes.bonus)||'',attDays:x.attDays,ut:x.ut,lateDays:x.lateDays||0,penDays:x.penDays||0,loan:x.loan||0,lateDbl:!!(x.lateList&&x.lateList.doubled),lateLog:(x.lateLog||[]).map(l=>({d:l.date,m:l.min,a:l.act,days:Math.round((l.days||0)*1000)/1000,lab:PP.lateAct(l)}))})),
             prev:(pv.snap&&pv.snap.emps)||null}}""", ym)
+        if cmd.get("emp"):
+            res["detail"] = pg.evaluate("""([ym,n])=>{const P=prlCompute(ym);const x=P.emps.find(e=>e.name===n);const M=PRL.mons[ym]||{};
+              return {trk:(x.trk&&x.trk.codes)||{},att:x.att.map(r=>({d:r.date,k:r.kind,l:r.label,in:r.in,out:r.out,w:r.worked,h:r.hours,np:!!r.noPunch,s:r.sess,paid:r.paid,note:r.note})),
+                ov:(M.dayOverrides||[]).filter(o=>o.emp===n),req:((M.req&&M.req.rows)||[]).filter(r=>JSON.stringify(r).includes(n.split(' ')[0])||JSON.stringify(r).includes('مريم')).slice(0,40),
+                notes:x.notes||{}}}""", [ym, cmd["emp"]])
         b.close()
     res["blockedWrites"] = blocked[0]
     print("RESULT: ok,", len(res["emps"]), "employees, blocked writes:", blocked[0])

@@ -79,6 +79,13 @@ SVC_RULES = {
 
 # ── المتابعات: متابعه ×3 ← متابعه انقطاع ×3 (يوم بعد يوم) ← منقطع نهائي ──
 import re as _re
+# أي جلسة علاجية (علاج طبيعي، تصريف ليمفاوي، ماجنتك، ليزر، شوك ويف، تيكار، منزلي...) — مش متابعة/تقييم/تغذية/إلغاء
+def _is_tx(t):
+    t = (t or "").strip()
+    if _is_pt(t) or ("منزل" in t and "جلس" in t):
+        return True
+    return not any(x in t for x in NOT_SERVICE) and bool(_svc_name(t))
+
 def _fu_kind(t):
     t = (t or "").strip()
     if "تغذ" in t:
@@ -635,8 +642,8 @@ def build_alerts(appointments, now=None, packages=None):
         k = max(ks, key=lambda a: a["start"])
         kd = k["start"].date()
         pid = k["pid"]
-        after = sorted({a["start"].date() for a in appts if _is_pt(a["type"]) and a["status"] in ATTENDED and kd <= a["start"].date() < today})
-        fut = sorted([a for a in appts if _is_pt(a["type"]) and a["start"].date() >= today and a["status"] not in NOT_FUTURE
+        after = sorted({a["start"].date() for a in appts if _is_tx(a["type"]) and a["status"] in ATTENDED and kd <= a["start"].date() < today})
+        fut = sorted([a for a in appts if _is_tx(a["type"]) and a["start"].date() >= today and a["status"] not in NOT_FUTURE
                       and a["start"] > k["start"]], key=lambda a: a["start"])
         pkg = [p for p in pk_by_pid.get(pid, []) if kd - timedelta(days=3) <= p[0]]
         nx = fut[0] if fut else None

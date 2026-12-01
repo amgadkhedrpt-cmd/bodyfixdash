@@ -1,7 +1,7 @@
 # 🧾 قناة Claude لتعديل بيانات «حساب المرتبات» من غير ما حد يشوف الباسورد.
 # الباسورد = FIN_PASS (سر في GitHub). الأوامر بتيجي متشفّرة لمفتاح القناة (مشتق من FIN_PASS)، والرد بيرجع متشفّر لمفتاح جلسة Claude.
 # السجل العام ما بيطبعش غير «تم / فشل» ونص متشفّر. ما بيعدلش غير المطلوب بالاسم.
-import hashlib, base64, gzip, json, os, sys, urllib.request as U
+import time, hashlib, base64, gzip, json, os, sys, urllib.request as U
 from datetime import datetime, timezone
 from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey, X25519PublicKey
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
@@ -88,10 +88,18 @@ def main():
             out = {}
             for nm in op["docs"]:
                 m = doc(call({"action": "get", "path": "prl/m/" + nm}))
+                t0 = time.time()
                 try:
                     get(nm); ok = "ok"
                 except Exception as e:
-                    ok = type(e).__name__
+                    ok = type(e).__name__ + ": " + str(e)[:120]
+                if m and m.get("n"):   # chunk lengths vs meta (numbers only)
+                    try:
+                        cl = [len((doc(call({"action": "get", "path": f"prl/c/{nm}/{m['slot']}/{i}"})) or {}).get("s", "")) for i in range(m["n"])]
+                        ol = [len((doc(call({"action": "get", "path": f"prl/c/{nm}/{'B' if m['slot']=='A' else 'A'}/{i}"})) or {}).get("s", "")) for i in range(m["n"] + 1)]
+                    except Exception as e:
+                        cl = ol = type(e).__name__
+                    ok += f" | len={m.get('len')} chunks={cl} other={ol} secs={time.time()-t0:.1f}"
                 out[nm] = {"ok": ok, "slot": (m or {}).get("slot"), "n": (m or {}).get("n"), "at": (m or {}).get("at")}
             sm = doc(call({"action": "get", "path": "prl/m/salt"})) or {}
             out["_salt"] = {"at": sm.get("at"), "len": len(sm.get("salt") or ""), "h": hashlib.sha256((sm.get("salt") or "").encode()).hexdigest()[:8]}

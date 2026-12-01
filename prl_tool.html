@@ -2388,7 +2388,7 @@ function alertsPanel(P) {
   const emps = arr => new Set(arr.filter(a => a.emp).map(a => a.emp)).size + arr.filter(a => !a.emp).length;
   return `<section class="panel" id="alerts"><h2>التنبيهات ${n ? `(${n})` : ''}</h2><p class="sub">فوق: الحاجات اللي محتاجة قرارك. تحت (مقفول): حاجات الأداة حسبتها لوحدها بالقواعد، افتحها لو حابب تبص. التنبيه بيختفي لوحده لما تحسمه، أو دوس «خبّيه» للشهر ده، أو «🔕 النوع ده» عشان ما يظهرش تاني خالص.${hid}</p>
    ${n ? `<h3>🔴 محتاج قرارك <span class="chip warn">${n}</span></h3>${list(R)}` : '<div class="callout" style="margin:6px 0"><b>✓ مفيش حاجة محتاجة قرارك.</b></div>'}
-   ${Y.length ? `<details style="margin-top:10px"><summary style="cursor:pointer"><b>🟡 اتحسب لوحده</b> <span class="chip">${Y.length}</span> <span class="muted">(${emps(Y)} موظف/حاجة · دوس تفتح)</span></summary>${list(Y)}</details>` : ''}</section>`;
+   ${Y.length ? `<details id="alY" ${S.alYOpen ? 'open' : ''} style="margin-top:10px"><summary style="cursor:pointer"><b>🟡 اتحسب لوحده</b> <span class="chip">${Y.length}</span> <span class="muted">(${emps(Y)} موظف/حاجة · دوس تفتح)</span></summary>${list(Y)}</details>` : ''}</section>`;
 }
 function bindMonth(P) {
   $$('#main tr[data-emp]').forEach(t => { t.onclick = () => openEmp(t.dataset.emp) });
@@ -2396,7 +2396,8 @@ function bindMonth(P) {
   $('#histIn')?.addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) handleFiles(fs, { histOnly: true }) });
   $$('[data-go]').forEach(b => b.onclick = ev => { ev.stopPropagation(); goAlert(b.dataset.go) });
   $$('[data-drift]').forEach(b => b.onclick = ev => { ev.stopPropagation(); applyDrift(b.dataset.drift, !!b.dataset.deduct) });
-  $$('[data-dismiss]').forEach(b => b.onclick = async ev => { ev.stopPropagation(); const M = mon(); await setMon({ dismissed: [...new Set([...(M.dismissed || []), b.dataset.dismiss])] }, 'اتخبى') });
+  $('#alY')?.addEventListener('toggle', e => { S.alYOpen = e.target.open });   // keep «اتحسب لوحده» open after hiding an alert
+  $$('[data-dismiss]').forEach(b => b.onclick = async ev => { ev.stopPropagation(); const y = window.scrollY, M = mon(); await setMon({ dismissed: [...new Set([...(M.dismissed || []), b.dataset.dismiss])] }, 'اتخبى'); requestAnimationFrame(() => window.scrollTo(0, y)) });
   $('#unhide')?.addEventListener('click', async () => { await setMon({ dismissed: [] }, 'التنبيهات ظهرت') });
   $$('[data-excuse]').forEach(bt => bt.onclick = ev => { ev.stopPropagation(); const [emp, date] = bt.dataset.excuse.split('|'); const x = { emp, date }; const w = askExcuse(x); if (w) applyTrk([[x, 'excuse', w]]) });
   $$('[data-mute]').forEach(b => b.onclick = async ev => { ev.stopPropagation(); if (!confirm('ما تنبهنيش على النوع ده تاني؟ (لأي موظف وفي أي شهر — تقدر ترجّعه من تحت الكارت)')) return;

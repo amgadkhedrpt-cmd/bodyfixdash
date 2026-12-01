@@ -33,7 +33,7 @@ def main():
         pg.wait_for_function("()=>PRL.loaded&&PRL.cfg", timeout=240000)
         res = pg.evaluate("""ym=>{const P=prlCompute(ym);const pv=PRL.mons[prlAddM(ym,-1)]||{};
           return {ym, emps:P.emps.map(x=>({name:x.name,job:x.job,grand:Math.round(x.grand),parts:Object.fromEntries(Object.entries(PP.breakdown(x)).map(([k,v])=>[k,Math.round(v)])),
-            bonusDays:x.bonusDays||0,bonusCash:x.bonusCash||0,bonusNote:(x.notes&&x.notes.bonus)||'',attDays:x.attDays,ut:x.ut,lateDays:x.lateDays||0,penDays:x.penDays||0,loan:x.loan||0})),
+            bonusDays:x.bonusDays||0,bonusCash:x.bonusCash||0,bonusNote:(x.notes&&x.notes.bonus)||'',attDays:x.attDays,ut:x.ut,lateDays:x.lateDays||0,penDays:x.penDays||0,loan:x.loan||0,lateDbl:!!(x.lateList&&x.lateList.doubled),lateLog:(x.lateLog||[]).map(l=>({d:l.date,m:l.min,a:l.act,days:Math.round((l.days||0)*1000)/1000,lab:PP.lateAct(l)}))})),
             prev:(pv.snap&&pv.snap.emps)||null}}""", ym)
         b.close()
     res["blockedWrites"] = blocked[0]

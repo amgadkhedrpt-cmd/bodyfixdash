@@ -735,8 +735,11 @@ function computePayroll(cfg, data, month) {
       const [w1, w2, w3] = R.secr.effW; const resp = num(v('kpiResp', 1), 1), time = num(v('kpiTime', 1), 1), res = num(v('kpiRes', 1), 1), rev = num(v('kpiRev', 0), 0);
       const eff = (resp * w1 + time * w2 + res * w3) * R.secr.effPool, revB = rev * (basic + annual), commitB = commitOk ? R.commit.Secretary : 0;
       const reviews = num(I.reviews), videos = num(I.videos);
-      D.targets = tg; D.branchKey = br; D.kpi = { commit: commitB, eff, resp, time, res, rev, revB, reviews, videos, reviewsB: reviews * R.secr.review + videos * R.secr.video, offers: str(I.offers || '') };
-      sec03 = commitB + eff + revB; extra = D.kpi.reviewsB; sales = num(v('salesS', 0)) * R.salesPct; D.salesAmt = num(v('salesS', 0));
+      // بونص خطة اليوم: نسبة الالتزام (planPct) بالشرايح — planEx = استثناء (ياخد أول شريحة)
+      const PT = (R.secr.plan || [[0.7, 300], [0.8, 500], [0.9, 700]]).slice().sort((x, y) => y[0] - x[0]), planRaw = I.planPct, planPct = planRaw == null || planRaw === '' ? null : num(planRaw), planEx = !!num(I.planEx, 0);
+      let planB = 0; if (planPct != null) { const t = PT.find(([m]) => planPct >= m - 1e-9); planB = t ? t[1] : planEx ? PT[PT.length - 1][1] : 0 }
+      D.targets = tg; D.branchKey = br; D.kpi = { commit: commitB, eff, resp, time, res, rev, revB, reviews, videos, reviewsB: reviews * R.secr.review + videos * R.secr.video, offers: str(I.offers || ''), planPct, planB, planEx, planTiers: PT };
+      sec03 = commitB + eff + revB + planB; extra = D.kpi.reviewsB; sales = num(v('salesS', 0)) * R.salesPct; D.salesAmt = num(v('salesS', 0));
     } else if (job === 'Housekeeping') {
       const cs = num(I.cleanSched != null && I.cleanSched !== '' ? I.cleanSched : 1, 1);
       D.kpi = { commit: commitOk ? R.commit.Housekeeping : 0, cleanSched: cs, cleanB: cs * R.clean.schedPool };

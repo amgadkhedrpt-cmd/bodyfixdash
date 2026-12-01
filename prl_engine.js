@@ -295,7 +295,7 @@ function defaultRules() {
     att: { errMinMin: 15, punchErrMin: 45, punchErrFree: 2, punchErrDays: 0.25, errMaxHours: 14, errHours: 7, lateMin: 10, anomalyMin: 600, ptNoAutoOT: true, permMaxHours: 2, halfDayRatio: 0.5 },
     otMult: { 'Physical therapist': 1, 'Nutrition doctor': 1, 'Assistant': 1.5, 'Secretary': 1.5, 'Housekeeping': 1.5 },
     commit: { maxLate: 2, maxAbsent: 0, PT: 200, Assistant: 280, Secretary: 300, Housekeeping: 500 },
-    pt: { physioFree: 40, physioT1: 70, physioR1: 20, physioR2: 30, seniorPhysio: 30, recovery: 50, hejama: 40, shock1: 20, shock2: 30, priv: 400, reass: 10, assess: 30, tecar: 50, tecarAsst: 10 },
+    pt: { physioFree: 40, physioT1: 70, physioR1: 20, physioR2: 30, seniorPhysio: 30, recovery: 50, hejama: 40, shock1: 20, shock2: 30, priv: 400, reass: 10, assess: 30, tecar: 50, tecarAsst: 10, lymph: 50 },
     asst: { cavit: 10, rf: 5, excilis: 10, cryo: 5, cryoAir: 10, blade: 5, do: 10, enaya: 10, hyg: 120, eq: 200, room: 200 },
     workshop: { YES: 150, INSTRUCTOR: 600, ASSISTANT: 400, TRAINING: 500 },
     secr: { tgt: { growth: 0.05, raiseAt: 1, lowerBelow: 0, lowerBy: 0.1 }, hit: 0.9, H: { H1: 200, H2: 300, H3: 300, H4: 200, H5: 200 }, D: { D1: 300, D2: 300, D3: 300, D4: 300 }, effPool: 300, effW: [0.4, 0.4, 0.2], review: 50, video: 50 },
@@ -314,7 +314,7 @@ function defaultRules() {
 }
 // service type (Medicolize "Type") → session key
 const APT_TYPES = {
-  'جلسة علاج طبيعي': 'Physio', 'اعادة تقييم': 'Reass', 'تقييم الجلسه الأخيره': 'Reass', 'كشف علاج طبيعي': 'Assess', 'ج ريكفري': 'Recovery', 'ج حجامه': 'Hejama', 'تيكار': 'Tecar', 'جلسه منزليه': 'Private',
+  'جلسة علاج طبيعي': 'Physio', 'اعادة تقييم': 'Reass', 'تقييم الجلسه الأخيره': 'Reass', 'كشف علاج طبيعي': 'Assess', 'ج ريكفري': 'Recovery', 'جلسه تصريف ليمفاوي': 'Lymph', 'ج حجامه': 'Hejama', 'تيكار': 'Tecar', 'جلسه منزليه': 'Private',
   'RF': 'RF', 'Cavitation': 'Cavit', 'Cryo-blade': 'Blade', 'Excilis': 'Excilis', 'Cryo-Air': 'CryoAir', 'Cryo': 'Cryo', 'شوك ويف منطقه واحده': 'Shock1', 'شوك ويف علي منطقتين': 'Shock2', 'العنايه بالبشره': 'Enaya',
 };
 
@@ -699,7 +699,7 @@ function computePayroll(cfg, data, month) {
         ['Recovery', 'ريكفري', sv('Recovery'), sv('Recovery') * P.recovery, `${P.recovery} ج/جلسة`], ['Hejama', 'حجامة', sv('Hejama'), sv('Hejama') * P.hejama, `${P.hejama} ج/جلسة`],
         ['Shock1', 'شوك ويف 1', sv('Shock1'), sv('Shock1') * P.shock1, `${P.shock1} ج/جلسة`], ['Shock2', 'شوك ويف 2', sv('Shock2'), sv('Shock2') * P.shock2, `${P.shock2} ج/جلسة`],
         ['Private', 'برايفت', sv('Private'), sv('Private') * (num(e.privRate) > 0 ? num(e.privRate) : P.priv), `${num(e.privRate) > 0 ? num(e.privRate) : P.priv} ج/جلسة${num(e.privRate) > 0 ? ' (سعره الخاص)' : ''}`], ['Reass', 'إعادة تقييم', sv('Reass'), sv('Reass') * P.reass, `${P.reass} ج/جلسة`],
-        ['Assess', 'تقييم', sv('Assess'), sv('Assess') * P.assess, `${P.assess} ج/جلسة`], ['Tecar', 'تيكار', sv('Tecar'), sv('Tecar') * P.tecar, `${P.tecar} ج/جلسة`]];
+        ['Assess', 'تقييم', sv('Assess'), sv('Assess') * P.assess, `${P.assess} ج/جلسة`], ['Tecar', 'تيكار', sv('Tecar'), sv('Tecar') * P.tecar, `${P.tecar} ج/جلسة`], ['Lymph', 'تصريف ليمفاوي', sv('Lymph'), sv('Lymph') * (P.lymph ?? 50), `${P.lymph ?? 50} ج/جلسة`]];
       for (const [k, l, n, b, rate] of items) { D.sessions[k] = { label: l, n, bonus: b, rate }; sec02 += b }
       const commitB = commitOk ? R.commit.PT : 0;
       const ws = str(v('workshop', '')).toUpperCase(); const workshopB = Object.entries(R.workshop).reduce((t, [k, val]) => t + (ws.includes(k) && !(k === 'ASSISTANT' && false) ? val : 0), 0);

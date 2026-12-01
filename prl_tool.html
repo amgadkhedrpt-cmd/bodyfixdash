@@ -559,7 +559,7 @@ function defaultRules() {
     att: { errMinMin: 15, punchErrMin: 45, punchErrFree: 2, punchErrDays: 0.25, errMaxHours: 14, errHours: 7, lateMin: 10, anomalyMin: 600, ptNoAutoOT: true, permMaxHours: 2, halfDayRatio: 0.5 },
     otMult: { 'Physical therapist': 1, 'Nutrition doctor': 1, 'Assistant': 1.5, 'Secretary': 1.5, 'Housekeeping': 1.5 },
     commit: { maxLate: 2, maxAbsent: 0, PT: 200, Assistant: 280, Secretary: 300, Housekeeping: 500 },
-    pt: { physioFree: 40, physioT1: 70, physioR1: 20, physioR2: 30, seniorPhysio: 30, recovery: 50, hejama: 40, shock1: 20, shock2: 30, priv: 400, reass: 10, assess: 30, tecar: 50, tecarAsst: 10 },
+    pt: { physioFree: 40, physioT1: 70, physioR1: 20, physioR2: 30, seniorPhysio: 30, recovery: 50, hejama: 40, shock1: 20, shock2: 30, priv: 400, reass: 10, assess: 30, tecar: 50, tecarAsst: 10, lymph: 50 },
     asst: { cavit: 10, rf: 5, excilis: 10, cryo: 5, cryoAir: 10, blade: 5, do: 10, enaya: 10, hyg: 120, eq: 200, room: 200 },
     workshop: { YES: 150, INSTRUCTOR: 600, ASSISTANT: 400, TRAINING: 500 },
     secr: { tgt: { growth: 0.05, raiseAt: 1, lowerBelow: 0, lowerBy: 0.1 }, hit: 0.9, H: { H1: 200, H2: 300, H3: 300, H4: 200, H5: 200 }, D: { D1: 300, D2: 300, D3: 300, D4: 300 }, effPool: 300, effW: [0.4, 0.4, 0.2], review: 50, video: 50 },
@@ -578,7 +578,7 @@ function defaultRules() {
 }
 // service type (Medicolize "Type") → session key
 const APT_TYPES = {
-  'جلسة علاج طبيعي': 'Physio', 'اعادة تقييم': 'Reass', 'تقييم الجلسه الأخيره': 'Reass', 'كشف علاج طبيعي': 'Assess', 'ج ريكفري': 'Recovery', 'ج حجامه': 'Hejama', 'تيكار': 'Tecar', 'جلسه منزليه': 'Private',
+  'جلسة علاج طبيعي': 'Physio', 'اعادة تقييم': 'Reass', 'تقييم الجلسه الأخيره': 'Reass', 'كشف علاج طبيعي': 'Assess', 'ج ريكفري': 'Recovery', 'جلسه تصريف ليمفاوي': 'Lymph', 'ج حجامه': 'Hejama', 'تيكار': 'Tecar', 'جلسه منزليه': 'Private',
   'RF': 'RF', 'Cavitation': 'Cavit', 'Cryo-blade': 'Blade', 'Excilis': 'Excilis', 'Cryo-Air': 'CryoAir', 'Cryo': 'Cryo', 'شوك ويف منطقه واحده': 'Shock1', 'شوك ويف علي منطقتين': 'Shock2', 'العنايه بالبشره': 'Enaya',
 };
 
@@ -963,7 +963,7 @@ function computePayroll(cfg, data, month) {
         ['Recovery', 'ريكفري', sv('Recovery'), sv('Recovery') * P.recovery, `${P.recovery} ج/جلسة`], ['Hejama', 'حجامة', sv('Hejama'), sv('Hejama') * P.hejama, `${P.hejama} ج/جلسة`],
         ['Shock1', 'شوك ويف 1', sv('Shock1'), sv('Shock1') * P.shock1, `${P.shock1} ج/جلسة`], ['Shock2', 'شوك ويف 2', sv('Shock2'), sv('Shock2') * P.shock2, `${P.shock2} ج/جلسة`],
         ['Private', 'برايفت', sv('Private'), sv('Private') * (num(e.privRate) > 0 ? num(e.privRate) : P.priv), `${num(e.privRate) > 0 ? num(e.privRate) : P.priv} ج/جلسة${num(e.privRate) > 0 ? ' (سعره الخاص)' : ''}`], ['Reass', 'إعادة تقييم', sv('Reass'), sv('Reass') * P.reass, `${P.reass} ج/جلسة`],
-        ['Assess', 'تقييم', sv('Assess'), sv('Assess') * P.assess, `${P.assess} ج/جلسة`], ['Tecar', 'تيكار', sv('Tecar'), sv('Tecar') * P.tecar, `${P.tecar} ج/جلسة`]];
+        ['Assess', 'تقييم', sv('Assess'), sv('Assess') * P.assess, `${P.assess} ج/جلسة`], ['Tecar', 'تيكار', sv('Tecar'), sv('Tecar') * P.tecar, `${P.tecar} ج/جلسة`], ['Lymph', 'تصريف ليمفاوي', sv('Lymph'), sv('Lymph') * (P.lymph ?? 50), `${P.lymph ?? 50} ج/جلسة`]];
       for (const [k, l, n, b, rate] of items) { D.sessions[k] = { label: l, n, bonus: b, rate }; sec02 += b }
       const commitB = commitOk ? R.commit.PT : 0;
       const ws = str(v('workshop', '')).toUpperCase(); const workshopB = Object.entries(R.workshop).reduce((t, [k, val]) => t + (ws.includes(k) && !(k === 'ASSISTANT' && false) ? val : 0), 0);
@@ -1958,7 +1958,7 @@ function fileDiff(P) {
   return `<div class="callout warn" style="margin:8px 0"><b>القسايم في الأداة مختلفة عن الملف عند ${d.length + miss.length} موظف.</b> المقارنة والتحليلات ماشية على أرقام الملف. لو هتطبع القسايم من الأداة، عدّل بيانات الشهر لهم الأول.</div>
   <div class="tbl"><table><thead><tr><th>الموظف</th><th class="n">الأداة</th><th class="n">الملف</th><th class="n">الفرق</th></tr></thead><tbody>${d.map(r => `<tr class="click" data-emp="${esc(r.n)}"><td>${esc(r.n)}</td><td class="n">${N(r.t)}</td><td class="n">${r.f == null ? 'مش في الملف' : N(r.f)}</td><td class="n">${r.f == null ? '' : D(r.t - r.f)}</td></tr>`).join('')}${miss.map(n => `<tr><td>${esc(n)}</td><td class="n">مش في الأداة</td><td class="n">${N(sp.emps[n].grand)}</td><td></td></tr>`).join('')}</tbody></table></div>`;
 }
-const SESS_AR = { Physio: 'ج.ع.ط', Recovery: 'ريكفري', Hejama: 'حجامة', Shock1: 'شوك ويف 1', Shock2: 'شوك ويف 2', Private: 'برايفت', Reass: 'إعادة تقييم', Assess: 'تقييم (كشف)', Tecar: 'تيكار', Cavit: 'Cavitation', RF: 'RF', Excilis: 'Excilis', Cryo: 'Cryo', CryoAir: 'Cryo Air', Blade: 'Cryoblade', DO: 'DO', Enaya: 'العناية بالبشرة' };
+const SESS_AR = { Physio: 'ج.ع.ط', Recovery: 'ريكفري', Hejama: 'حجامة', Shock1: 'شوك ويف 1', Shock2: 'شوك ويف 2', Private: 'برايفت', Reass: 'إعادة تقييم', Assess: 'تقييم (كشف)', Tecar: 'تيكار', Lymph: 'تصريف ليمفاوي', Cavit: 'Cavitation', RF: 'RF', Excilis: 'Excilis', Cryo: 'Cryo', CryoAir: 'Cryo Air', Blade: 'Cryoblade', DO: 'DO', Enaya: 'العناية بالبشرة' };
 // ---------- alerts: things worth a look before paying ----------
 // employees whose last working day falls in (or before) this month but who are still paid this month
 function leavers(P) { const ymEnd = PE.monthDays(S.ym).slice(-1)[0]; return P.emps.map(x => ({ ...x, leftDate: (S.cfg.employees.find(e => e.name === x.name) || {}).leftDate })).filter(x => x.leftDate && x.leftDate <= ymEnd) }
@@ -2718,7 +2718,7 @@ function partWho(pt, cur, C) {
 // sessions by type for the whole team: count and pay, this month vs last (last month's pay per type is estimated from this month's rates when it wasn't saved)
 // revenue actually paid per session type this month, from the operations file (each step carries its share of the package after discount).
 // Each step is tied to its appointment (patient + time) to get the type; otherwise its name decides.
-const OPS_RX = [[/تغذي|^م\s*ت$|متابعة\s*ت$|حقن|ماجنتك|مجناتي|ليزر/, null], [/كشف\s*(علاج|ع\.?\s*ط)|^تقييم$|^كشف$/, 'Assess'], [/(اعاد[ةه]|إعاد[ةه])\s*تقييم|تقييم\s*الجلس/, 'Reass'], [/ريكفري|recovery/i, 'Recovery'], [/حجام/, 'Hejama'], [/تيكار|tecar/i, 'Tecar'], [/منزل|برايفت|private/i, 'Private'], [/شوك.*(منطقتين|2)/, 'Shock2'], [/شوك|ش\s*و$/, 'Shock1'], [/ج\s*ع\s*ط|علاج\s*طبيعي/, 'Physio'], [/كافيت|cavit/i, 'Cavit'], [/excilis|اكسيليس/i, 'Excilis'], [/cryo.?air|كرايو\s*اير/i, 'CryoAir'], [/blade|بليد/i, 'Blade'], [/cryo|كر\s*ايو/i, 'Cryo'], [/\bRF\b|radio|راديو/i, 'RF'], [/عناي[ةه]\s*بالبشر/, 'Enaya'], [/^DO$/i, 'DO']];
+const OPS_RX = [[/تغذي|^م\s*ت$|متابعة\s*ت$|حقن|ماجنتك|مجناتي|ليزر/, null], [/كشف\s*(علاج|ع\.?\s*ط)|^تقييم$|^كشف$/, 'Assess'], [/(اعاد[ةه]|إعاد[ةه])\s*تقييم|تقييم\s*الجلس/, 'Reass'], [/ريكفري|recovery/i, 'Recovery'], [/ليمفاوي|ليمفا/, 'Lymph'], [/حجام/, 'Hejama'], [/تيكار|tecar/i, 'Tecar'], [/منزل|برايفت|private/i, 'Private'], [/شوك.*(منطقتين|2)/, 'Shock2'], [/شوك|ش\s*و$/, 'Shock1'], [/ج\s*ع\s*ط|علاج\s*طبيعي/, 'Physio'], [/كافيت|cavit/i, 'Cavit'], [/excilis|اكسيليس/i, 'Excilis'], [/cryo.?air|كرايو\s*اير/i, 'CryoAir'], [/blade|بليد/i, 'Blade'], [/cryo|كر\s*ايو/i, 'Cryo'], [/\bRF\b|radio|راديو/i, 'RF'], [/عناي[ةه]\s*بالبشر/, 'Enaya'], [/^DO$/i, 'DO']];
 function opsRevenue() {
   const ops = rows('ops'); if (!ops.length) return null; if (!ops.some(o => o.Paid != null)) return { missing: true };
   const cfg = cfgFor(S.ym), AT = cfg.aptTypes || {}, mk = (pid, d) => { const t = PE.toDate(d); return t ? String(pid || '').trim() + '|' + ds(t) + ' ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0') : '' };
@@ -3230,7 +3230,7 @@ const RULES = [
   ['خصم التأخير', [['att.punchErrMin', 'خطأ بصمة تلقائي: جلسة قبل البصمة بـ (دقيقة)'], ['late.freeTotal', 'مرات التأخير من غير خصم في الشهر (لكل الشرايح)'], ['late.firstMinByJob.Assistant', 'المساعدين: الخصم يبدأ من (دقيقة)'], ['late.firstMinByJob.Secretary', 'السكرتارية: الخصم يبدأ من (دقيقة)'], ['late.firstMinByJob.Housekeeping', 'النظافة: الخصم يبدأ من (دقيقة)'], ['late.buckets.3.firstDays', 'أكتر من ساعتين: خصم أول مرة (يوم)'], ['late.buckets.3.days', 'أكتر من ساعتين: خصم المرات بعدها (يوم)']]],
   ['تكرار التأخير', [['late.warnCount', 'عدد مرات التأخير في الشهر اللي يعتبر تكرار'], ['late.warnMonths', 'عدد الشهور ورا بعض قبل الإنذار الكتابي']]],
   ['الأوفر تايم', [['otMult.Assistant', 'معامل المساعدين'], ['otMult.Secretary', 'معامل السكرتارية'], ['otMult.Housekeeping', 'معامل النظافة'], ['otMult.Physical therapist', 'معامل الدكاترة'], ['otMult.Nutrition doctor', 'معامل التغذية']]],
-  ['جلسات الدكاترة', [['pt.physioFree', 'ج.ع.ط: أول كام جلسة بدون بونص'], ['pt.physioT1', 'لحد جلسة رقم'], ['pt.physioR1', 'سعر الجلسة في الشريحة الأولى'], ['pt.physioR2', 'سعر الجلسة بعدها'], ['pt.seniorPhysio', 'Senior: سعر كل جلسة'], ['pt.recovery', 'ريكفري'], ['pt.hejama', 'حجامة'], ['pt.shock1', 'شوك ويف منطقة'], ['pt.shock2', 'شوك ويف منطقتين'], ['pt.priv', 'برايفت (منزلي)'], ['pt.reass', 'إعادة تقييم'], ['pt.assess', 'تقييم (كشف)'], ['pt.tecar', 'تيكار (دكتور)'], ['pt.tecarAsst', 'تيكار (مساعد)']]],
+  ['جلسات الدكاترة', [['pt.physioFree', 'ج.ع.ط: أول كام جلسة بدون بونص'], ['pt.physioT1', 'لحد جلسة رقم'], ['pt.physioR1', 'سعر الجلسة في الشريحة الأولى'], ['pt.physioR2', 'سعر الجلسة بعدها'], ['pt.seniorPhysio', 'Senior: سعر كل جلسة'], ['pt.recovery', 'ريكفري'], ['pt.hejama', 'حجامة'], ['pt.shock1', 'شوك ويف منطقة'], ['pt.shock2', 'شوك ويف منطقتين'], ['pt.priv', 'برايفت (منزلي)'], ['pt.reass', 'إعادة تقييم'], ['pt.assess', 'تقييم (كشف)'], ['pt.tecar', 'تيكار (دكتور)'], ['pt.tecarAsst', 'تيكار (مساعد)'], ['pt.lymph', 'تصريف ليمفاوي']]],
   ['الورشة', [['workshop.YES', 'حضور'], ['workshop.INSTRUCTOR', 'شرح'], ['workshop.ASSISTANT', 'مساعدة'], ['workshop.TRAINING', 'تدريب']]],
   ['المساعدين', [['asst.cavit', 'Cavitation'], ['asst.rf', 'RF'], ['asst.excilis', 'Excilis'], ['asst.cryo', 'Cryo'], ['asst.cryoAir', 'Cryo Air'], ['asst.blade', 'Cryoblade'], ['asst.do', 'DO'], ['asst.enaya', 'العناية بالبشرة'], ['asst.hyg', 'النظافة الشخصية (أقصى)'], ['asst.eq', 'متابعة الأجهزة (أقصى)'], ['asst.room', 'نظافة الغرف (أقصى)']]],
   ['السكرتارية', [['secr.hit', 'التارجت يتحقق من نسبة (0-1)'], ['secr.H.H1', 'الهرم: كشف تغذية'], ['secr.H.H2', 'الهرم: متابعة تغذية'], ['secr.H.H3', 'الهرم: جلسات تخسيس'], ['secr.H.H4', 'الهرم: كشف ع.ط'], ['secr.H.H5', 'الهرم: جلسات ع.ط'], ['secr.D.D1', 'الدقي: كشف ع.ط'], ['secr.D.D2', 'الدقي: جلسات ع.ط'], ['secr.D.D3', 'الدقي: حجامة وريكفري'], ['secr.D.D4', 'الدقي: تيكار'], ['secr.effPool', 'بونص الكفاءة (أقصى)'], ['secr.review', 'التقييم الواحد'], ['secr.video', 'الفيديو الواحد']]],

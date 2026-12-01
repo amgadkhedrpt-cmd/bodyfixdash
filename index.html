@@ -16381,6 +16381,12 @@ function bfWatch(H, sinceMs, known){   // known = أرقام السحبات ال
           else { bfLastFail=Date.now(); bfStaleCheck(); } if(run.conclusion!=='success') bfSyncMsg('⚠ السحب خلص بعد '+took+' بس فيه جزء فشل — أرقام التحصيل ممكن تكون قديمة. ابعت لقطة من Actions في GitHub.','bad');
           return;
         }
+        /* البيانات بتترفع قبل الإيميل اليومي (11 بالليل) — لو اترفعت، نحدّث على طول من غير ما نستنى الإيميل يخلص */
+        if(run.status==='in_progress'&&Date.now()-st>180000&&run.jobs_url){ try{
+          var jb=await (await fetch(run.jobs_url,{headers:H,cache:'no-store'})).json();
+          var pushed=((jb.jobs||[])[0]||{}).steps||[]; pushed=pushed.filter(function(x){ return /^Commit & push data \(before/.test(x.name||'')&&x.status==='completed'&&x.conclusion==='success'; })[0];
+          if(pushed){ var took2=bfClock(new Date(pushed.completed_at).getTime()-st); bfStop(); bfLastFail=0; bfSetLast(new Date(pushed.completed_at).getTime()); bfSyncMsg('✓ اتحدّث كل حاجة — أخد '+took2+' (الإيميل اليومي لسه بيتبعت في الخلفية)','ok'); bfRefreshAll(); setTimeout(bfRefreshAll,45000); setTimeout(function(){ bfSyncMsg(''); },30000); return; }
+        }catch(e){} }
         var q_=(run.status==='queued'||run.status==='waiting'||run.status==='pending');
         var other_=(j.workflow_runs||[]).some(function(x){ return x.id!==run.id&&x.status==='in_progress'; });   // فيه سحب تاني شغال فعلاً؟ ولا ده بس GitHub بيجهّز (أول ثواني كل سحب بيبقى queued)
         bfPhase=q_?(other_?'queued':'starting'):'running';

@@ -12103,6 +12103,8 @@ function planDataAge(){
   if(!g) return '';
   var today=new Date().toDateString()===g.toDateString(), tm=g.toLocaleString('ar-EG',today?{hour:'numeric',minute:'2-digit'}:{weekday:'long',hour:'numeric',minute:'2-digit'});
   var old=(Date.now()-g)/60000>45;
+  /* فيه سحب خلص بعد البيانات دي → الملف الجديد موجود، نجيبه بدل ما نقول «دوسي تحديث» (مرة كل دقيقة بالكتير) */
+  try{ if(old&&typeof bfLastMs!=='undefined'&&bfLastMs-g>10*60000&&Date.now()-(planDataAge._t||0)>60000){ planDataAge._t=Date.now(); BF_VER={}; setTimeout(alertsLoad,0); } }catch(e){}
   return '<span style="font-size:.62rem;border-radius:6px;padding:2px 8px;font-weight:700;'+(old?'color:#fff;background:var(--r)':'color:var(--mute);border:1px solid var(--brd)')+'">🕒 البيانات لحد '+tm+(old?' — قديمة، دوسي ⚡ تحديث فوري':'')+'</span>';
 }
 /* 📋 الدقي: كل اللي كشفوا مع دكتور غير د. أمجد ومستنيين إعادة تقييم معاه (لزيارة د. أمجد الأسبوعية) */
@@ -16353,8 +16355,11 @@ function bfStop(){
   bfBtn('⚡ تحديث فوري',false);
 }
 function bfRefreshAll(){
+  try{ BF_VER={}; }catch(e){}   /* نسخة الملفات اتغيرت مع السحب — ما نستخدمش المحفوظة من قبله */
   try{ if(typeof medRefresh==='function') medRefresh(); }catch(e){}
   try{ if(typeof alertsLoad==='function') alertsLoad(); }catch(e){}
+  /* GitHub بيتأخر شوية لحد ما الملف الجديد يبان — نعيد التحميل بعد شوية لو التنبيهات لسه أقدم من السحب */
+  [20000,60000,150000].forEach(function(ms){ setTimeout(function(){ try{ var g=new Date(ALERTS_DATA&&(ALERTS_DATA.generated_at||ALERTS_DATA.last_updated)); if(!ALERTS_DATA||isNaN(g)||(bfLastMs&&bfLastMs-g>10*60000)){ BF_VER={}; alertsLoad(); } }catch(e){} },ms); });
   try{ var f=document.getElementById('collect-frame'); if(f&&f.dataset.loaded&&typeof collectLoad==='function') collectLoad(true); }catch(e){}
 }
 /* بيتابع آخر سحب اتعمل بعد sinceMs لحد ما يخلص */

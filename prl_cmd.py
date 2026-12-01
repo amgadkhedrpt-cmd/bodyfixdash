@@ -56,12 +56,22 @@ def get(name):
     return json.loads(gzip.decompress(AESGCM(key()).decrypt(b64d(m["iv"]), b64d(ct), None))), m
 
 def put(name, obj, m):
-    slot = "B" if (m or {}).get("slot") == "A" else "A"; iv = os.urandom(12)
+    # never write over a save we didn't see: re-read the live card first; if someone saved after we read it, stop
+    cur = doc(call({"action": "get", "path": "prl/m/" + name}))
+    if cur and cur.get("n") and (cur.get("at") != (m or {}).get("at")):
+        raise RuntimeError("conflict " + name + ": changed elsewhere since it was read — nothing saved")
+    slot = "B" if (cur or {}).get("slot") == "A" else "A"; iv = os.urandom(12)
     s = b64e(AESGCM(key()).encrypt(iv, gzip.compress(json.dumps(obj, ensure_ascii=False).encode()), None))
     CHN = 40000; n = max(1, -(-len(s) // CHN))
     items = [{"path": f"prl/c/{name}/{slot}/{i}", "data": {"s": s[i * CHN:(i + 1) * CHN]}} for i in range(n)]
     for i in range(0, len(items), 6): call({"action": "batch", "items": items[i:i + 6]})
-    call({"action": "batch", "items": [{"path": "prl/m/" + name, "data": {"v": 1, "slot": slot, "n": n, "len": len(s), "iv": b64e(iv), "at": datetime.now(timezone.utc).isoformat()}}]})
+    at = datetime.now(timezone.utc).isoformat()
+    call({"action": "batch", "items": [{"path": "prl/m/" + name, "data": {"v": 1, "slot": slot, "n": n, "len": len(s), "iv": b64e(iv), "at": at}}]})
+    # read it back: the card must be ours and the pieces must add up
+    chk = doc(call({"action": "get", "path": "prl/m/" + name})) or {}
+    got = sum(len((doc(call({"action": "get", "path": f"prl/c/{name}/{slot}/{i}"})) or {}).get("s", "")) for i in range(n))
+    if chk.get("at") != at or got != len(s):
+        raise RuntimeError("verify failed " + name + f": card_ours={chk.get('at') == at} len={got}/{len(s)}")
 
 def walk(o, path, create=True):
     for p in path[:-1]:

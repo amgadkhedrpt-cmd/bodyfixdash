@@ -27,15 +27,23 @@ const prlDoc=j=>{let d=j&&j.doc;if(d&&d.data&&typeof d.data==='object'&&!('s' in
 async function prlGet(name){const m=prlDoc(await prlCall({action:'get',path:'prl/m/'+name}));if(!m||!m.n)return null;
   const parts=await Promise.all(Array.from({length:m.n},(_,i)=>prlCall({action:'get',path:`prl/c/${name}/${m.slot}/${i}`}).then(j=>(prlDoc(j)||{}).s||'')));
   const ct=parts.join('');if(ct.length!==m.len)throw new Error('partial '+name);
-  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(m.iv)},PRL.key,b64(ct));return Object.assign(JSON.parse(await ungz(new Uint8Array(pt))),{_slot:m.slot})}
-async function prlPut(name,obj,say){if(!PRL.keyOk)throw new Error('المفتاح مش متأكد منه — الحفظ موقوف');
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(m.iv)},PRL.key,b64(ct));return Object.assign(JSON.parse(await ungz(new Uint8Array(pt))),{_slot:m.slot,_at:m.at})}
+// one save at a time: two overlapping saves of the same month once left the card from one and the pieces from the other (Nov, 1/12)
+function prlPut(name,obj,say){const run=()=>prlPut0(name,obj,say);const p=(PRL.saveQ||Promise.resolve()).then(run,run);PRL.saveQ=p.catch(()=>{});return p}
+async function prlPut0(name,obj,say){if(!PRL.keyOk)throw new Error('المفتاح مش متأكد منه — الحفظ موقوف');
   // a month that didn't load fully must never be saved: the page would write an almost-empty month over the real one
-  if((PRL.badDocs||[]).includes(name)){alert('بيانات الشهر ده ما اتحمّلتش كاملة، فالحفظ اتمنع عشان ما يمسحش حاجة. اعمل تحديث للصفحة وجرّب تاني.');throw new Error('doc not loaded: '+name)}const o=Object.assign({},obj);const slot=o._slot==='A'?'B':'A';delete o._slot;
+  if((PRL.badDocs||[]).includes(name)){alert('بيانات الشهر ده ما اتحمّلتش كاملة، فالحفظ اتمنع عشان ما يمسحش حاجة. اعمل تحديث للصفحة وجرّب تاني.');throw new Error('doc not loaded: '+name)}const cur=prlDoc(await prlCall({action:'get',path:'prl/m/'+name}));
+  // saved from somewhere else (Claude, another tab or device) after this page read it → don't write over it
+  if(cur&&cur.n&&cur.at!==obj._at){PRL.badDocs=[...new Set([...(PRL.badDocs||[]),name])];alert('البيانات دي اتعدّلت من مكان تاني (Claude أو جهاز/تابة تانية) بعد ما فتحت الصفحة، فالحفظ اتمنع عشان ما يمسحش التعديل ده. اعمل تحديث للصفحة وبعدين عدّل.');throw new Error('conflict: '+name)}
+  const o=Object.assign({},obj);const slot=cur&&cur.slot==='A'?'B':'A';delete o._slot;delete o._at;
   const iv=crypto.getRandomValues(new Uint8Array(12));const s=u8b64(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},PRL.key,await gz(JSON.stringify(o)))));
   const CH=40000,n=Math.max(1,Math.ceil(s.length/CH)),items=Array.from({length:n},(_,i)=>({path:`prl/c/${name}/${slot}/${i}`,data:{s:s.slice(i*CH,(i+1)*CH)}}));
   for(let i=0;i<items.length;i+=6){if(say)say(`بيحفظ… ${Math.min(i+6,items.length)}/${items.length}`);await prlCall({action:'batch',items:items.slice(i,i+6)})}
-  await prlCall({action:'batch',items:[{path:'prl/m/'+name,data:{v:1,slot,n,len:s.length,iv:u8b64(iv),at:new Date().toISOString()}}]});
-  obj._slot=slot;return true}
+  const at=new Date().toISOString();await prlCall({action:'batch',items:[{path:'prl/m/'+name,data:{v:1,slot,n,len:s.length,iv:u8b64(iv),at}}]});
+  // read it back: the card must be ours and the pieces must add up — otherwise say so now, not next time it's opened
+  const chk=prlDoc(await prlCall({action:'get',path:'prl/m/'+name}))||{};const got=(await Promise.all(items.map(x=>prlCall({action:'get',path:x.path}).then(j=>((prlDoc(j)||{}).s||'').length)))).reduce((a,b)=>a+b,0);
+  if(chk.at!==at||got!==s.length){PRL.badDocs=[...new Set([...(PRL.badDocs||[]),name])];alert('الحفظ ما اكتملش صح ('+name+'). ما تعدّلش حاجة تانية وكلّم Claude.');throw new Error('verify failed: '+name)}
+  obj._slot=slot;obj._at=at;return true}
 // own key (PBKDF2 of the page password + a salt kept in the collection sheet) — doesn't wait for the requests store
 // does this key open the stored data? (no data yet = any key is fine)
 async function prlKeyOk(key){const m=prlDoc(await prlCall({action:'get',path:'prl/m/idx'}));if(!m||!m.n)return 'empty';
@@ -423,8 +431,8 @@ async function prlImportJ(getJ){const st=$('#prImpSt');try{st.textContent=' بي
       PRL.idx.mons=[...new Set([...(PRL.idx.mons||[]),...Object.keys(J.mons)])].sort();await prlPut('idx',PRL.idx);PRL.P=null;PRL.stale=true;st.textContent=' ✓ اتحدّث';PRL.sub='tool';render();return}
     if(!J||!J.cfg||!J.cfg.employees)throw new Error('ده مش ملف نقل المرتبات');
     if(PRL.cfg&&!confirm('فيه إعدادات محفوظة هنا بالفعل — النقل هيكتب فوقها. كمّل؟')){st.textContent='';return}st.textContent=' بيشفّر ويحفظ…';
-    PRL.cfg=Object.assign({log:[]},J.cfg);PRL.idx=PRL.idx||{mons:[]};await prlPut('cfg',PRL.cfg,t=>st.textContent=' '+t);
-    for(const [m,doc] of Object.entries(J.mons||{})){PRL.mons[m]=doc;await prlPut('mon-'+m,doc,t=>st.textContent=` ${ml(m)}: ${t}`)}
+    PRL.cfg=Object.assign({log:[]},J.cfg,{_at:(PRL.cfg||{})._at,_slot:(PRL.cfg||{})._slot});PRL.idx=PRL.idx||{mons:[]};await prlPut('cfg',PRL.cfg,t=>st.textContent=' '+t);
+    for(const [m,doc] of Object.entries(J.mons||{})){const old=PRL.mons[m]||{};PRL.mons[m]=Object.assign(doc,{_at:old._at,_slot:old._slot});await prlPut('mon-'+m,doc,t=>st.textContent=` ${ml(m)}: ${t}`)}
     PRL.idx.mons=[...new Set([...(PRL.idx.mons||[]),...Object.keys(J.mons||{})])].sort();await prlPut('idx',PRL.idx);PRL.st='';PRL.loaded=true;PRL.P=null;PRL.sub='tool';st.textContent=' ✓ اتنقل';render()}catch(er){st.textContent=' ⚠️ '+(er.message||er)}}
 function cPrl(){const s=$('#prM');if(s)s.onchange=()=>{PRL.ym=s.value;PRL.emp=null;PRL.P=null;render()};
   document.querySelectorAll('[data-psub]').forEach(b=>b.onclick=()=>{PRL.sub=b.dataset.psub;render()});

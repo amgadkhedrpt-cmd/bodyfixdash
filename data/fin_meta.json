@@ -1,5 +1,5 @@
 {
- "at": "2026-12-01T18:53:35.326Z",
+ "at": "2026-12-01T20:27:24.904Z",
  "errors": [],
  "exp_types_from": "{me{company{expenseTypes}}}",
  "finance_links": [],
@@ -93,23 +93,32 @@
  "rsn_field": "cancelReason",
  "ub_field": "updatedBy",
  "ph2_field": "phoneNumber2",
- "ph2_n": 37,
+ "ph2_n": 44,
  "conf_hist": {
   "from": "2026-10-25",
-  "events": 7267,
-  "added": 0,
-  "named": 4011
+  "events": 7310,
+  "added": 3,
+  "named": 4019
  },
  "conf": {
-  "confirmed_now": 97,
-  "new": 14,
-  "cx_changed": 1
+  "confirmed_now": 130,
+  "new": 43,
+  "cx_changed": 8
  },
  "payroll": {
   "pr_enc": 394,
-  "pr_asst": 155,
+  "pr_asst": 160,
   "pr_notes": 5,
-  "pr_ops": 1903
+  "pr_ops": 6969
+ },
+ "docerr": {
+  "overrides": 6,
+  "override_error": null,
+  "appts": 3196,
+  "steps": 3181,
+  "day": "2026-12-01",
+  "open_now": 34,
+  "added": 26
  },
  "kinds": {
   "pay": {
@@ -132,7 +141,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 21125,
+    "rows": 21127,
     "cols": [
      "type",
      "amount",
@@ -213,7 +222,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 3060,
+    "rows": 3061,
     "cols": [
      "type",
      "amount",
@@ -270,7 +279,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 17927,
+    "rows": 17930,
     "cols": [
      "id",
      "referenceId",
@@ -327,7 +336,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 134575,
+    "rows": 134577,
     "cols": [
      "start",
      "status",
@@ -348,7 +357,6 @@
       "CANCELED",
       "COMPLETED",
       "CONFIRMED",
-      "INPROGRESS",
       "NOSHOW",
       "NOTE",
       "OPEN",
@@ -358,7 +366,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 6850,
+    "rows": 6867,
     "cols": [
      "start",
      "status",
@@ -405,7 +413,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 3056,
+    "rows": 3057,
     "cols": [
      "name",
      "type",
@@ -524,7 +532,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 16951,
+    "rows": 16976,
     "cols": [
      "name",
      "end",
@@ -550,7 +558,7 @@
     "months": 3,
     "first": "2026-10",
     "last": "2026-12",
-    "rows": 5106,
+    "rows": 5152,
     "cols": [
      "aid",
      "start",
@@ -608,7 +616,7 @@
     "months": 2,
     "first": "2026-11",
     "last": "2026-12",
-    "rows": 512,
+    "rows": 520,
     "cols": [
      "aid",
      "start",
@@ -663,10 +671,10 @@
   "docerr": {
    "all": {
     "values": {},
-    "months": 2,
+    "months": 3,
     "first": "2026-10",
-    "last": "2026-11",
-    "rows": 142,
+    "last": "2026-12",
+    "rows": 168,
     "cols": [
      "التاريخ",
      "اسم المريض",
@@ -706,8 +714,7 @@
      "2026-06",
      "2026-07",
      "2026-08",
-     "2026-09",
-     "2026-12"
+     "2026-09"
     ]
    }
   },
@@ -803,7 +810,7 @@
     "months": 5,
     "first": "2026-08",
     "last": "2026-12",
-    "rows": 808,
+    "rows": 813,
     "cols": [
      "start",
      "status",
@@ -933,7 +940,7 @@
     "months": 8,
     "first": "2026-05",
     "last": "2026-12",
-    "rows": 15940,
+    "rows": 15986,
     "cols": [
      "name",
      "end",
@@ -978,27 +985,27 @@
   "unclassified": [
    [
     "تيارات 1",
-    110
+    111
    ],
    [
     "تيارات 4",
-    110
+    111
    ],
    [
     "تيارات 3",
-    110
+    111
    ],
    [
     "تيارات 6",
-    110
+    111
    ],
    [
     "تيارات 2",
-    110
+    111
    ],
    [
     "تيارات 5",
-    110
+    111
    ],
    [
     "تيارات 9",
@@ -1156,7 +1163,8 @@
     "prod": 1
    },
    "2026-12": {
-    "physio": 1
+    "dev": 1,
+    "physio": 5
    }
   }
  },
@@ -1181,11 +1189,12 @@
   ]
  },
  "hash": {
-  "data/fin.enc": "af5615b37c411561",
-  "data/fin_c.enc": "40f00fa7c728361b"
+  "data/fin.enc": "5d7acb2da74591b4",
+  "data/fin_c.enc": "77afa57debe3939c"
  },
  "written": [
+  "data/fin.enc",
   "data/fin_c.enc"
  ],
- "secs": 132
+ "secs": 175
 }

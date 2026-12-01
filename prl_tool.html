@@ -120,6 +120,7 @@ tr:last-child td{border-bottom:0}
 .slip .grand{display:flex;justify-content:space-between;align-items:center;background:#1F3864;color:#fff;padding:10px 16px;margin-top:8px}
 .slip .grand b{font-family:var(--f-num);font-size:22px}
 .slip .loanrow{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:2px 0 4px} .slip .lc{border:1px solid #d5dbe6;padding:4px 6px;display:flex;flex-direction:column;gap:1px} .slip .lc span{font-size:11.5px;color:#555} .slip .lc b{font-size:15px} .slip .lc.ded{background:#eef2f9} .slip .lc.left{background:#fff4e5}
+.slip .slipmsg{margin:10px 0 4px;padding:10px 14px;border:2px solid #2f7de1;border-radius:10px;background:#eef5ff;color:#123}.slip .slipmsg b{font-size:14px;color:#1557b0}.slip .slipmsg p{margin:4px 0 0;font-size:13px;line-height:1.7;white-space:pre-wrap}
 .slip .rem{font-size:12px;color:#333;white-space:pre-wrap;margin:2px 0}
 .slip .rem.red{color:#8B0000}
 .pdfstage{position:fixed;left:-10000px;top:0;width:794px;background:#fff}
@@ -2468,6 +2469,11 @@ function bindKpi() {
     for (const [f, , t] of kpiFields(x)) if (I[f] == null || I[f] === '') p[f] = t === 'pc' ? 1 : t === 'ws' ? 'N' : 0; save(n, p, 'كله 100%') });
 }
 // payslip: what the workshop line means — attended / explained / assisted / missed, with the month's rates
+// 📨 رسالة الشهر في القسايم حسب الوظيفة (mon.slipMsg = { Secretary: { title, text } })
+function slipMsgBox(x) {
+  const m = ((mon().slipMsg || {})[x.job]); if (!m || !(m.text || '').trim()) return '';
+  return `<div class="slipmsg"><b>📋 ${esc(m.title || 'رسالة')}</b><p>${esc(m.text)}</p></div>`;
+}
 function wsNote(x) {
   const R = ((cfgFor(x.ym0 || S.ym).rules || {}).workshop) || {}, ws = String((((mon().inputs || {})[x.name] || {}).workshop) ?? '').toUpperCase();
   const held = ((S.P && S.P.emps) || []).some(y => y.job === 'Physical therapist' && y.D && y.D.kpi && y.D.kpi.workshop > 0);
@@ -2783,7 +2789,7 @@ function slipHTML(x) {
   return `<div class="slip"><div class="hd"><div><b>${esc(x.name)}</b><br><span>${JOB_AR[x.job]}${x.branch ? ' · ' + x.branch : ''}${x.senior ? ' · Senior' : ''}</span></div><span>BodyFix Centers — قسيمة راتب ${ml(S.ym)}</span></div>
   <div class="meta"><span>تاريخ الانضمام: ${esc(x.joinDate || '—')}</span><span>التقييم القادم: ${esc(x.nextAppraisal || '—')}</span><span>أيام الحضور: ${x.attDays}</span><span>غياب: ${x.ut}</span><span>تأخير > 10 د: ${x.delays}</span>${x.fileReq ? `<span>الملفات: ${x.fileDone} من ${x.fileReq} (${pct(x.fileDone / x.fileReq)})</span>` : ''}</div>
   <div class="cols">${x.job === 'Nutrition doctor' && !x.sec01 ? `<div class="sec"><h4>المستحقات الثابتة</h4><p class="rem">المرتب نسبة ${pct((x.D.kpi || {}).pct)} من الدخل المدفوع فعلاً، من غير أساسي ثابت.</p></div>` : `<div class="sec"><h4>المستحقات الثابتة</h4><table>${head}<tbody>${tr('الراتب الأساسي', '', x.basic)}${x.annual ? tr('الزيادة السنوية', '', x.annual, esc(x.annualNote || '')) : ''}${x.extraAdd ? tr('زيادة استثنائية', '', x.extraAdd, esc(x.extraAddNote)) : ''}${x.otMonthly ? tr('ساعات إضافية يومية', `${fm2(x.extraHrs).replace(/\.00$/, '')} س × ${x.shifts} شفت`, x.otMonthly, `${fm2(x.extraHrs * x.shifts).replace(/\.00$/, '')} ساعة × ${fm2((x.basic + x.annual + x.extraAdd) / (x.shifts || 1) / (x.shiftHrs || 7))} ج للساعة${x.mult !== 1 ? ' × ' + x.mult : ''}`) : ''}${st('الإجمالي', x.sec01)}${tr('تكلفة الشفت', x.shifts + ' شفت', sc, '', 'muted')}</tbody></table></div>`}
-  ${s2}${s3}${s4}</div>${rem ? `<div class="sec"><h4>ملاحظات</h4>${rem}</div>` : ''}
+  ${s2}${s3}${s4}</div>${rem ? `<div class="sec"><h4>ملاحظات</h4>${rem}</div>` : ''}${slipMsgBox(x)}
   ${attLog(x)}
   ${x.docErrors.length ? `<div class="sec"><h4>أخطاء الكومبليت (${x.docErrors.length})</h4><table><thead><tr><th>التاريخ</th><th>المريض</th><th>الخطأ</th><th>الخدمة</th></tr></thead><tbody>${x.docErrors.map(d => `<tr><td class="n">${d.date}</td><td>${esc(d.patient)}</td><td>${esc(d.type)}</td><td>${esc(d.service)}</td></tr>`).join('')}</tbody></table></div>` : ''}
   ${loanBox(x)}

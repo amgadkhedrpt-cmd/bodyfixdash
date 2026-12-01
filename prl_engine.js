@@ -1133,7 +1133,23 @@ const PR = (() => {
     out.sort((a, b) => a.emp < b.emp ? -1 : a.emp > b.emp ? 1 : a.date < b.date ? -1 : 1);
     return { list: out, unknown };
   }
-  return { isReq, read, suggest, classify };
+  // exam / course requests are paid on their own (no decision needed): absent all day → paid day; came for half the shift or less → paid half day
+  function autoPaid(P, reqRows, resolve, rules, ov) {
+    const HR = Number((rules && rules.att || {}).halfDayRatio) || 0.5, has = new Set((ov || []).map(o => o.emp + '|' + o.date)), out = [];
+    for (const r of reqRows || []) {
+      if (r.dec === 'rejected') continue; const cat = classify(r.r); if (cat !== 'exam' && cat !== 'course') continue;
+      const n = resolve(r.n); if (!n) continue; const x = (P.emps || []).find(e => e.name === n); if (!x) continue;
+      const why = (cat === 'exam' ? 'امتحان' : 'كورس') + ' (طلب): ' + str(r.r).slice(0, 60);
+      for (const d of x.att || []) {
+        if (!(r.f <= d.date && d.date <= (r.to || r.f))) continue; const k = n + '|' + d.date; if (has.has(k)) continue;
+        if (d.kind === 'absent') { out.push({ emp: n, date: d.date, kind: cat, label: cat === 'exam' ? '📝 غياب مدفوع - امتحانات' : '📚 غياب مدفوع - كورس', in: null, out: null, dayNote: why, auto: 1 }); has.add(k); continue }
+        if (d.kind === 'present' && d.in != null && d.out != null && d.hours) { const w = ((d.out < d.in ? d.out + 86400 : d.out) - d.in) / 3600;
+          if (w <= d.hours * HR) { out.push({ emp: n, date: d.date, kind: 'half', paidHalf: true, label: '🟢 نص يوم مدفوع', dayNote: why, auto: 1 }); has.add(k) } }
+      }
+    }
+    return out;
+  }
+  return { isReq, read, suggest, classify, autoPaid };
 })();
 window.PR = PR;
 

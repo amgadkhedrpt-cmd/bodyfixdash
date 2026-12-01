@@ -698,7 +698,7 @@ function computePayroll(cfg, data, month) {
       const items = [['Physio', 'ج.ع.ط', ph, physioB, e.senior ? `${P.seniorPhysio} ج/جلسة (Senior)` : `أول ${P.physioFree}=0 | ${P.physioFree + 1}-${P.physioT1}=×${P.physioR1} | ${P.physioT1 + 1}+=×${P.physioR2}`],
         ['Recovery', 'ريكفري', sv('Recovery'), sv('Recovery') * P.recovery, `${P.recovery} ج/جلسة`], ['Hejama', 'حجامة', sv('Hejama'), sv('Hejama') * P.hejama, `${P.hejama} ج/جلسة`],
         ['Shock1', 'شوك ويف 1', sv('Shock1'), sv('Shock1') * P.shock1, `${P.shock1} ج/جلسة`], ['Shock2', 'شوك ويف 2', sv('Shock2'), sv('Shock2') * P.shock2, `${P.shock2} ج/جلسة`],
-        ['Private', 'برايفت', sv('Private'), sv('Private') * P.priv, `${P.priv} ج/جلسة`], ['Reass', 'إعادة تقييم', sv('Reass'), sv('Reass') * P.reass, `${P.reass} ج/جلسة`],
+        ['Private', 'برايفت', sv('Private'), sv('Private') * (num(e.privRate) > 0 ? num(e.privRate) : P.priv), `${num(e.privRate) > 0 ? num(e.privRate) : P.priv} ج/جلسة${num(e.privRate) > 0 ? ' (سعره الخاص)' : ''}`], ['Reass', 'إعادة تقييم', sv('Reass'), sv('Reass') * P.reass, `${P.reass} ج/جلسة`],
         ['Assess', 'تقييم', sv('Assess'), sv('Assess') * P.assess, `${P.assess} ج/جلسة`], ['Tecar', 'تيكار', sv('Tecar'), sv('Tecar') * P.tecar, `${P.tecar} ج/جلسة`]];
       for (const [k, l, n, b, rate] of items) { D.sessions[k] = { label: l, n, bonus: b, rate }; sec02 += b }
       const commitB = commitOk ? R.commit.PT : 0;

@@ -290,7 +290,7 @@ function vPrl(){
   const M=PRL.mons[ym];const closed=M&&M.status==='closed';
   const subs=[['tool','📋 المرتبات (كل التابات)'],['rad','🎯 المراجعة والبونص'],['in','📥 الغيابات والطلبات'],['imp','⇄ نقل من الأداة']];
   if(!subs.some(x=>x[0]===PRL.sub))PRL.sub='tool';
-  if(PRL.sub==='tool')return `<div class="card" style="padding:8px 12px"><div class="bar" style="gap:8px;flex-wrap:wrap"><b>🧾 حساب المرتبات</b>${subs.map(([k,t])=>`<button data-psub="${k}" class="${PRL.sub===k?'pri':''}">${t}</button>`).join('')}<span class="sub">الملفات بتيجي أوتوماتيك من السحب · الحفظ مشفّر</span><span class="sub" id="prlAiSt" style="display:block;width:100%">${prlAiStHTML()}</span></div></div>
+  if(PRL.sub==='tool')return `<div class="card" style="padding:8px 12px"><div class="bar" style="gap:8px;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;margin-bottom:4px"><b>🧾 حساب المرتبات</b>${subs.map(([k,t])=>`<button data-psub="${k}" class="${PRL.sub===k?'pri':''}">${t}</button>`).join('')}<span class="sub">الملفات بتيجي أوتوماتيك من السحب · الحفظ مشفّر</span><span class="sub" id="prlAiSt" style="display:block;width:100%">${prlAiStHTML()}</span></div></div>
    <iframe id="prlFrame" src="prl_tool.html?v=${Date.now()}" title="حساب المرتبات" style="width:100%;height:calc(100vh - 150px);min-height:620px;border:1px solid var(--brd);border-radius:12px;background:#fff;margin-top:8px"></iframe>`;
   let h=`<div class="card"><div class="bar" style="gap:8px;flex-wrap:wrap"><b>🧾 حساب المرتبات</b>
    <select id="prM">${ms.slice().reverse().map(m=>`<option value="${m}"${m===ym?' selected':''}>${ml(m)}${PRL.mons[m]&&PRL.mons[m].status==='closed'?' 🔒':''}</option>`).join('')}</select>

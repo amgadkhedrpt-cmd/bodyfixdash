@@ -25,9 +25,19 @@ select,input[type=month],input[type=search],input[type=password]{padding:6px 9px
 button{padding:6px 12px;border:1px solid var(--brd);border-radius:8px;background:var(--s1);color:var(--t1);cursor:pointer;font-weight:700}
 button.on,button.pri{background:var(--t1);color:var(--s1);border-color:var(--t1)}
 button:disabled{opacity:.5;cursor:default}
-.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:14px;border-bottom:1px solid var(--brd);padding-bottom:8px}
-.tabs button{border:0;background:transparent;color:var(--t2);padding:7px 11px}
+.tabs{display:flex;gap:4px;flex-wrap:nowrap;overflow-x:auto;margin-bottom:14px;border-bottom:1px solid var(--brd);padding-bottom:8px;white-space:nowrap}   /* التابات الداخلية (التغذية / المركز…): صف واحد بيتسحب */
+.tabs button{border:0;background:transparent;color:var(--t2);padding:7px 11px;flex:0 0 auto}
 .tabs button.on{background:var(--s2);color:var(--t1);border-radius:8px}
+/* ☰ قايمة الأقسام: زرار واحد بيفتح الأقسام متقسمة مجموعات */
+#tabs{display:none;position:absolute;z-index:50;top:calc(100% + 4px);inset-inline-start:0;width:min(560px,calc(100vw - 24px));max-height:75vh;overflow:auto;background:var(--s1);border:1px solid var(--brd);border-radius:14px;padding:8px 10px;box-shadow:0 12px 32px rgba(0,0,0,.45);white-space:normal;margin:0}
+#tabs.open{display:block}
+#tabs .tg{font-size:.72rem;color:var(--t3);font-weight:800;margin:8px 4px 4px}
+#tabs button{border:1px solid var(--brd);background:var(--s2);color:var(--t2);padding:6px 10px;margin:3px;border-radius:9px}
+#tabs button.on{background:var(--t1);color:var(--s1);border-color:var(--t1)}
+#navWrap{position:relative;margin-bottom:12px}
+#navBtn{display:inline-flex;align-items:center;gap:6px;font-size:.95rem;padding:8px 14px}
+body.prl-mode header .bar{display:none}   /* 🧾 حساب المرتبات ليه الشهر بتاعه — فلاتر الفرع والتاريخ مالهاش لازمة هنا */
+body.prl-mode .wrap{padding-top:8px}
 .grid{display:grid;gap:12px}
 .g4{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
 .g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr))}
@@ -91,32 +101,17 @@ details summary{cursor:pointer;font-weight:700}
   </div>
 </header>
 <div class="wrap">
+  <div id="navWrap"><button id="navBtn" type="button" aria-haspopup="true" aria-expanded="false">☰ <span id="navCur">الملخص</span> ▾</button>
   <div class="tabs" id="tabs">
-    <button data-t="sum" class="on">الملخص</button>
-    <button data-t="full">📋 الصورة الكاملة</button>
-    <button data-t="pl">الأرباح والخسائر</button>
-    <button data-t="rev">الإيرادات</button>
-    <button data-t="exp">المصروفات</button>
-    <button data-t="pts">المرضى والتحويلات</button>
-    <button data-t="ret">استمرار المرضى</button>
-    <button data-t="apt">المواعيد</button>
-    <button data-t="debt">المديونيات</button>
-    <button data-t="cash">الخزنة</button>
-    <button data-t="dl">التقارير والتنزيل</button>
-    <button data-t="exam">🩺 الكشوفات</button>
-    <button data-t="gr">📈 النمو</button>
-    <button data-t="price">💲 الأسعار</button>
-    <button data-t="occ">🩺 الإشغال</button>
-    <button data-t="cen">🏥 تحليلات المركز</button>
-    <button data-t="cmp">⚖️ الهرم والدقي</button>
-    <button data-t="kpi">🎯 المتابعة الشهرية</button>
-    <button data-t="pay">💼 المرتبات</button>
-    <button data-t="prl">🧾 حساب المرتبات</button>
-    <button data-t="nut">🥗 التغذية</button>
-    <button data-t="calls">📞 المكالمات</button>
-    <button data-t="conf">✔️ التأكيدات</button>
-    <button data-t="data">حالة البيانات</button>
-  </div>
+    <div class="tg">💰 الفلوس</div>
+    <button data-t="sum">الملخص</button><button data-t="full">📋 الصورة الكاملة</button><button data-t="pl">الأرباح والخسائر</button><button data-t="rev">الإيرادات</button><button data-t="exp">المصروفات</button><button data-t="debt">المديونيات</button><button data-t="cash">الخزنة</button><button data-t="price">💲 الأسعار</button><button data-t="gr">📈 النمو</button>
+    <div class="tg">🩺 المرضى والتشغيل</div>
+    <button data-t="pts">المرضى والتحويلات</button><button data-t="ret">استمرار المرضى</button><button data-t="apt">المواعيد</button><button data-t="exam">🩺 الكشوفات</button><button data-t="occ">🩺 الإشغال</button><button data-t="nut">🥗 التغذية</button><button data-t="calls">📞 المكالمات</button><button data-t="conf">✔️ التأكيدات</button>
+    <div class="tg">👥 الموظفين</div>
+    <button data-t="prl">🧾 حساب المرتبات</button><button data-t="pay">💼 المرتبات</button><button data-t="kpi">🎯 المتابعة الشهرية</button>
+    <div class="tg">📊 تقارير</div>
+    <button data-t="cen">🏥 تحليلات المركز</button><button data-t="cmp">⚖️ الهرم والدقي</button><button data-t="dl">التقارير والتنزيل</button><button data-t="data">حالة البيانات</button>
+  </div></div>
   <div id="main"></div>
 </div>
 </div>
@@ -534,6 +529,7 @@ function vData(){const K=RAW.kinds||{},names={pay:'المدفوعات (Payments)
 const VIEWS={sum:[vSum,cSum],pl:[vPL,cPL],rev:[vRev,cRev],exp:[vExp,cExp],pts:[vPts,cPts],ret:[vRet,cRet],apt:[vApt,cApt],debt:[vDebt,cDebt],cash:[vCash,cCash],dl:[vDL,bindDL],data:[vData,null]};
 function render(){
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tab));
+  {const cb=document.querySelector('#tabs button[data-t="'+S.tab+'"]');$('#navCur').textContent=cb?cb.textContent:'الملخص';document.body.classList.toggle('prl-mode',S.tab==='prl')}
   for(const k in CH){CH[k].destroy();delete CH[k]}
   const [v,c]=VIEWS[S.tab]||VIEWS.sum;
   try{$('#main').innerHTML=v();if(c)c()}catch(e){console.error(e);$('#main').innerHTML=`<div class="card">حصل خطأ في العرض: ${esc(e.message)}</div>`}
@@ -546,7 +542,11 @@ function start(){
   $('#fFrom').min=$('#fTo').min=first;$('#fFrom').max=$('#fTo').max=last;$('#fBranch').value=S.b;
   S.from=first;S.to=last;$('#fFrom').value=first;$('#fTo').value=last;render();
 }
-$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;S.tab=b.dataset.t;try{localStorage.setItem('fin_tab',S.tab)}catch(x){}render()});
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;S.tab=b.dataset.t;try{localStorage.setItem('fin_tab',S.tab)}catch(x){}navOpen(false);render();window.scrollTo(0,0)});
+function navOpen(on){$('#tabs').classList.toggle('open',on);$('#navBtn').setAttribute('aria-expanded',on?'true':'false')}
+$('#navBtn').addEventListener('click',e=>{e.stopPropagation();navOpen(!$('#tabs').classList.contains('open'))});
+document.addEventListener('click',e=>{if(!e.target.closest('#navWrap'))navOpen(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')navOpen(false)});
 $('#fBranch').onchange=e=>{S.b=e.target.value;try{localStorage.setItem('fin_b',S.b)}catch(x){}render()};
 $('#fFrom').onchange=e=>{if(e.target.value){S.from=e.target.value;if(S.from>S.to)S.to=S.from,$('#fTo').value=S.to;render()}};
 $('#fTo').onchange=e=>{if(e.target.value){S.to=e.target.value;if(S.to<S.from)S.from=S.to,$('#fFrom').value=S.from;render()}};

@@ -107,7 +107,7 @@ def main():
             y, m = int(ym[:4]), int(ym[5:7]) - 1
             if m == 0: y, m = y - 1, 12
             prev = D("mon-%04d-%02d" % (y, m)) or {}
-            keep = ['loanMonths','workshop','fileBonusQty','fileBonusQlt','kpiRes','kpiResp','kpiTime','kpiRev','hygPC','eqPC','roomPC','cleanSched','autoOT']
+            keep = ['loanMonths','fileBonusQty','fileBonusQlt','kpiRes','kpiResp','kpiTime','kpiRev','hygPC','eqPC','roomPC','cleanSched','autoOT']
             inp = {}
             for n, I in (prev.get("inputs") or {}).items():
                 o = {k: I[k] for k in keep if I.get(k) not in (None, "")}

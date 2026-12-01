@@ -397,7 +397,7 @@ async function prlExcel(ym,P){if(!window.XLSX&&!(await loadLib('XLSX'))){alert('
   XLSX.writeFile(wb,`مرتبات BodyFix ${ml(ym)}.xlsx`)}
 // ---------------- actions ----------------
 function prlNewMonth(ym){const p=PRL.mons[prlAddM(ym,-1)];PRL.mons[ym]={inputs:{},dayOverrides:[],leaves:[],docErrFactor:1,punchErrFactor:0,fz:{},penaltyEdits:{},permDec:{},status:'open',created:new Date().toISOString()};
-  if(p&&p.inputs){const keep=['loanMonths','workshop','fileBonusQty','fileBonusQlt','kpiRes','kpiResp','kpiTime','kpiRev','hygPC','eqPC','roomPC','cleanSched','autoOT'];
+  if(p&&p.inputs){const keep=['loanMonths','fileBonusQty','fileBonusQlt','kpiRes','kpiResp','kpiTime','kpiRev','hygPC','eqPC','roomPC','cleanSched','autoOT'];
     for(const [n,I] of Object.entries(p.inputs)){const o={};for(const k of keep)if(I[k]!=null&&I[k]!=='')o[k]=I[k];if(Object.keys(o).length)PRL.mons[ym].inputs[n]=o}}PRL.dirty=true;PRL.stale=true}
 async function prlFetchTrk(ym){const url=(()=>{try{return localStorage.getItem('attScriptUrl')}catch(e){return ''}})()||'https://script.google.com/macros/s/AKfycbz1IT5SQheUyc1OHYJW-MyA5ALGukul3guWqYSsNOcwjhZhVOFPng1fdfkkCE_yZYoy/exec';
   const q=Math.ceil(+ym.slice(5,7)/3);const d=await prlGetJ(url,{action:'getAttendance',quarter:q});

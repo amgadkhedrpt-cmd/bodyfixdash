@@ -28,7 +28,9 @@ async function prlGet(name){const m=prlDoc(await prlCall({action:'get',path:'prl
   const parts=await Promise.all(Array.from({length:m.n},(_,i)=>prlCall({action:'get',path:`prl/c/${name}/${m.slot}/${i}`}).then(j=>(prlDoc(j)||{}).s||'')));
   const ct=parts.join('');if(ct.length!==m.len)throw new Error('partial '+name);
   const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(m.iv)},PRL.key,b64(ct));return Object.assign(JSON.parse(await ungz(new Uint8Array(pt))),{_slot:m.slot})}
-async function prlPut(name,obj,say){if(!PRL.keyOk)throw new Error('المفتاح مش متأكد منه — الحفظ موقوف');const o=Object.assign({},obj);const slot=o._slot==='A'?'B':'A';delete o._slot;
+async function prlPut(name,obj,say){if(!PRL.keyOk)throw new Error('المفتاح مش متأكد منه — الحفظ موقوف');
+  // a month that didn't load fully must never be saved: the page would write an almost-empty month over the real one
+  if((PRL.badDocs||[]).includes(name)){alert('بيانات الشهر ده ما اتحمّلتش كاملة، فالحفظ اتمنع عشان ما يمسحش حاجة. اعمل تحديث للصفحة وجرّب تاني.');throw new Error('doc not loaded: '+name)}const o=Object.assign({},obj);const slot=o._slot==='A'?'B':'A';delete o._slot;
   const iv=crypto.getRandomValues(new Uint8Array(12));const s=u8b64(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},PRL.key,await gz(JSON.stringify(o)))));
   const CH=40000,n=Math.max(1,Math.ceil(s.length/CH)),items=Array.from({length:n},(_,i)=>({path:`prl/c/${name}/${slot}/${i}`,data:{s:s.slice(i*CH,(i+1)*CH)}}));
   for(let i=0;i<items.length;i+=6){if(say)say(`بيحفظ… ${Math.min(i+6,items.length)}/${items.length}`);await prlCall({action:'batch',items:items.slice(i,i+6)})}
@@ -65,7 +67,9 @@ async function prlLoad(force){
   const say=t=>{PRL.st='بيحمّل إعدادات المرتبات… '+t;const el=document.getElementById('prlLoadSt');if(el)el.textContent=PRL.st};
   try{say('(الفهرس)');const idx=await prlGet('idx');PRL.idx=idx||{mons:[],_slot:null};say('(الموظفين)');PRL.cfg=idx?await prlGet('cfg'):null;
     const ms=(PRL.idx.mons||[]);let dn=0;say(`(الشهور 0/${ms.length})`);
-    const docs=[];for(let i=0;i<ms.length;i+=2){const part=await Promise.all(ms.slice(i,i+2).map(m=>prlGet('mon-'+m).catch(e=>({_err:String(e.message||e)}))));docs.push(...part);dn+=part.length;say(`(الشهور ${dn}/${ms.length})`)}
+    const tryGet=async m=>{let last;for(let t=0;t<3;t++){try{return await prlGet('mon-'+m)}catch(e){last=e;await new Promise(r=>setTimeout(r,1500*(t+1)))}}return {_err:String(last&&last.message||last)}};   // a read during a save can come back partial: retry before giving up
+    const docs=[];for(let i=0;i<ms.length;i+=2){const part=await Promise.all(ms.slice(i,i+2).map(tryGet));docs.push(...part);dn+=part.length;say(`(الشهور ${dn}/${ms.length})`)}
+    PRL.badDocs=ms.filter((m,i)=>!docs[i]||docs[i]._err).map(m=>'mon-'+m);if(PRL.badDocs.length)setTimeout(()=>alert('شهر '+PRL.badDocs.map(x=>x.slice(4)).join('، ')+' ما اتحمّلش كامل. اعمل تحديث للصفحة قبل أي تعديل.'),50);
     PRL.mons={};ms.forEach((m,i)=>{if(docs[i]&&!docs[i]._err)PRL.mons[m]=docs[i]});
     PRL.loaded=true;PRL.st=PRL.cfg?'':'empty';setTimeout(prlAutoIn,500)}
   catch(e){PRL.st='ما قدرتش أحمّل إعدادات المرتبات ('+esc(e.message||e)+') — جرّب تاني.'}

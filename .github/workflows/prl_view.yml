@@ -1,0 +1,27 @@
+name: payroll read-only view
+on:
+  push:
+    paths: ['data/prl_view.enc']
+concurrency:
+  group: prl-view
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-playwright-${{ runner.os }}
+      - run: pip install -q playwright cryptography
+      - run: if command -v google-chrome >/dev/null 2>&1; then echo chrome; else python -m playwright install --with-deps chromium; fi
+      - name: Compute
+        env:
+          FIN_PASS:  ${{ secrets.FIN_PASS }}
+          SHEET_KEY: ${{ secrets.SHEET_KEY }}
+          SHEET_URL: https://script.google.com/macros/s/AKfycbzZGsDjI5dBNQi5YrD2nFQtlayUmhNmj0PO68nJeqPNL4qhYTqNk-YZJg5obR-gEAA/exec
+        run: python prl_view.py

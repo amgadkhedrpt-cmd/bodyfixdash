@@ -138,7 +138,8 @@ def main():
     print("RESULT: ok, %d ops, %d docs saved" % (len(cmd.get("ops", [])), len(dirty)))
     if cmd.get("reply"): print("REPLY:" + json.dumps(seal_to(cmd["reply"], reply)))
 
-try:
-    main()
-except Exception as e:
-    print("RESULT: failed —", type(e).__name__, str(e)[:120]); sys.exit(1)
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as e:
+        print("RESULT: failed —", type(e).__name__, str(e)[:120]); sys.exit(1)

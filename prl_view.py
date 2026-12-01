@@ -1,0 +1,46 @@
+# 🔍 قراءة فقط: بيفتح صفحة المرتبات (fin.html) في متصفح من غير شاشة، ويحسب شهر بنفس كود الصفحة، ويرجّع النتيجة متشفّرة لجلسة Claude.
+# الأمر بييجي متشفّر في data/prl_view.enc (نفس مفتاح قناة prl_cmd). أي طلب كتابة للشيت بيتقفل — الصفحة ما تقدرش تعدّل حاجة.
+import json, os, sys
+os.environ.setdefault("SHEET_URL", ""); os.environ.setdefault("SHEET_KEY", "")
+from prl_cmd import open_box, seal_to, PASS, URL, KEY
+from playwright.sync_api import sync_playwright
+
+def main():
+    cmd = open_box(json.load(open("data/prl_view.enc"))); ym = cmd["ym"]
+    root = os.path.abspath("."); blocked = [0]
+    with sync_playwright() as p:
+        try: b = p.chromium.launch(channel="chrome")
+        except Exception: b = p.chromium.launch()
+        pg = b.new_page()
+        pg.add_init_script("try{localStorage.setItem('bf_sheet_cfg', %s)}catch(e){}" % json.dumps(json.dumps({"url": URL, "key": KEY})))
+        def route(r):
+            u = r.request.url
+            if u.startswith(URL) and r.request.method == "POST":
+                try: act = json.loads(r.request.post_data or "{}").get("action")
+                except Exception: act = None
+                if act != "get": blocked[0] += 1; return r.abort()
+            if "raw.githubusercontent.com" in u and "/data/" in u:
+                f = os.path.join(root, "data", u.split("/data/")[-1].split("?")[0])
+                if os.path.exists(f): return r.fulfill(path=f, content_type="application/json")
+            return r.continue_()
+        pg.route("**/*", route)
+        pg.goto("file://" + os.path.join(root, "fin.html"), wait_until="domcontentloaded", timeout=60000)
+        pg.fill("#pw", PASS); pg.click("#unlockBtn")
+        pg.wait_for_function("()=>typeof RAW!=='undefined'&&RAW", timeout=180000)
+        pg.evaluate("pw=>prlKeyInit(pw)", PASS)
+        pg.wait_for_function("()=>PRL.keyOk||String(PRL.keySt||'').startsWith('err')", timeout=120000)
+        pg.evaluate("()=>{S.tab='prl';return prlLoad(true)}")
+        pg.wait_for_function("()=>PRL.loaded&&PRL.cfg", timeout=240000)
+        res = pg.evaluate("""ym=>{const P=prlCompute(ym);const pv=PRL.mons[prlAddM(ym,-1)]||{};
+          return {ym, emps:P.emps.map(x=>({name:x.name,job:x.job,grand:Math.round(x.grand),parts:Object.fromEntries(Object.entries(PP.breakdown(x)).map(([k,v])=>[k,Math.round(v)])),
+            bonusDays:x.bonusDays||0,bonusCash:x.bonusCash||0,bonusNote:(x.notes&&x.notes.bonus)||'',attDays:x.attDays,ut:x.ut,lateDays:x.lateDays||0,penDays:x.penDays||0,loan:x.loan||0})),
+            prev:(pv.snap&&pv.snap.emps)||null}}""", ym)
+        b.close()
+    res["blockedWrites"] = blocked[0]
+    print("RESULT: ok,", len(res["emps"]), "employees, blocked writes:", blocked[0])
+    print("REPLY:" + json.dumps(seal_to(cmd["reply"], res)))
+
+try:
+    main()
+except Exception as e:
+    print("RESULT: failed —", type(e).__name__, str(e)[:160]); sys.exit(1)

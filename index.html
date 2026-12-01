@@ -14081,8 +14081,8 @@ function planOwner0(t,g){
   if(g==='dup') return '';
   var dov=planDayOv(t,g); if(dov) return dov;   // 📌 توزيع خاص ليوم معين (بيخلص لوحده بعد اليوم ده)
   // 📞 تأكيد مواعيد بكره في الدقي: مسئولة الصبح (بسنت) — واللي لسه ما اتأكدش بعد تغيير الشيفت يكمّله المسائي (جورجينا) · اللي اتعمل يفضل محسوب على اللي عملته
-  if(g==='conf'&&t.br==='FIX ZONE'&&planCairoH(new Date().toISOString())>=17){ var st0=''; try{ st0=planState(t); }catch(e){}
-    if(st0!=='done') return planNormName((PLAN_ROLES['FIX ZONE']||{}).DE||''); }
+  if(g==='conf'&&t.br==='FIX ZONE'&&planCairoH(new Date().toISOString())>=17){   // من غير planState — هي نفسها بتسأل عن صاحبة المهمة (كانت بتلف على نفسها وتهنّج الصفحة)
+    var sc0=PLAN_ST[t.key]||{}; if(!(t.sys||sc0.s==='done'||sc0.s==='ref')) return planNormName((PLAN_ROLES['FIX ZONE']||{}).DE||''); }
   if((g==='debt'||g==='debtph')&&planPaidNote(t)) return planNormName((PLAN_ROLES['BODYFIX Center']||{}).L||PLAN_INV_OWNER_DEF);
   var ov=planAMOv(t.br);
   if(ov){ var tdo=(ALERTS_DATA&&ALERTS_DATA.today)||'', ao=PLAN_ST['asg|'+tdo+'|'+t.sec+'|'+g+'|'+t.br];

@@ -27,14 +27,14 @@ const prlDoc=j=>{let d=j&&j.doc;if(d&&d.data&&typeof d.data==='object'&&!('s' in
 async function prlGet(name){const m=prlDoc(await prlCall({action:'get',path:'prl/m/'+name}));if(!m||!m.n)return null;
   const parts=await Promise.all(Array.from({length:m.n},(_,i)=>prlCall({action:'get',path:`prl/c/${name}/${m.slot}/${i}`}).then(j=>(prlDoc(j)||{}).s||'')));
   const ct=parts.join('');if(ct.length!==m.len)throw new Error('partial '+name);
-  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(m.iv)},PRL.key,b64(ct));return Object.assign(JSON.parse(await ungz(new Uint8Array(pt))),{_slot:m.slot,_at:m.at})}
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(m.iv)},PRL.key,b64(ct));(PRL.known=PRL.known||{})[name]=m.at;return Object.assign(JSON.parse(await ungz(new Uint8Array(pt))),{_slot:m.slot,_at:m.at})}
 // one save at a time: two overlapping saves of the same month once left the card from one and the pieces from the other (Nov, 1/12)
 function prlPut(name,obj,say){const run=()=>prlPut0(name,obj,say);const p=(PRL.saveQ||Promise.resolve()).then(run,run);PRL.saveQ=p.catch(()=>{});return p}
 async function prlPut0(name,obj,say){if(!PRL.keyOk)throw new Error('المفتاح مش متأكد منه — الحفظ موقوف');
   // a month that didn't load fully must never be saved: the page would write an almost-empty month over the real one
   if((PRL.badDocs||[]).includes(name)){alert('بيانات الشهر ده ما اتحمّلتش كاملة، فالحفظ اتمنع عشان ما يمسحش حاجة. اعمل تحديث للصفحة وجرّب تاني.');throw new Error('doc not loaded: '+name)}const cur=prlDoc(await prlCall({action:'get',path:'prl/m/'+name}));
   // saved from somewhere else (Claude, another tab or device) after this page read it → don't write over it
-  if(cur&&cur.n&&cur.at!==obj._at){PRL.badDocs=[...new Set([...(PRL.badDocs||[]),name])];alert('البيانات دي اتعدّلت من مكان تاني (Claude أو جهاز/تابة تانية) بعد ما فتحت الصفحة، فالحفظ اتمنع عشان ما يمسحش التعديل ده. اعمل تحديث للصفحة وبعدين عدّل.');throw new Error('conflict: '+name)}
+  const mine=(PRL.known||{})[name]!==undefined?PRL.known[name]:obj._at;if(cur&&cur.n&&cur.at!==mine){PRL.badDocs=[...new Set([...(PRL.badDocs||[]),name])];alert('البيانات دي اتعدّلت من مكان تاني (Claude أو جهاز/تابة تانية) بعد ما فتحت الصفحة، فالحفظ اتمنع عشان ما يمسحش التعديل ده. اعمل تحديث للصفحة وبعدين عدّل.');throw new Error('conflict: '+name)}
   const o=Object.assign({},obj);const slot=cur&&cur.slot==='A'?'B':'A';delete o._slot;delete o._at;
   const iv=crypto.getRandomValues(new Uint8Array(12));const s=u8b64(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},PRL.key,await gz(JSON.stringify(o)))));
   const CH=40000,n=Math.max(1,Math.ceil(s.length/CH)),items=Array.from({length:n},(_,i)=>({path:`prl/c/${name}/${slot}/${i}`,data:{s:s.slice(i*CH,(i+1)*CH)}}));
@@ -43,7 +43,7 @@ async function prlPut0(name,obj,say){if(!PRL.keyOk)throw new Error('المفتا
   // read it back: the card must be ours and the pieces must add up — otherwise say so now, not next time it's opened
   const chk=prlDoc(await prlCall({action:'get',path:'prl/m/'+name}))||{};const got=(await Promise.all(items.map(x=>prlCall({action:'get',path:x.path}).then(j=>((prlDoc(j)||{}).s||'').length)))).reduce((a,b)=>a+b,0);
   if(chk.at!==at||got!==s.length){PRL.badDocs=[...new Set([...(PRL.badDocs||[]),name])];alert('الحفظ ما اكتملش صح ('+name+'). ما تعدّلش حاجة تانية وكلّم Claude.');throw new Error('verify failed: '+name)}
-  obj._slot=slot;obj._at=at;return true}
+  (PRL.known=PRL.known||{})[name]=at;obj._slot=slot;obj._at=at;return true}
 // own key (PBKDF2 of the page password + a salt kept in the collection sheet) — doesn't wait for the requests store
 // does this key open the stored data? (no data yet = any key is fine)
 async function prlKeyOk(key){const m=prlDoc(await prlCall({action:'get',path:'prl/m/idx'}));if(!m||!m.n)return 'empty';

@@ -138,6 +138,10 @@ button.mini{font-size:12.5px;padding:3px 10px;margin-inline-start:6px;min-height
 button.mini.sug{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .bigwarn{font-size:15px;border-width:2px;padding:14px 16px}.bigwarn b{font-size:16px}
 input.autov{font-style:italic;background:var(--accent-soft)}
+.stepsbar{position:sticky;top:0;z-index:12;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:12px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.stph{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.stpbar{flex:0 1 160px;height:8px;border-radius:99px;background:var(--line);overflow:hidden;min-width:80px}.stpbar i{display:block;height:100%;background:var(--accent)}
+.stpc{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.stp{font-size:12px;padding:3px 9px;border-radius:99px;border:1px solid var(--line);background:transparent;cursor:pointer}.stp.ok{opacity:.6}.stp.cur{border-color:var(--accent);font-weight:700}
+.stpd{margin-top:8px;display:flex;flex-direction:column;gap:5px}.stpr{font-size:13px}.stpr.ok{opacity:.6}
 .sheet .backfab{z-index:25}.backfab{position:fixed;z-index:15;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:16px;padding:10px 16px;border-radius:999px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.3)}
 .sheet .in.pop{width:min(1100px,100%)}
 .rqd{display:inline-block;vertical-align:top;font-size:12.5px}.rqd>summary{cursor:pointer;list-style:none;display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid var(--line);background:var(--surface);white-space:nowrap}.rqd>summary::-webkit-details-marker{display:none}.rqd[open]{display:block;margin:4px 0}.rqc{border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin-top:4px;background:var(--surface);line-height:1.6;white-space:normal;font-family:inherit}
@@ -1665,7 +1669,7 @@ function newEmps(P) {
 }
 function newEmpPanel(P) {
   const L = newEmps(P); if (!L.length) return '';
-  return `<section class="panel" style="border:2px solid var(--warn, #d9a400)"><h2>👤 موظفين جداد في ${ml(S.ym)} (${L.length})</h2><p class="sub">الأسامي دي ظهرت في ملفات الشهر ومش متسجلة في الموظفين، فمرتبها مش بيتحسب. ارفع عقد / عرض العمل والأداة تطلّع البيانات منه، أو لو الاسم ده لموظف موجود اختاره. الشهر مش هيتقفل غير لما كلهم يتحلّوا.</p>
+  return `<section class="panel" id="newEmpP" style="border:2px solid var(--warn, #d9a400)"><h2>👤 موظفين جداد في ${ml(S.ym)} (${L.length})</h2><p class="sub">الأسامي دي ظهرت في ملفات الشهر ومش متسجلة في الموظفين، فمرتبها مش بيتحسب. ارفع عقد / عرض العمل والأداة تطلّع البيانات منه، أو لو الاسم ده لموظف موجود اختاره. الشهر مش هيتقفل غير لما كلهم يتحلّوا.</p>
    <div class="tbl"><table><thead><tr><th>الاسم</th><th>ظهر في</th><th>أول يوم</th><th></th></tr></thead><tbody>${L.map(x => `<tr><td><b>${esc(x.n)}</b></td><td>${esc(x.w.join('، '))}</td><td class="num">${x.d ? x.d.slice(8) + '/' + x.d.slice(5, 7) : '—'}</td><td>${S.canWrite ? `<div class="row" style="gap:6px;flex-wrap:wrap"><label class="slotbtn need">📄 ارفع العقد<input type="file" class="vh" data-neoffer="${esc(x.n)}" accept=".pdf"></label><select data-nealias="${esc(x.n)}" aria-label="ربط ${esc(x.n)}"><option value="?">ده مش جديد، ده…</option>${S.cfg.employees.filter(e => e.active !== false).map(e => `<option value="${esc(e.name)}">${esc(e.name)}</option>`).join('')}</select><button type="button" class="mini" data-neign="${esc(x.n)}">مش موظف</button></div>` : ''}</td></tr>`).join('')}</tbody></table></div></section>`;
 }
 function bindNewEmp() {
@@ -1680,9 +1684,9 @@ function render() {
   let unk = Object.values(P.unknown).reduce((s, a) => s + a.length, 0); if (P.hasData) { try { const A = alerts(P); const dis = new Set(mon().dismissed || []); unk += Object.values(A).reduce((s, a) => s + a.filter(x => !isDis(dis, x)).length, 0) } catch (e) { console.error(e) } }
   const bd = $('#tabs button[data-t=month] .badge'); if (bd) { bd.hidden = !unk; bd.textContent = unk }
   const V = { month: viewMonth, pay: viewPay, att: viewAtt, comp: viewComp, pen: viewPen, ana: viewAna, fz: viewFz, perf: viewPerf, emp: viewEmp, rules: viewRules, out: viewOut }[S.tab] || viewMonth;
-  $('#main').innerHTML = (['month', 'pay'].includes(S.tab) ? newEmpPanel(P) : '') + V(P);
+  $('#main').innerHTML = stepsBar(P) + (['month', 'pay'].includes(S.tab) ? newEmpPanel(P) : '') + V(P);
   ({ month: bindMonth, pay: bindPay, att: bindAtt, comp: bindComp, pen: bindPen, ana: bindAna, fz: bindFz, perf: bindPerf, emp: bindEmp, rules: bindRules, out: bindOut }[S.tab] || (() => { }))(P);
-  bindNewEmp();
+  bindNewEmp(); bindSteps();
   // controls that can appear on any tab (the missing-data banner)
   $$('[data-slotadd]').forEach(i => { i.onchange = e => { const fs = [...e.target.files]; const k = i.dataset.slotadd; e.target.value = ''; if (fs.length) { S.tab = 'month'; handleFiles(fs, { slot: k, append: k }) } } });
   $$('[data-go]').forEach(b => { b.onclick = ev => { ev.stopPropagation(); goAlert(b.dataset.go) } });
@@ -2097,6 +2101,69 @@ function alertReqs(a) {
   const e = a.emp; if (!e) return ''; const t = String(a.txt || '').replace(/<[^>]+>/g, ''), D = new Set(a.days || []);
   for (const m of t.matchAll(/(?<![\d/])(\d{1,2})\/(\d{1,2})(?![\d/])/g)) { const mo = +m[2], d = +m[1]; if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31 && String(mo).padStart(2, '0') === S.ym.slice(5)) D.add(S.ym + '-' + String(d).padStart(2, '0')) }
   return [...D].sort().map(d => { const c = reqChip(e, d); return c ? c.replace('📝 الطلب', `📝 طلب ${+d.slice(8)}/${+d.slice(5, 7)}`) : '' }).join('');
+}
+// ---- 🧭 خطوات قفل الشهر: شريط ثابت فوق كل التابات — انت فين، وإيه الخطوة الجاية ----
+function alertItems(P) {
+  const A0 = alerts(P), dis = new Set(mon().dismissed || []), mute = new Set(S.cfg.muteAlerts || []), L = [];
+  for (const g of ['files', 'att', 'pay', 'pen']) for (const a of (A0[g] || [])) { a.key = key(a); a.type = alertType(a); a.g = g; if (isDis(dis, a) || mute.has(a.type)) continue; a.lv = alertLvl(a); L.push(a) }
+  return L;
+}
+const STEP_RX = { perm: /عدّى حد الأذونات/, trk: /مختلفين بين التريكر/, kpi: /^KPIs لسه/, abs: /غياب من غير بصمة ولا تريكر|نص يوم غياب/,
+  emp: /البصمة بقت مختلفة عن جدوله|مالوش أيام شغل|الفرع مش محدد|ترك عمل|مالوش ولا بصمة|ميعاد إعادة التقييم|موظف جديد|مش موظف|عرض الشغل/ };
+function closeSteps(P) {
+  const L = alertItems(P), txt = a => String(a.txt || '').replace(/<[^>]+>/g, ''), R = L.filter(a => a.lv === 'r'), F = mon().steps || {};
+  const pick = rx => R.filter(a => rx.test(txt(a))), used = new Set();
+  const take = arr => { arr.forEach(a => used.add(a)); return arr };
+  const files = take(R.filter(a => a.g === 'files')), trk = take(pick(STEP_RX.trk)), perm = take(pick(STEP_RX.perm)), kpi = take(pick(STEP_RX.kpi)), emp = take(pick(STEP_RX.emp));
+  let ne = []; try { ne = newEmps(P) } catch (e) { }
+  const other = R.filter(a => !used.has(a));
+  const abs = L.filter(a => a.lv === 'y' && STEP_RX.abs.test(txt(a))), big = L.filter(a => /المرتب قبل السلف|السلفة .* أكتر من نص/.test(txt(a)));
+  const I = mon().inputs || {}, revOf = br => { const v = P.emps.filter(x => x.job === 'Secretary' && x.D.branchKey === br).map(x => +((I[x.name] || {}).kpiRev ?? 0)); return v.length ? [...new Set(v.map(x => Math.round(x * 1000) / 10))].join('/') + '%' : '—' };
+  return [
+    { k: 'files', t: 'الملفات', n: files.length, items: files },
+    { k: 'trk', t: 'البصمة والتريكر', n: trk.length, items: trk },
+    { k: 'perm', t: 'الأذونات', n: perm.length, items: perm },
+    { k: 'emp', t: 'الموظفين', n: emp.length + ne.length, items: emp, ne },
+    { k: 'abs', t: 'الغياب', n: F.abs ? 0 : abs.length, manual: true, done0: !!F.abs, items: abs, hint: `${abs.length} سطر غياب/نص يوم اتحسب لوحده — بص على «📝 الطلب» و«✕ مش غياب»` },
+    { k: 'kpi', t: 'الـ KPIs', n: kpi.length, items: kpi },
+    { k: 'bonus', t: 'البونصات', n: F.bonus ? 0 : 1, manual: true, done0: !!F.bonus, hint: `بونص الإيراد دلوقتي: الهرم ${revOf('H')} · الدقي ${revOf('D')} — ومكافآت الخطة وأي مكافأة` },
+    { k: 'review', t: 'المراجعة الأخيرة', n: other.length + (F.review ? 0 : 1), manual: true, done0: !!F.review && !other.length, items: other, hint: `${big.length} تغيير كبير في المرتبات/السلف${other.length ? ` · ${other.length} تنبيه تاني محتاج قرار` : ''}` },
+    { k: 'close', t: 'قفل الشهر', n: closed() ? 0 : 1 }
+  ].map(x => ({ ...x, done: x.n === 0 }));
+}
+function stepsBar(P) {
+  if (S.stepsOpen === undefined) { try { S.stepsOpen = !!localStorage.getItem('bfp_steps') } catch (e) { S.stepsOpen = false } }
+  if (!P || !P.hasData || S.tab === 'setup') return '';
+  let St; try { St = closeSteps(P) } catch (e) { console.error(e); return '' }
+  const d = St.filter(x => x.done).length, nx = St.find(x => !x.done), pc = Math.round(d / St.length * 100);
+  const chip = (x, i) => `<button type="button" class="stp${x.done ? ' ok' : x === nx ? ' cur' : ''}" data-step="${x.k}">${x.done ? '✅' : x === nx ? '▶' : '○'} ${i + 1}. ${x.t}${!x.done && x.n && !x.manual && x.k !== 'close' ? ` <b>(${x.n})</b>` : ''}</button>`;
+  const det = S.stepsOpen ? `<div class="stpd">${St.map((x, i) => `<div class="stpr${x.done ? ' ok' : ''}"><b>${x.done ? '✅' : '○'} ${i + 1}. ${x.t}</b> <span class="muted">${x.done ? 'خلصت' : x.hint || (x.k === 'close' ? 'لما كل اللي فوق يخلص' : `${x.n} فاضل`)}</span>
+    ${!x.done ? ` <button type="button" class="mini" data-step="${x.k}">روح لها</button>` : ''}${x.manual && S.canWrite && !closed() ? ` <button type="button" class="ghost mini" data-stepok="${x.k}">${x.done0 ? '↩ لسه' : '✓ راجعتها'}</button>` : ''}</div>`).join('')}</div>` : '';
+  return `<div class="stepsbar" id="stepsBar"><div class="stph"><button type="button" class="ghost mini" id="stpTog" title="التفاصيل">${S.stepsOpen ? '▴' : '▾'}</button><b>🧭 قفل ${ml(S.ym)}</b>
+    <span class="stpbar"><i style="width:${pc}%"></i></span><span class="muted">${d} من ${St.length}</span>
+    ${nx ? `<button type="button" class="pri mini" data-step="${nx.k}">▶ الخطوة الجاية: ${nx.t}</button>` : '<span class="chip gain">كله خلص ✓</span>'}</div>
+    <div class="stpc">${St.map(chip).join('')}</div>${det}</div>`;
+}
+function goToAlert(a) {
+  S.tab = 'month'; render();
+  setTimeout(() => { const b = a && $(`#alerts [data-dismiss="${a.key}"]`); const li = b && b.closest('li'); const el = li || $('#alerts'); if (!el) return;
+    const dt = el.closest('details'); if (dt) dt.open = true; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600) }, 60);
+}
+function goStep(k) {
+  const P = compute(), x = closeSteps(P).find(s => s.k === k); if (!x) return; const a = (x.items || [])[0];
+  const sc = sel => setTimeout(() => { const el = $(sel); if (el) { el.scrollIntoView({ block: 'start', behavior: 'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600) } }, 60);
+  if (k === 'trk' && a && a.emp) { openPop('trk', a.emp); return }
+  if (k === 'kpi') { openPop('kpi', ''); return }
+  if (k === 'emp' && !a && x.ne && x.ne.length) { S.tab = 'month'; render(); sc('#newEmpP'); return }
+  if (k === 'bonus') { S.tab = 'pay'; render(); sc('#dedP'); return }
+  if (k === 'close') { S.tab = 'month'; render(); sc('#closeM'); return }
+  if (k === 'files' && !a) { S.tab = 'month'; render(); sc('#alerts'); return }
+  goToAlert(a);
+}
+function bindSteps() {
+  $('#stpTog')?.addEventListener('click', () => { S.stepsOpen = !S.stepsOpen; try { localStorage.setItem('bfp_steps', S.stepsOpen ? '1' : '') } catch (e) { } render() });
+  $$('#stepsBar [data-step]').forEach(b => b.onclick = ev => { ev.stopPropagation(); goStep(b.dataset.step) });
+  $$('#stepsBar [data-stepok]').forEach(b => b.onclick = async ev => { ev.stopPropagation(); const k = b.dataset.stepok, F = { ...(mon().steps || {}) }; if (F[k]) delete F[k]; else F[k] = new Date().toISOString(); await setMon({ steps: F }, F[k] ? 'اتعلّمت ✓' : 'رجعت') });
 }
 function alertActs(a, g) {
   const t = a.txt.replace(/<[^>]+>/g, ''), e = a.emp || '', L = [];

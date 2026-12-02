@@ -19,6 +19,8 @@ def main():
                 try: act = json.loads(r.request.post_data or "{}").get("action")
                 except Exception: act = None
                 if act != "get": blocked[0] += 1; return r.abort()
+            if "alerts.json" in u and os.path.exists(os.path.join(root, "alerts.json")):
+                return r.fulfill(path=os.path.join(root, "alerts.json"), content_type="application/json")
             if "raw.githubusercontent.com" in u and "/data/" in u:
                 f = os.path.join(root, "data", u.split("/data/")[-1].split("?")[0])
                 if os.path.exists(f): return r.fulfill(path=f, content_type="application/json")

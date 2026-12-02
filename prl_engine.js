@@ -940,10 +940,18 @@ function retention(cfg, hist, patients, ym, resolve) {
   return { months, per, pats, avg: tot.c ? tot.h / tot.c : null, hasData: hist.length > 0 && patients.length > 0 };
 }
 // ---------- top performers: a 0-100 score inside each job ----------
-function performance(P, ret, rules) {
+function performance(P, ret, rules, pat) {
   const W = rules.perf || {}; const out = {};
+  // patients' outcome per doctor (dashboard «doc_perf», last 6 months): Medicolize doctor names → payroll names
+  const PT = {}; if (pat && pat.docs && pat.resolve) for (const [dn, v] of Object.entries(pat.docs)) { let n; try { n = pat.resolve(dn) } catch (e) { n = null } if (!n) continue;
+    const o = PT[n] = PT[n] || { cp: [0, 0], rn: [0, 0], dr: [0, 0], mt: [0, 0] }; const g = (k, i) => num(((v[k] || [])[i]) || 0);
+    o.cp[0] += g('cp', 0); o.cp[1] += g('cp', 1); o.rn[0] += g('renew', 1); o.rn[1] += g('renew', 0); o.dr[0] += g('drop', 0) - g('drop', 1); o.dr[1] += g('drop', 0); o.mt[0] += g('mt', 0); o.mt[1] += g('mt', 0) + g('mt', 1) }
+  const ptAvg = k => { let a = 0, b = 0; for (const o of Object.values(PT)) { a += o[k][0]; b += o[k][1] } return b ? a / b : null };
+  const AV = { cp: ptAvg('cp'), rn: ptAvg('rn'), dr: ptAvg('dr'), mt: ptAvg('mt') }, hasPat = Object.keys(PT).length > 0;
+  const shr = (o, k) => { const a = AV[k]; if (a == null) return null; const [s, n] = o ? o[k] : [0, 0]; return (s + a * 5) / (n + 5) };   // few patients lean to the team average
+  const preOf = x => x.att.filter(r => r.kind === 'absent' && r.prejoin).length;
   const sessCount = x => Object.values(x.D.sessions || {}).reduce((s, v) => s + num(v.n), 0);
-  const commitScore = x => { const pts = x.ut * 3 + x.delays * 1 + x.att.filter(r => r.kind === 'err').length * 0.5 + x.penalties.filter(p => !p.off).length * 3 + (x.lateDays || 0) * 2; return Math.max(0, 1 - pts / 20) };
+  const commitScore = x => { const pts = Math.max(0, x.ut - preOf(x)) * 3 + x.delays * 1 + x.att.filter(r => r.kind === 'err').length * 0.5 + x.penalties.filter(p => !p.off).length * 3 + (x.lateDays || 0) * 2; return Math.max(0, 1 - pts / 20) };
   for (const job of JOBS) {
     const L = P.emps.filter(x => x.job === job && x.attDays > 0); if (!L.length) continue;
     const perDay = L.map(x => sessCount(x) / Math.max(1, x.attDays)); const mx = Math.max(0.0001, ...perDay);
@@ -953,10 +961,18 @@ function performance(P, ret, rules) {
       if (job === 'Physical therapist') {
         const fr = x.fileReq ? Math.min(1, x.fileDone / x.fileReq) : null; const de = 1 - Math.min(1, x.docErrors.length / 10);
         const rt = ret && ret.per[x.name] && ret.per[x.name].counted >= ((rules.ret || {}).minPatients || 5) ? ret.per[x.name] : null;
-        push('sess', 'الجلسات', W.ptSess ?? 35, perDay[i] / mx, `${sessCount(x)} جلسة في ${x.attDays} يوم`);
-        push('files', 'الملفات والكومبليت', W.ptFiles ?? 25, fr == null ? de : 0.6 * fr + 0.4 * de, `${x.fileReq ? pct(x.fileDone / x.fileReq) + ' ملفات' : 'مفيش ملفات مطلوبة'}، ${x.docErrors.length} خطأ كومبليت`);
-        push('commit', 'الالتزام', W.ptCommit ?? 25, cm, `غياب ${x.ut}، تأخير ${x.delays}`);
-        if (rt) push('ret', 'استبقاء المرضى', W.ptRet ?? 15, rt.r12 / Math.max(0.0001, (rules.ret || {}).goodRate || 0.6), `${pct(rt.r12)} وصلوا 12+ (${rt.hit} من ${rt.counted})`);
+        // doctors (agreed Dec 2026): patients 50% · work 30% · commitment 20%
+        const po = PT[x.name] || null, f = a => a ? `${Math.round(a[0] * 10) / 10} من ${a[1]}` : 'مفيش بيانات (اتحسب بمتوسط الفريق)';
+        if (hasPat) {
+          push('cp', 'استكمال الباقات', W.pdCp ?? 20, shr(po, 'cp'), `${f(po && po.cp)} باقة كمّلت`);
+          push('rn', 'التجديد', W.pdRn ?? 15, shr(po, 'rn'), `${f(po && po.rn)} جددوا`);
+          push('dr', 'ما وقفوش بدري', W.pdDr ?? 5, shr(po, 'dr'), `${f(po && po.dr)} كمّلوا بعد جلسة 3`);
+          push('mt', 'التزام مرضاه', W.pdMt ?? 5, shr(po, 'mt'), `${f(po && po.mt)} جلسة حضروها`);
+        }
+        if (ret && ret.hasData) push('ret', 'الجداد وصلوا 12', W.pdRet ?? 5, rt ? rt.r12 / Math.max(0.0001, (rules.ret || {}).goodRate || 0.6) : (ret.avg != null ? ret.avg / Math.max(0.0001, (rules.ret || {}).goodRate || 0.6) : null), rt ? `${pct(rt.r12)} (${rt.hit} من ${rt.counted})` : 'عدد قليل: متوسط الفريق');
+        push('sess', 'الجلسات', W.pdSess ?? 20, perDay[i] / mx, `${sessCount(x)} جلسة في ${x.attDays} يوم`);
+        push('files', 'الملفات والكومبليت', W.pdFiles ?? 10, fr == null ? de : 0.6 * fr + 0.4 * de, `${x.fileReq ? pct(x.fileDone / x.fileReq) + ' ملفات' : 'مفيش ملفات مطلوبة'}، ${x.docErrors.length} خطأ كومبليت`);
+        push('commit', 'الالتزام', W.pdCommit ?? 20, cm, `غياب ${Math.max(0, x.ut - preOf(x))}، تأخير ${x.delays}`);
       } else if (job === 'Assistant') {
         const k = x.D.kpi || {}; push('sess', 'الجلسات', W.asSess ?? 40, perDay[i] / mx, `${sessCount(x)} جلسة`);
         push('kpi', 'النظافة والأجهزة والغرف', W.asKpi ?? 30, ((k.hygPC ?? 1) + (k.eqPC ?? 1) + (k.roomPC ?? 1)) / 3, `${pct(k.hygPC)} / ${pct(k.eqPC)} / ${pct(k.roomPC)}`);

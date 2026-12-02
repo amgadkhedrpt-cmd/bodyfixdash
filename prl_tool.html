@@ -1204,10 +1204,18 @@ function retention(cfg, hist, patients, ym, resolve) {
   return { months, per, pats, avg: tot.c ? tot.h / tot.c : null, hasData: hist.length > 0 && patients.length > 0 };
 }
 // ---------- top performers: a 0-100 score inside each job ----------
-function performance(P, ret, rules) {
+function performance(P, ret, rules, pat) {
   const W = rules.perf || {}; const out = {};
+  // patients' outcome per doctor (dashboard «doc_perf», last 6 months): Medicolize doctor names → payroll names
+  const PT = {}; if (pat && pat.docs && pat.resolve) for (const [dn, v] of Object.entries(pat.docs)) { let n; try { n = pat.resolve(dn) } catch (e) { n = null } if (!n) continue;
+    const o = PT[n] = PT[n] || { cp: [0, 0], rn: [0, 0], dr: [0, 0], mt: [0, 0] }; const g = (k, i) => num(((v[k] || [])[i]) || 0);
+    o.cp[0] += g('cp', 0); o.cp[1] += g('cp', 1); o.rn[0] += g('renew', 1); o.rn[1] += g('renew', 0); o.dr[0] += g('drop', 0) - g('drop', 1); o.dr[1] += g('drop', 0); o.mt[0] += g('mt', 0); o.mt[1] += g('mt', 0) + g('mt', 1) }
+  const ptAvg = k => { let a = 0, b = 0; for (const o of Object.values(PT)) { a += o[k][0]; b += o[k][1] } return b ? a / b : null };
+  const AV = { cp: ptAvg('cp'), rn: ptAvg('rn'), dr: ptAvg('dr'), mt: ptAvg('mt') }, hasPat = Object.keys(PT).length > 0;
+  const shr = (o, k) => { const a = AV[k]; if (a == null) return null; const [s, n] = o ? o[k] : [0, 0]; return (s + a * 5) / (n + 5) };   // few patients lean to the team average
+  const preOf = x => x.att.filter(r => r.kind === 'absent' && r.prejoin).length;
   const sessCount = x => Object.values(x.D.sessions || {}).reduce((s, v) => s + num(v.n), 0);
-  const commitScore = x => { const pts = x.ut * 3 + x.delays * 1 + x.att.filter(r => r.kind === 'err').length * 0.5 + x.penalties.filter(p => !p.off).length * 3 + (x.lateDays || 0) * 2; return Math.max(0, 1 - pts / 20) };
+  const commitScore = x => { const pts = Math.max(0, x.ut - preOf(x)) * 3 + x.delays * 1 + x.att.filter(r => r.kind === 'err').length * 0.5 + x.penalties.filter(p => !p.off).length * 3 + (x.lateDays || 0) * 2; return Math.max(0, 1 - pts / 20) };
   for (const job of JOBS) {
     const L = P.emps.filter(x => x.job === job && x.attDays > 0); if (!L.length) continue;
     const perDay = L.map(x => sessCount(x) / Math.max(1, x.attDays)); const mx = Math.max(0.0001, ...perDay);
@@ -1217,10 +1225,18 @@ function performance(P, ret, rules) {
       if (job === 'Physical therapist') {
         const fr = x.fileReq ? Math.min(1, x.fileDone / x.fileReq) : null; const de = 1 - Math.min(1, x.docErrors.length / 10);
         const rt = ret && ret.per[x.name] && ret.per[x.name].counted >= ((rules.ret || {}).minPatients || 5) ? ret.per[x.name] : null;
-        push('sess', 'الجلسات', W.ptSess ?? 35, perDay[i] / mx, `${sessCount(x)} جلسة في ${x.attDays} يوم`);
-        push('files', 'الملفات والكومبليت', W.ptFiles ?? 25, fr == null ? de : 0.6 * fr + 0.4 * de, `${x.fileReq ? pct(x.fileDone / x.fileReq) + ' ملفات' : 'مفيش ملفات مطلوبة'}، ${x.docErrors.length} خطأ كومبليت`);
-        push('commit', 'الالتزام', W.ptCommit ?? 25, cm, `غياب ${x.ut}، تأخير ${x.delays}`);
-        if (rt) push('ret', 'استبقاء المرضى', W.ptRet ?? 15, rt.r12 / Math.max(0.0001, (rules.ret || {}).goodRate || 0.6), `${pct(rt.r12)} وصلوا 12+ (${rt.hit} من ${rt.counted})`);
+        // doctors (agreed Dec 2026): patients 50% · work 30% · commitment 20%
+        const po = PT[x.name] || null, f = a => a ? `${Math.round(a[0] * 10) / 10} من ${a[1]}` : 'مفيش بيانات (اتحسب بمتوسط الفريق)';
+        if (hasPat) {
+          push('cp', 'استكمال الباقات', W.pdCp ?? 20, shr(po, 'cp'), `${f(po && po.cp)} باقة كمّلت`);
+          push('rn', 'التجديد', W.pdRn ?? 15, shr(po, 'rn'), `${f(po && po.rn)} جددوا`);
+          push('dr', 'ما وقفوش بدري', W.pdDr ?? 5, shr(po, 'dr'), `${f(po && po.dr)} كمّلوا بعد جلسة 3`);
+          push('mt', 'التزام مرضاه', W.pdMt ?? 5, shr(po, 'mt'), `${f(po && po.mt)} جلسة حضروها`);
+        }
+        if (ret && ret.hasData) push('ret', 'الجداد وصلوا 12', W.pdRet ?? 5, rt ? rt.r12 / Math.max(0.0001, (rules.ret || {}).goodRate || 0.6) : (ret.avg != null ? ret.avg / Math.max(0.0001, (rules.ret || {}).goodRate || 0.6) : null), rt ? `${pct(rt.r12)} (${rt.hit} من ${rt.counted})` : 'عدد قليل: متوسط الفريق');
+        push('sess', 'الجلسات', W.pdSess ?? 20, perDay[i] / mx, `${sessCount(x)} جلسة في ${x.attDays} يوم`);
+        push('files', 'الملفات والكومبليت', W.pdFiles ?? 10, fr == null ? de : 0.6 * fr + 0.4 * de, `${x.fileReq ? pct(x.fileDone / x.fileReq) + ' ملفات' : 'مفيش ملفات مطلوبة'}، ${x.docErrors.length} خطأ كومبليت`);
+        push('commit', 'الالتزام', W.pdCommit ?? 20, cm, `غياب ${Math.max(0, x.ut - preOf(x))}، تأخير ${x.delays}`);
       } else if (job === 'Assistant') {
         const k = x.D.kpi || {}; push('sess', 'الجلسات', W.asSess ?? 40, perDay[i] / mx, `${sessCount(x)} جلسة`);
         push('kpi', 'النظافة والأجهزة والغرف', W.asKpi ?? 30, ((k.hygPC ?? 1) + (k.eqPC ?? 1) + (k.roomPC ?? 1)) / 3, `${pct(k.hygPC)} / ${pct(k.eqPC)} / ${pct(k.roomPC)}`);
@@ -1645,7 +1661,7 @@ function retData(P) {
   const pts = grows('pts').map(r => { const d = PE.toDate(r.Created); return { c: d ? ds(d) : '', id: '#' + String(r.ID ?? '').replace(/^#/, '') } });
   return PP.retention(cfgFor(S.ym), hist, pts, S.ym, PE.makeResolver(cfgFor(S.ym)));
 }
-function perfOf(P) { if (P.perf) return P.perf; P.ret = retData(P); P.perf = PP.performance(P, P.ret, S.cfg.rules); return P.perf }
+function perfOf(P) { if (P.perf) return P.perf; P.ret = retData(P); P.perf = PP.performance(P, P.ret, S.cfg.rules, { docs: (window.parent && window.parent.PRL_DOCPERF) || null, resolve: PE.makeResolver(cfgFor(S.ym)) }); return P.perf }
 function docerrFiles() { const g = {}; for (const c of S.src.docerr || []) { (g[c.fid] = g[c.fid] || { name: c.file, fid: c.fid, uploaded: c.uploaded, chunks: [] }).chunks.push(c) } return Object.values(g).map(f => ({ ...f, rows: f.chunks.sort((a, b) => a.i - b.i).flatMap(c => c.rows.map(r => { const o = {}; FIELDS.docerr.forEach((k, i) => o[k] = r[i]); return o })) })).sort((a, b) => a.uploaded < b.uploaded ? -1 : 1) }
 function prevNext() { const p = S.mon[addM(S.ym, -1)]; const o = {}; if (p && p.inputs) for (const [n, I] of Object.entries(p.inputs)) { const t = {}; for (const [k, v] of Object.entries(I)) if (k.startsWith('n_')) t[k.slice(2)] = v; o[n] = t } return o }
 function cfgFor(ym) { const M = S.mon[ym] || {}; const snap = M.status === 'closed' && M.cfgUsed ? M.cfgUsed : null; const base = snap ? { ...S.cfg, rules: snap.rules, employees: snap.employees, aliases: snap.aliases || S.cfg.aliases } : S.cfg; return { ...base, leaves: M.leaves || [], dayOverrides: M.dayOverrides || [] } }
@@ -3179,15 +3195,22 @@ function viewPerf(P) {
   const bar = (v, c) => `<div class="track" style="height:8px;background:var(--sunk);border-radius:3px;overflow:hidden;min-width:60px"><span style="display:block;height:100%;width:${Math.round(v * 100)}%;background:var(${c})"></span></div>`;
   const best = p => p.parts.slice().sort((a, b) => b.val * b.share - a.val * a.share)[0], worst = p => p.parts.slice().sort((a, b) => a.val - b.val)[0];
   let html = `<section class="panel"><h2>الأداء: ${ml(S.ym)}</h2><p class="sub">درجة من 100 لكل موظف، بتتقارن جوه وظيفته بس. الجلسات بتتحسب لكل يوم حضور عشان البارت تايم ما يتظلمش. الالتزام بيقل مع الغياب والتأخير وأخطاء البصمة والمخالفات وخصم التأخير. الأوزان بتتعدل من تبويب القواعد.</p>
-  <ul class="notes muted" style="font-size:13px"><li>الدكاترة: الجلسات ${RW.ptSess ?? 35}%، الملفات والكومبليت ${RW.ptFiles ?? 25}%، الالتزام ${RW.ptCommit ?? 25}%، استبقاء المرضى ${RW.ptRet ?? 15}%${ret && ret.hasData ? '' : ' (مش داخل لحد ما ترفع ملف المرضى، والوزن بيتوزع على الباقي)'}.</li><li>المساعدين: الجلسات ${RW.asSess ?? 40}%، النظافة والأجهزة والغرف ${RW.asKpi ?? 30}%، الالتزام ${RW.asCommit ?? 30}%.</li><li>السكرتارية: التارجت ${RW.seTgt ?? 45}%، الكفاءة والتقييمات ${RW.seKpi ?? 25}%، الالتزام ${RW.seCommit ?? 30}%.</li></ul></section>`;
-  // how every part goes from 0 to 100, with its weight (doctors)
+  <ul class="notes muted" style="font-size:13px"><li>الدكاترة: نتيجة المرضى 50% (استكمال الباقات ${RW.pdCp ?? 20} · التجديد ${RW.pdRn ?? 15} · ما وقفوش بدري ${RW.pdDr ?? 5} · التزام مرضاه ${RW.pdMt ?? 5} · الجداد وصلوا 12 ${RW.pdRet ?? 5}) · الشغل 30% (الجلسات ${RW.pdSess ?? 20} · الملفات والكومبليت ${RW.pdFiles ?? 10}) · الالتزام ${RW.pdCommit ?? 20}%.</li><li>المساعدين: الجلسات ${RW.asSess ?? 40}%، النظافة والأجهزة والغرف ${RW.asKpi ?? 30}%، الالتزام ${RW.asCommit ?? 30}%.</li><li>السكرتارية: التارجت ${RW.seTgt ?? 45}%، الكفاءة والتقييمات ${RW.seKpi ?? 25}%، الالتزام ${RW.seCommit ?? 30}%.</li></ul></section>`;
+  // how every part goes from 0 to 100, with its weight (doctors) — patients 50 · work 30 · commitment 20
   html += `<section class="panel"><details open><summary style="cursor:pointer"><h2 style="display:inline">الدرجة بتتحسب إزاي (الدكاترة)</h2></summary>
   <div class="tbl" style="margin-top:8px"><table><thead><tr><th>الجزء</th><th class="n">الوزن</th><th>بيقيس إيه</th><th>بيتحسب من 0 لـ 100 إزاي</th></tr></thead><tbody>
-  <tr><td>الجلسات</td><td class="n num">${RW.ptSess ?? 35}%</td><td>عدد الجلسات في كل يوم حضور (ع.ط، ريكفري، حجامة، برايفت، تقييم، إعادة تقييم...)</td><td>أعلى دكتور في الشهر = 100، والباقي نسبة منه (اللي عامل نص معدله = 50)</td></tr>
-  <tr><td>الملفات والكومبليت</td><td class="n num">${RW.ptFiles ?? 25}%</td><td>الملفات اللي خلّصها من المطلوب + أخطاء الكومبليت</td><td>60% من نسبة الملفات المنجزة + 40% للكومبليت (مفيش أخطاء = 100، كل خطأ −10، و10 أخطاء = صفر)</td></tr>
-  <tr><td>الالتزام</td><td class="n num">${RW.ptCommit ?? 25}%</td><td>الغياب والتأخير والبصمة والمخالفات</td><td>بيبدأ 100 وبينقص 5 لكل نقطة: يوم غياب 3 نقط · تأخير فوق 10 د نقطة · خطأ بصمة نص نقطة · مخالفة 3 نقط · يوم خصم تأخير 2 نقطة (20 نقطة = صفر)</td></tr>
-  <tr><td>استبقاء المرضى</td><td class="n num">${RW.ptRet ?? 15}%</td><td>المرضى الجداد اللي وصلوا ${(S.cfg.rules.ret || {}).target || 12} جلسة أو أكتر معاه</td><td>نسبة اللي وصلوا ÷ ${Math.round(((S.cfg.rules.ret || {}).goodRate || 0.6) * 100)}% (اللي يوصل ${Math.round(((S.cfg.rules.ret || {}).goodRate || 0.6) * 100)}% أو أكتر = 100). ${ret && ret.hasData ? '' : '<b>مش داخل الشهر ده</b> (ملف المرضى ناقص)، فوزنه بيتوزع على الباقي.'}</td></tr>
-  </tbody></table></div><p class="sub" style="margin-top:6px">الدرجة = مجموع (كل جزء × وزنه). 🟢 80+ ممتاز · 🟡 60–79 كويس · 🔴 أقل من 60 محتاج متابعة. نتيجة المرضى (استكمال الباقات والتجديد) موجودة في جدول الدكاترة في الداشبورد.</p></details></section>`;
+  <tr class="grp"><td colspan="4">🧑‍🤝‍🧑 نتيجة المرضى (50%) — آخر 6 شهور، من جدول الدكاترة في الداشبورد</td></tr>
+  <tr><td>استكمال الباقات</td><td class="n num">${RW.pdCp ?? 20}%</td><td>الباقات اللي عمل فيها 40% أو أكتر من الجلسات، اتكمّلت لآخرها؟</td><td>نسبة اللي كمّلت (كلها كمّلت = 100)</td></tr>
+  <tr><td>التجديد</td><td class="n num">${RW.pdRn ?? 15}%</td><td>المرضى اللي خلّصوا باقتهم معاه، رجعوا جلسة تانية خلال 60 يوم أو حجزوا؟</td><td>نسبة اللي جددوا</td></tr>
+  <tr><td>ما وقفوش بدري</td><td class="n num">${RW.pdDr ?? 5}%</td><td>الكورسات اللي ما وقفتش عند جلسة 3 أو أقل</td><td>نسبة اللي كمّلوا بعد جلسة 3</td></tr>
+  <tr><td>التزام مرضاه</td><td class="n num">${RW.pdMt ?? 5}%</td><td>المرضى بيحضروا مواعيدهم معاه؟</td><td>الجلسات اللي حضروها ÷ اللي اتحجزت</td></tr>
+  <tr><td>الجداد وصلوا 12</td><td class="n num">${RW.pdRet ?? 5}%</td><td>المرضى الجداد اللي وصلوا 12 جلسة أو أكتر معاه</td><td>نسبة اللي وصلوا ÷ ${Math.round(((S.cfg.rules.ret || {}).goodRate || 0.6) * 100)}%. ${ret && ret.hasData ? '' : '<b>مش داخل الشهر ده</b> (ملف المرضى ناقص)، فوزنه بيتوزع على الباقي.'}</td></tr>
+  <tr class="grp"><td colspan="4">💼 الشغل (30%) — الشهر ده</td></tr>
+  <tr><td>الجلسات</td><td class="n num">${RW.pdSess ?? 20}%</td><td>عدد الجلسات في كل يوم حضور (ع.ط، ريكفري، حجامة، برايفت، تقييم، إعادة تقييم...)</td><td>أعلى دكتور في الشهر = 100، والباقي نسبة منه</td></tr>
+  <tr><td>الملفات والكومبليت</td><td class="n num">${RW.pdFiles ?? 10}%</td><td>الملفات اللي خلّصها من المطلوب + أخطاء الكومبليت</td><td>60% من نسبة الملفات + 40% للكومبليت (مفيش أخطاء = 100، كل خطأ −10)</td></tr>
+  <tr class="grp"><td colspan="4">⏰ الالتزام (20%) — الشهر ده</td></tr>
+  <tr><td>الالتزام</td><td class="n num">${RW.pdCommit ?? 20}%</td><td>الغياب والتأخير والبصمة والمخالفات</td><td>بيبدأ 100 وبينقص 5 لكل نقطة: يوم غياب 3 · تأخير فوق 10 د 1 · خطأ بصمة نص · مخالفة 3 · يوم خصم تأخير 2 (20 نقطة = صفر). الأيام اللي قبل التعيين مش غياب.</td></tr>
+  </tbody></table></div><p class="sub" style="margin-top:6px">الدرجة = مجموع (كل جزء × وزنه). الدكتور اللي مرضاه قليلين أو جديد، نتيجة مرضاه بتقرب من متوسط الفريق لحد ما يبقى عنده أرقام كفاية. الدرجة دي للمتابعة واقتراحات المكافأة بس، ومش بتدخل في حساب أي مرتب. 🟢 80+ ممتاز · 🟡 60–79 كويس · 🔴 أقل من 60 محتاج متابعة.</p></details></section>`;
   for (const job of JOBS) {
     const L = Object.entries(pf).filter(([, v]) => v.job === job).sort((a, b) => b[1].score - a[1].score); if (L.length < 2) continue;
     const top = L.slice(0, 3), low = L.length >= 6 ? L.slice(-3).reverse() : [];
@@ -3297,7 +3320,7 @@ const RULES = [
   ['الورشة', [['workshop.YES', 'حضور'], ['workshop.INSTRUCTOR', 'شرح'], ['workshop.ASSISTANT', 'مساعدة'], ['workshop.TRAINING', 'تدريب']]],
   ['المساعدين', [['asst.cavit', 'Cavitation'], ['asst.rf', 'RF'], ['asst.excilis', 'Excilis'], ['asst.cryo', 'Cryo'], ['asst.cryoAir', 'Cryo Air'], ['asst.blade', 'Cryoblade'], ['asst.do', 'DO'], ['asst.enaya', 'العناية بالبشرة'], ['asst.hyg', 'النظافة الشخصية (أقصى)'], ['asst.eq', 'متابعة الأجهزة (أقصى)'], ['asst.room', 'نظافة الغرف (أقصى)']]],
   ['السكرتارية', [['secr.hit', 'التارجت يتحقق من نسبة (0-1)'], ['secr.H.H1', 'الهرم: كشف تغذية'], ['secr.H.H2', 'الهرم: متابعة تغذية'], ['secr.H.H3', 'الهرم: جلسات تخسيس'], ['secr.H.H4', 'الهرم: كشف ع.ط'], ['secr.H.H5', 'الهرم: جلسات ع.ط'], ['secr.D.D1', 'الدقي: كشف ع.ط'], ['secr.D.D2', 'الدقي: جلسات ع.ط'], ['secr.D.D3', 'الدقي: حجامة وريكفري'], ['secr.D.D4', 'الدقي: تيكار'], ['secr.effPool', 'بونص الكفاءة (أقصى)'], ['secr.review', 'التقييم الواحد'], ['secr.video', 'الفيديو الواحد']]],
-  ['الأداء (الأوزان)', [['perf.ptSess', 'دكاترة: الجلسات'], ['perf.ptFiles', 'دكاترة: الملفات والكومبليت'], ['perf.ptCommit', 'دكاترة: الالتزام'], ['perf.ptRet', 'دكاترة: الاستبقاء'], ['perf.asSess', 'مساعدين: الجلسات'], ['perf.asKpi', 'مساعدين: النظافة والأجهزة'], ['perf.asCommit', 'مساعدين: الالتزام'], ['perf.seTgt', 'سكرتارية: التارجت'], ['perf.seKpi', 'سكرتارية: الكفاءة'], ['perf.seCommit', 'سكرتارية: الالتزام']]],
+  ['الأداء (الأوزان)', [['perf.pdCp', 'دكاترة: استكمال الباقات'], ['perf.pdRn', 'دكاترة: التجديد'], ['perf.pdDr', 'دكاترة: ما وقفوش بدري'], ['perf.pdMt', 'دكاترة: التزام مرضاه'], ['perf.pdRet', 'دكاترة: الجداد وصلوا 12'], ['perf.pdSess', 'دكاترة: الجلسات'], ['perf.pdFiles', 'دكاترة: الملفات والكومبليت'], ['perf.pdCommit', 'دكاترة: الالتزام'], ['perf.asSess', 'مساعدين: الجلسات'], ['perf.asKpi', 'مساعدين: النظافة والأجهزة'], ['perf.asCommit', 'مساعدين: الالتزام'], ['perf.seTgt', 'سكرتارية: التارجت'], ['perf.seKpi', 'سكرتارية: الكفاءة'], ['perf.seCommit', 'سكرتارية: الالتزام']]],
   ['تارجت السكرتارية للشهر الجاي', [['secr.tgt.raiseAt', 'يزيد لو اتحقق (نسبة، 1 = 100%)'], ['secr.tgt.growth', 'يزيد بنسبة فوق المحقق (0.05 = 5%)'], ['secr.tgt.lowerBelow', 'يقل لو اتحقق أقل من (0 = ما يقلش)'], ['secr.tgt.lowerBy', 'يقل بنسبة (0.1 = 10%)']]],
   ['استبقاء المرضى', [['ret.target', 'عدد الجلسات المطلوب'], ['ret.ownShare', 'المريض للدكتور لو عمل نسبة (0-1)'], ['ret.lastN', 'ومن آخر كام جلسة'], ['ret.activeDays', 'المريض لسه بيجي لو آخر جلسة من أقل من (يوم)'], ['ret.cohortMonths', 'المرضى الجداد من آخر كام شهر'], ['ret.minPatients', 'أقل عدد مرضى عشان يدخل في الدرجة'], ['ret.goodRate', 'نسبة الاستبقاء اللي تاخد الدرجة كاملة (0-1)']]],
   ['النظافة والمبيعات', [['clean.schedPool', 'جدول التنظيف العميق (أقصى)'], ['salesPct', 'نسبة بونص المبيعات (0-1)']]],

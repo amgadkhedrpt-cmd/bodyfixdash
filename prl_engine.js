@@ -952,7 +952,8 @@ function performance(P, ret, rules, pat) {
   const shr = (o, k) => { const [s, n] = o ? o[k] : [0, 0]; return n >= (MINN[k] || 5) ? s / n : null };
   const preOf = x => x.att.filter(r => r.kind === 'absent' && r.prejoin).length;
   const sessT = x => Object.entries(x.D.sessions || {}).filter(([k]) => k !== 'Assess' && k !== 'Reass').reduce((s, [, v]) => s + num(v.n), 0);
-  const effSen = y => !!y.senior && !!PT[y.name] && PT[y.name].ex[1] + PT[y.name].ev[1] >= 30;   // a senior whose work is really check-ups + final-session evaluations (30+ in 6 months); otherwise scored as a junior   // a senior with few check-ups / evaluations is treated as a junior
+  const PT3 = {}; if (pat && pat.docs3 && pat.resolve) for (const [dn, v] of Object.entries(pat.docs3)) { let n; try { n = pat.resolve(dn) } catch (e) { n = null } if (!n) continue; const o = PT3[n] = PT3[n] || { ex: 0, ev: 0 }; o.ex += num(((v.ex || [])[0]) || 0); o.ev += num(((v.ev || [])[0]) || 0) }
+  const effSen = y => !!y.senior && (pat && pat.docs3 ? !!PT3[y.name] && PT3[y.name].ex + PT3[y.name].ev >= 15 : !!PT[y.name] && PT[y.name].ex[1] + PT[y.name].ev[1] >= 15);   // a senior whose work is really check-ups + final-session evaluations (15+ in the last 3 months); otherwise scored as a junior   // a senior whose work is really check-ups + final-session evaluations (30+ in 6 months); otherwise scored as a junior   // a senior with few check-ups / evaluations is treated as a junior
   const ptDay = L => Math.max(0.0001, ...L.filter(y => y.job === 'Physical therapist' && !effSen(y)).map(y => sessT(y) / Math.max(1, y.attDays)));
   const sessCount = x => Object.values(x.D.sessions || {}).reduce((s, v) => s + num(v.n), 0);
   const commitScore = x => { const pts = Math.max(0, x.ut - preOf(x)) * 3 + x.delays * 1 + x.att.filter(r => r.kind === 'err').length * 0.5 + x.penalties.filter(p => !p.off).length * 3 + (x.lateDays || 0) * 2; return Math.max(0, 1 - pts / 20) };

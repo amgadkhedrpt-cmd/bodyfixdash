@@ -80,7 +80,7 @@ async function prlLoad(force){
     const docs=[];for(let i=0;i<ms.length;i+=2){const part=await Promise.all(ms.slice(i,i+2).map(tryGet));docs.push(...part);dn+=part.length;say(`(الشهور ${dn}/${ms.length})`)}
     PRL.badDocs=ms.filter((m,i)=>!docs[i]||docs[i]._err).map(m=>'mon-'+m);if(PRL.badDocs.length)setTimeout(()=>alert('شهر '+PRL.badDocs.map(x=>x.slice(4)).join('، ')+' ما اتحمّلش كامل. اعمل تحديث للصفحة قبل أي تعديل.'),50);
     PRL.mons={};ms.forEach((m,i)=>{if(docs[i]&&!docs[i]._err)PRL.mons[m]=docs[i]});
-    try{say('(أداء الدكاترة)');const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),20000);const aj=await (await fetch('alerts.json?t='+Date.now(),{cache:'no-store',signal:ac.signal})).json();clearTimeout(tm);window.PRL_DOCPERF=((aj||{}).doc_perf||{}).docs||null}catch(e){console.warn('doc_perf',e)}
+    try{say('(أداء الدكاترة)');const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),20000);const aj=await (await fetch('alerts.json?t='+Date.now(),{cache:'no-store',signal:ac.signal})).json();clearTimeout(tm);window.PRL_DOCPERF=((aj||{}).doc_perf||{}).docs||null;window.PRL_DOCPERF_M=(aj||{}).doc_perf_months||{}}catch(e){console.warn('doc_perf',e)}
     PRL.loaded=true;PRL.st=PRL.cfg?'':'empty';setTimeout(prlAutoIn,500)}
   catch(e){PRL.st='ما قدرتش أحمّل إعدادات المرتبات ('+esc(e.message||e)+') — جرّب تاني.'}
   finally{PRL.busy=false;if(S.tab==='prl')render()}}
@@ -155,7 +155,7 @@ function prlCompute(ym){
     if(again)P=PP.computePayroll(cfg,data,opts)}}catch(e){console.warn('prl req',e)}
   P.permInfo=permInfo;P.dataInfo=data._info;P.cfg=cfg;
   try{P.fz=prlFz(P,cfg,data.appointments,M,ym)}catch(e){console.warn('prl fz',e);P.fz=null}
-  try{P.perf=PP.performance(P,prlRet(cfg,ym),cfg.rules,{docs:window.PRL_DOCPERF,resolve:PE.makeResolver(cfg)})}catch(e){console.warn('prl perf',e);P.perf={}}
+  try{P.perf=PP.performance(P,prlRet(cfg,ym),cfg.rules,{docs:(window.PRL_DOCPERF_M||{})[ym]||window.PRL_DOCPERF,docs3:window.PRL_DOCPERF,resolve:PE.makeResolver(cfg)})}catch(e){console.warn('prl perf',e);P.perf={}}
   return P}
 // retention for the performance score: physio sessions history from the synced appointments (first visit ≈ registration)
 function prlRet(cfg,ym){try{const hist=[],first={};const A=(D&&D.apt)||[];

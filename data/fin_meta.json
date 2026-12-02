@@ -1,5 +1,5 @@
 {
- "at": "2026-12-01T21:51:03.279Z",
+ "at": "2026-12-02T10:07:25.985Z",
  "errors": [],
  "exp_types_from": "{me{company{expenseTypes}}}",
  "finance_links": [],
@@ -23,7 +23,7 @@
  },
  "exp_page_ops": [
   "query BRANCH_DETAILS($branch: ID!, $token: String) { branchDetails(branch: $branch, token: $token) { id name opens closes openDays viewClosedTimes rooms disabled address location phones specialities appointmentTypes firstDay breaks holidays nphiesCode users { id name color order isDoctor disabled ca",
-  "query CURRENT_USER_QUERY { me { id sessionIdleMinutes email username name phoneNumber hasValidNumber twoFactorAuth language isDoctor showAttendance requireScreenshot isOwner color showOverdue shouldResetPassword order medicalNumber job specialityCode dentalNotation doctorPercentage diagnosticFee dia",
+  "query CURRENT_USER_QUERY { me { id sessionIdleMinutes email username name phoneNumber hasValidNumber twoFactorAuth language isDoctor showAttendance requireScreenshot isOwner color showOverdue chartByUpdateAppointment assistants { id name __typename } shouldResetPassword order medicalNumber job speci",
   "query EXPENSE_PAYMENTS($expense: ID, $orderBy: String!, $skip: Int!, $take: Int!, $rangeDate: [DateTime!]!, $filters: Filter, $branchId: ID, $userId: ID, $assignedToId: ID, $supplier: ID, $searchTerm: String, $lab: ID, $labItem: ID) { expensePayments( expense: $expense orderBy: $orderBy skip: $skip ",
   "query GET_NOTIFICATIONS($branch: ID!, $rangeDate: [DateTime!]!, $alertSettings: [String!]!, $alertBeforeInventory: Int, $alertBeforeMaster: Int, $alertBeforeOperations: Int) { getNotifications( branch: $branch rangeDate: $rangeDate alertSettings: $alertSettings alertBeforeInventory: $alertBeforeInve"
  ],
@@ -90,35 +90,26 @@
   ],
   "query": "query GET_ATTENDANCES($userId: ID, $id: ID, $orderBy: String!, $skip: Int!, $take: Int!, $rangeDate: [DateTime!]!, $branchId: ID, $filters: Filter) { attendances( userId: $userId id: $id orderBy: $orderBy skip: $skip take: $take rangeDate: $rangeDate branchId: $branchId filters: $filters ) { id createdIp updatedIp startUseragent endUseragent startImage endImage duration createdAt updatedAt details createdLocation updatedLocation startLatitude startLongitude startApproved endLatitude endLongitude endApproved approved branch { id name __typename } user { id name __typename } __typename } }"
  },
- "rsn_field": "cancelReason",
  "ub_field": "updatedBy",
  "ph2_field": "phoneNumber2",
- "ph2_n": 48,
+ "ph2_n": 49,
+ "rsn_field": "cancelReason",
  "conf_hist": {
   "from": "2026-10-25",
-  "events": 7316,
+  "events": 7321,
   "added": 0,
   "named": 4069
  },
  "conf": {
-  "confirmed_now": 141,
-  "new": 0,
-  "cx_changed": 0
+  "confirmed_now": 140,
+  "new": 3,
+  "cx_changed": 1
  },
  "payroll": {
-  "pr_enc": 394,
+  "pr_enc": 400,
   "pr_asst": 161,
   "pr_notes": 5,
-  "pr_ops": 6969
- },
- "docerr": {
-  "overrides": 6,
-  "override_error": null,
-  "appts": 3114,
-  "steps": 3097,
-  "day": "2026-12-01",
-  "open_now": 34,
-  "added": 0
+  "pr_ops": 1943
  },
  "kinds": {
   "pay": {
@@ -141,7 +132,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 21127,
+    "rows": 21130,
     "cols": [
      "type",
      "amount",
@@ -279,7 +270,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 17931,
+    "rows": 17932,
     "cols": [
      "id",
      "referenceId",
@@ -336,7 +327,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 134586,
+    "rows": 134584,
     "cols": [
      "start",
      "status",
@@ -366,7 +357,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 6863,
+    "rows": 6864,
     "cols": [
      "start",
      "status",
@@ -480,7 +471,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 8156,
+    "rows": 8158,
     "cols": [
      "duration",
      "createdAt",
@@ -499,7 +490,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 1451,
+    "rows": 1452,
     "cols": [
      "duration",
      "createdAt",
@@ -532,7 +523,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 16976,
+    "rows": 16977,
     "cols": [
      "name",
      "end",
@@ -558,7 +549,7 @@
     "months": 3,
     "first": "2026-10",
     "last": "2026-12",
-    "rows": 5163,
+    "rows": 5166,
     "cols": [
      "aid",
      "start",
@@ -616,7 +607,7 @@
     "months": 2,
     "first": "2026-11",
     "last": "2026-12",
-    "rows": 520,
+    "rows": 521,
     "cols": [
      "aid",
      "start",
@@ -724,7 +715,7 @@
     "months": 5,
     "first": "2026-08",
     "last": "2026-12",
-    "rows": 1357,
+    "rows": 1363,
     "cols": [
      "createdAt",
      "doctor",
@@ -940,7 +931,7 @@
     "months": 8,
     "first": "2026-05",
     "last": "2026-12",
-    "rows": 15986,
+    "rows": 15987,
     "cols": [
      "name",
      "end",
@@ -1163,7 +1154,7 @@
     "prod": 1
    },
    "2026-12": {
-    "dev": 1,
+    "dev": 2,
     "physio": 5
    }
   }
@@ -1190,23 +1181,10 @@
  },
  "hash": {
   "data/fin.enc": "5d7acb2da74591b4",
-  "data/fin_c.enc": "d6a06619107291d7"
+  "data/fin_c.enc": "ed51ad5697f1181b"
  },
  "written": [
   "data/fin_c.enc"
  ],
- "secs": 165,
- "skipped_at": "2026-12-02T06:35:50.964Z",
- "today_hash": "a642596ec2365ab3",
- "today_at": "2026-12-02T06:35:50.964Z",
- "today_n": {
-  "pay": {
-   "haram": 0,
-   "dokki": 0
-  },
-  "apt": {
-   "haram": 198,
-   "dokki": 38
-  }
- }
+ "secs": 103
 }

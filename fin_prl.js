@@ -210,14 +210,17 @@ function prlFz(P, cfg, apts, M, ym) {
     const absBack = e.abs.reduce((s, a) => s + a.w * sc - a.amt, 0); // the part of the absence deduction that belongs to Haram
     const hN = HH[x.name] || 0, hS = (x.D && x.D.sessions && x.D.sessions.Private) || null, hv = hN && hS && hS.n ? hS.bonus * Math.min(hN, hS.n) / hS.n : 0;   // home visits whose package was paid in Haram
     if (hv && (full || near)) { e.s2L = [['زيارات منزلية باقتها اتدفعت في الهرم', hN, -hv, 'على الهرم']]; e.hv = hv }
+    // 🗂️ a secretary's targets and KPIs belong to her own branch (د. أمجد 2/12) — the other branch only pays her days there (basic + overtime); bonus days stay split by days
+    const SB = x.job === 'Secretary' && (x.branch === 'الهرم' || x.branch === 'الدقي') ? (x.branch === 'الدقي' ? 1 : 0) : null;
+    if (SB === 0 && (full || near)) e.hv = (e.hv || 0) + (x.sec02 || 0) + (x.sec03 || 0);
     if (full) { e.s1 = x.sec01; e.s2 = x.sec02 - (e.hv || 0); e.s3 = x.sec03; e.total = pre + absBack - (e.hv || 0); e.s4 = e.total - x.sec01 - x.sec02 - x.sec03; if (absBack) e.s4L = [['غياب على الهرم (يرجع للدقي)', absBack, '']]; e.lines.push(['كامل في الدقي', pre, `${fmt(fz)} من ${fmt(tot)} يوم`]) }
     else if (near) { e.s1 = x.sec01; e.s2 = x.sec02 - (e.hv || 0); e.s3 = x.sec03; e.total = pre - hr * sc - bonAmt + bonFz + absBack - (e.hv || 0); e.s4 = e.total - e.s1 - e.s2 - e.s3; e.s4L = [['ناقص أيام الهرم', -hr * sc, `${fmt(hr)} يوم × ${fmt(sc)}`]]; if (absBack) e.s4L.push(['غياب على الهرم (يرجع للدقي)', absBack, '']); if (bonAmt) e.s4L.push(['البونص: نصيب الدقي', bonFz, `من ${fmt(bonAmt)}`]) }
     else {
       const wd = new Set(att.filter(r => WORK.has(r.kind)).map(r => wk(r.date))), vac = Math.round(vacD.filter(d => wd.has(wk(d))).length * ratio);
       e.vac = vac; raw.vac = vac; e.s1 = x.shifts ? x.sec01 / x.shifts * (fz + vac) : 0;
       if (x.job === 'Physical therapist' || x.job === 'Assistant') { e.s2 = 0; e.s2L = []; for (const [k, n] of Object.entries(ses)) { const s = (x.D.sessions || {})[k]; const v = s && s.n ? s.bonus * Math.min(n, s.n) / s.n : 0; e.s2 += v; e.s2L.push([s ? s.label : k, n, v, s ? `من ${s.n} جلسة في كل الفروع` : 'النوع ده مش محسوب في مرتبه']) } }
-      else e.s2 = x.sec02 * ratio;
-      e.s3 = x.sec03 * ratio;
+      else e.s2 = x.sec02 * (SB ?? ratio);
+      e.s3 = x.sec03 * (SB ?? ratio); if (SB != null) e.secOwn = SB ? 'الدقي' : 'الهرم';
       const netAll = att.reduce((s, r) => s + Math.max(0, r.net || 0), 0), netFz = att.filter(r => FZ_RE.test(r.branch || '')).reduce((s, r) => s + Math.max(0, r.net || 0), 0);
       const otSh = netAll > 0 ? netFz / netAll : ratio, ot = ((bd.ot || 0) + (bd.dailyOT || 0)) * otSh;
       const bon = bonFz, pen = ((bd.penalties || 0) + (bd.late || 0)) * ratio, ab = e.abs.reduce((s, a) => s + a.amt, 0), short = (x.schedShortAmt || 0) * ratio, oth = ((bd.sales || 0) + (bd.extra || 0)) * ratio;

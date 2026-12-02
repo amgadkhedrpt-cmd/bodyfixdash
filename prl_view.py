@@ -11,7 +11,7 @@ def main():
     with sync_playwright() as p:
         try: b = p.chromium.launch(channel="chrome")
         except Exception: b = p.chromium.launch()
-        pg = b.new_page()
+        pg = b.new_page(timezone_id="Africa/Cairo")   # same clock as the office browsers
         pg.add_init_script("try{localStorage.setItem('bf_sheet_cfg', %s)}catch(e){}" % json.dumps(json.dumps({"url": URL, "key": KEY})))
         def route(r):
             u = r.request.url

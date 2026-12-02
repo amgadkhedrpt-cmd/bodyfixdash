@@ -154,7 +154,7 @@ function prlCompute(ym){
     if(Object.keys(permInfo).length){opts.permExcuse=pex;opts.permInfo=permInfo;opts.permHrs=phr;again=true}
     if(again)P=PP.computePayroll(cfg,data,opts)}}catch(e){console.warn('prl req',e)}
   P.permInfo=permInfo;P.dataInfo=data._info;P.cfg=cfg;
-  try{P.fz=prlFz(P,cfg,data.appointments,M,ym)}catch(e){console.warn('prl fz',e);P.fz=null}
+  try{prlPayBr();P.fz=prlFz(P,cfg,data.appointments,M,ym)}catch(e){console.warn('prl fz',e);P.fz=null}
   try{P.perf=PP.performance(P,prlRet(cfg,ym),cfg.rules,{docs:(window.PRL_DOCPERF_M||{})[ym]||window.PRL_DOCPERF,docs3:window.PRL_DOCPERF,resolve:PE.makeResolver(cfg)})}catch(e){console.warn('prl perf',e);P.perf={}}
   return P}
 // retention for the performance score: physio sessions history from the synced appointments (first visit ≈ registration)
@@ -165,18 +165,24 @@ function prlGet1(ym){if(PRL.P&&PRL.Pym===ym&&!PRL.stale)return PRL.P;const M=PRL
   if(M&&M.status==='closed'&&M.frozen){PRL.P=M.frozen;PRL.Pym=ym;PRL.stale=false;return PRL.P}
   PRL.P=prlCompute(ym);PRL.Pym=ym;PRL.stale=false;return PRL.P}
 
-// ---------------- FIX ZONE split (the tool's fzCalc, unchanged) ----------------
+// ---------------- FIX ZONE split (the tool's fzCalc) ----------------
+// patient → [[payment date, 'haram'|'dokki'], …] sorted — for home visits (their cost goes where the package money came in)
+function prlPayBr(){try{if(typeof D==='undefined'||!D||!D.pay)return;if(window.PRL_PAYBR&&window._prlPayD===D)return;const M={};for(const p of D.pay){if(!p.pid||p.bal||!(p.amt>0))continue;(M[p.pid]=M[p.pid]||[]).push([p.d,p.b])}for(const k in M)M[k].sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);window.PRL_PAYBR=M;window._prlPayD=D}catch(e){console.warn('prl paybr',e)}}
 {const ds=PE.ds,FZ_RE=/FIX ZONE/i,HR_RE=/BODYFIX Center/i;const fmt=(x,d=0)=>x==null||isNaN(x)?'—':(x<0?'−':'')+Math.abs(x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
  const fm2=x=>fmt(x,x!=null&&Math.abs(x%1)>0.004?2:0);const pct=x=>x==null||!isFinite(x)?'—':Math.round(x*100)+'%';
 function prlFz(P, cfg, apts, M, ym) {
   const resolve = PE.makeResolver(cfg); M = (M && M.fz) || {}; const ABS = M.abs || {};
-  const sb = PP.sessionsBy(apts.filter(a => FZ_RE.test(String(a.Branch || ''))), cfg, resolve), fzS = sb.S;
+  // 🏠 home visits go to the branch the patient's package money came into (د. أمجد 2/12): the patient's last payment on/before the visit (else the first after) · no payment found → Haram
+  const PAYB = (window.PRL_PAYBR || (window.parent && window.parent !== window && window.parent.PRL_PAYBR)) || {}, isHome = a => /منزل/.test(String(a.Type || ''));
+  const day = v => { const d = PE.toDate(v); return d ? ds(d) : '' }, AB = {}, ABH = {}, HH = {};
+  const homeB = a => { const L = PAYB[String(a['Patient ID'] || '')]; if (!L || !L.length) return 'h'; const d = day(a.Start); let b = null; for (const [pd, pb] of L) { if (pd <= d) b = pb; else { if (!b) b = pb; break } } return b === 'dokki' ? 'f' : 'h' };
+  const sb = PP.sessionsBy(apts.filter(a => isHome(a) ? homeB(a) === 'f' : FZ_RE.test(String(a.Branch || ''))), cfg, resolve), fzS = sb.S;
   const vacD = (M.vac && M.vac[0] && M.vac[1]) ? PE.monthDays(ym).filter(d => d >= M.vac[0] && d <= M.vac[1]) : [];
   const WORK = new Set(['present', 'conf', 'err']), warn = [];
   if (sb.unknownDoc.length) warn.push(['خطأ', `دكاترة في مواعيد الدقي مش متعرفين (جلساتهم مش محسوبة): ${sb.unknownDoc.join('، ')}`]);
-  // which branch each person actually worked in each day, from their completed sessions (home visits don't count)
-  const day = v => { const d = PE.toDate(v); return d ? ds(d) : '' }, AB = {};
-  for (const a of apts) { if (String(a.Status || '') !== 'Completed' || /منزل/.test(String(a.Type || ''))) continue; const n = resolve(a.Doctor), d = day(a.Start); if (!n || !d) continue; const b = FZ_RE.test(String(a.Branch || '')) ? 'f' : HR_RE.test(String(a.Branch || '')) ? 'h' : null; if (!b) continue; const o = ((AB[n] = AB[n] || {})[d] = AB[n][d] || { f: 0, h: 0 }); o[b]++ }
+  // which branch each person actually worked in each day, from their completed clinic sessions · a day with home visits only → the branch their packages were paid in
+  for (const a of apts) { if (String(a.Status || '') !== 'Completed') continue; const n = resolve(a.Doctor), d = day(a.Start); if (!n || !d) continue; const hm = isHome(a); const b = hm ? homeB(a) : FZ_RE.test(String(a.Branch || '')) ? 'f' : HR_RE.test(String(a.Branch || '')) ? 'h' : null; if (!b) continue; if (hm && b === 'h') HH[n] = (HH[n] || 0) + 1; const T = hm ? ABH : AB; const o = ((T[n] = T[n] || {})[d] = T[n][d] || { f: 0, h: 0 }); o[b]++ }
+  for (const n in ABH) for (const d in ABH[n]) { const o = (AB[n] = AB[n] || {})[d]; if (!o || !(o.f + o.h)) AB[n][d] = ABH[n][d] }
   const out = [], fixes = [];
   for (const x of P.emps) {
     const att = x.att || [];
@@ -202,8 +208,10 @@ function prlFz(P, cfg, apts, M, ym) {
     const bonFz = bc === 'fz' ? bonAmt : bc === 'hr' ? 0 : typeof bc === 'number' ? Math.min(bonAmt, bc * sc) : bonAmt * ratio;
     e.bon = { amt: bonAmt, days: x.bonusDays || 0, note: (x.notes && x.notes.bonus) || '', c: bc == null ? 'ratio' : typeof bc === 'number' ? 'days' : bc, d: typeof bc === 'number' ? bc : '', fz: bonFz };
     const absBack = e.abs.reduce((s, a) => s + a.w * sc - a.amt, 0); // the part of the absence deduction that belongs to Haram
-    if (full) { e.s1 = x.sec01; e.s2 = x.sec02; e.s3 = x.sec03; e.total = pre + absBack; e.s4 = e.total - x.sec01 - x.sec02 - x.sec03; if (absBack) e.s4L = [['غياب على الهرم (يرجع للدقي)', absBack, '']]; e.lines.push(['كامل في الدقي', pre, `${fmt(fz)} من ${fmt(tot)} يوم`]) }
-    else if (near) { e.s1 = x.sec01; e.s2 = x.sec02; e.s3 = x.sec03; e.total = pre - hr * sc - bonAmt + bonFz + absBack; e.s4 = e.total - e.s1 - e.s2 - e.s3; e.s4L = [['ناقص أيام الهرم', -hr * sc, `${fmt(hr)} يوم × ${fmt(sc)}`]]; if (absBack) e.s4L.push(['غياب على الهرم (يرجع للدقي)', absBack, '']); if (bonAmt) e.s4L.push(['البونص: نصيب الدقي', bonFz, `من ${fmt(bonAmt)}`]) }
+    const hN = HH[x.name] || 0, hS = (x.D && x.D.sessions && x.D.sessions.Private) || null, hv = hN && hS && hS.n ? hS.bonus * Math.min(hN, hS.n) / hS.n : 0;   // home visits whose package was paid in Haram
+    if (hv && (full || near)) { e.s2L = [['زيارات منزلية باقتها اتدفعت في الهرم', hN, -hv, 'على الهرم']]; e.hv = hv }
+    if (full) { e.s1 = x.sec01; e.s2 = x.sec02 - (e.hv || 0); e.s3 = x.sec03; e.total = pre + absBack - (e.hv || 0); e.s4 = e.total - x.sec01 - x.sec02 - x.sec03; if (absBack) e.s4L = [['غياب على الهرم (يرجع للدقي)', absBack, '']]; e.lines.push(['كامل في الدقي', pre, `${fmt(fz)} من ${fmt(tot)} يوم`]) }
+    else if (near) { e.s1 = x.sec01; e.s2 = x.sec02 - (e.hv || 0); e.s3 = x.sec03; e.total = pre - hr * sc - bonAmt + bonFz + absBack - (e.hv || 0); e.s4 = e.total - e.s1 - e.s2 - e.s3; e.s4L = [['ناقص أيام الهرم', -hr * sc, `${fmt(hr)} يوم × ${fmt(sc)}`]]; if (absBack) e.s4L.push(['غياب على الهرم (يرجع للدقي)', absBack, '']); if (bonAmt) e.s4L.push(['البونص: نصيب الدقي', bonFz, `من ${fmt(bonAmt)}`]) }
     else {
       const wd = new Set(att.filter(r => WORK.has(r.kind)).map(r => wk(r.date))), vac = Math.round(vacD.filter(d => wd.has(wk(d))).length * ratio);
       e.vac = vac; raw.vac = vac; e.s1 = x.shifts ? x.sec01 / x.shifts * (fz + vac) : 0;

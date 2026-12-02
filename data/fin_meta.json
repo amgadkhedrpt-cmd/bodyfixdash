@@ -1,5 +1,5 @@
 {
- "at": "2026-12-02T12:28:15.220Z",
+ "at": "2026-12-02T12:38:50.411Z",
  "errors": [],
  "exp_types_from": "{me{company{expenseTypes}}}",
  "finance_links": [],
@@ -90,20 +90,20 @@
   ],
   "query": "query GET_ATTENDANCES($userId: ID, $id: ID, $orderBy: String!, $skip: Int!, $take: Int!, $rangeDate: [DateTime!]!, $branchId: ID, $filters: Filter) { attendances( userId: $userId id: $id orderBy: $orderBy skip: $skip take: $take rangeDate: $rangeDate branchId: $branchId filters: $filters ) { id createdIp updatedIp startUseragent endUseragent startImage endImage duration createdAt updatedAt details createdLocation updatedLocation startLatitude startLongitude startApproved endLatitude endLongitude endApproved approved branch { id name __typename } user { id name __typename } __typename } }"
  },
+ "rsn_field": "cancelReason",
  "ub_field": "updatedBy",
  "ph2_field": "phoneNumber2",
- "ph2_n": 44,
- "rsn_field": "cancelReason",
+ "ph2_n": 42,
  "conf_hist": {
   "from": "2026-10-25",
-  "events": 7327,
+  "events": 7328,
   "added": 0,
-  "named": 4071
+  "named": 4072
  },
  "conf": {
-  "confirmed_now": 119,
-  "new": 2,
-  "cx_changed": 4
+  "confirmed_now": 117,
+  "new": 0,
+  "cx_changed": 0
  },
  "payroll": {
   "pr_enc": 400,
@@ -213,7 +213,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 3061,
+    "rows": 3062,
     "cols": [
      "type",
      "amount",
@@ -348,6 +348,7 @@
       "CANCELED",
       "COMPLETED",
       "CONFIRMED",
+      "DELAYED",
       "INPROGRESS",
       "NOSHOW",
       "NOTE",
@@ -358,7 +359,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 6866,
+    "rows": 6867,
     "cols": [
      "start",
      "status",
@@ -405,7 +406,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 3057,
+    "rows": 3058,
     "cols": [
      "name",
      "type",
@@ -472,7 +473,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 8170,
+    "rows": 8171,
     "cols": [
      "duration",
      "createdAt",
@@ -1182,10 +1183,10 @@
  },
  "hash": {
   "data/fin.enc": "5d7acb2da74591b4",
-  "data/fin_c.enc": "7cad1a69f3ebde75"
+  "data/fin_c.enc": "d5a2d6d4effeb683"
  },
  "written": [
   "data/fin_c.enc"
  ],
- "secs": 136
+ "secs": 129
 }

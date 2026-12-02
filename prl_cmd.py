@@ -142,6 +142,20 @@ def main():
             old = e.get(op["field"]); e[op["field"]] = op["value"]
             d.setdefault("claudeLog", []).append({"at": datetime.now(timezone.utc).isoformat(), "path": ["employees", op["emp"], op["field"]], "old": old, "new": op["value"], "why": op.get("why", "")})
             dirty.add("cfg"); reply["results"].append({"empset": op["emp"], "field": op["field"], "old": old, "new": op["value"]})
+        elif t == "copypay":    # 💳 bring back the InstaPay mark + transfer details a closed month used (its cfgUsed) for current employees that lost them
+            src = (D(op["doc"]) or {}).get("cfgUsed") or {}; d = D("cfg"); out = {}
+            for se in src.get("employees", []):
+                if not (se.get("instapay") or se.get("payTo")): continue
+                e = next((x for x in d.get("employees", []) if x.get("name") == se.get("name")), None)
+                if e is None or e.get("active") is False: out[se.get("name")] = "not current"; continue
+                if op.get("only") and se.get("name") not in op["only"]: continue
+                old = {"instapay": e.get("instapay"), "payTo": bool(e.get("payTo"))}
+                if se.get("payTo") and not e.get("payTo"): e["payTo"] = se["payTo"]
+                if se.get("instapay") and not e.get("instapay"): e["instapay"] = True
+                d.setdefault("claudeLog", []).append({"at": datetime.now(timezone.utc).isoformat(), "path": ["employees", e["name"], "instapay/payTo"], "old": old, "new": {"instapay": e.get("instapay"), "payTo": bool(e.get("payTo"))}, "why": op.get("why", "")})
+                pt = e.get("payTo") or {}
+                out[e["name"]] = {"before": old, "instapay": bool(e.get("instapay")), "pay": (pt.get("method", "") + " …" + str(pt.get("acct", ""))[-3:]) if pt else None}
+            dirty.add("cfg"); reply["results"].append({"copypay": out})
         elif t == "payto":      # 💳 transfer details from the HR «تحويل راتب» requests, for the employees named in op["map"] (name → the names they used on the form); sets payTo + instapay
             import re
             R = []

@@ -439,7 +439,7 @@ async function prlSyncPayTo(R){const cfg=PRL.cfg;if(!cfg||!cfg.employees)return;
     const acct=String(K(r,/الرقم|الاكونت|الحساب/)??'').replace(/[\u200e\u200f\u202a-\u202e]/g,'').trim().replace(/^\+?20\s*/,'0').replace(/^(1\d{9})(\.0)?$/,'0$1').replace(/\s+(?=\d)/g,'');if(!acct)continue;
     const m=String(K(r,/طريق/)||'').trim().replace(/محفظه/,'محفظة')||'تحويل';if(!last[emp]||date>=last[emp].date)last[emp]={method:m,acct,date}}
   const ch=[];for(const [emp,t] of Object.entries(last)){const e=cfg.employees.find(x=>x.name===emp),o=e.payTo||{};if(o.date&&t.date&&t.date<o.date)continue;
-    if(o.acct===t.acct&&o.method===t.method&&e.instapay)continue;e.payTo={method:t.method,acct:t.acct,date:t.date,note:'من طلب تحويل الراتب'};e.instapay=true;ch.push(emp);
+    if(o.acct===t.acct&&o.method===t.method)continue;   // same request already saved: your «بيقبض إنستاباي» choice stays as you left ite.payTo={method:t.method,acct:t.acct,date:t.date,note:'من طلب تحويل الراتب'};e.instapay=true;ch.push(emp);
     (cfg.log=cfg.log||[]).push({at:new Date().toISOString(),emp,f:'تحويل الراتب',old:o.acct?(o.method+' …'+String(o.acct).slice(-3)):'',v:t.method+' …'+t.acct.slice(-3)})}
   if(ch.length){PRL.stale=true;await prlSaveCfg();try{toast&&toast('💳 طلبات تحويل الراتب اتسجلت: '+ch.join('، '))}catch(e){}}
   return ch}

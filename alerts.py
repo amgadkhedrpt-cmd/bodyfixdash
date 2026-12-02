@@ -927,9 +927,10 @@ def build_alerts(appointments, now=None, packages=None):
         P_FROM = today - timedelta(days=PERF_DAYS)
         # 🗓️ month=(أول الشهر، آخره): الاستكمال والوقوف بدري والتزام المرضى في الشهر ده · التجديد والكشف والتقييم للي حصل الشهر اللي قبله (عشان ياخد وقته)
         RW0, RW1, MT0, MT1, EX0, EX1, DR0, DR1 = P_FROM, today - timedelta(days=RENEW_WAIT), P_FROM, today, P_FROM, today - timedelta(days=30), P_FROM, today - timedelta(days=DROP_WAIT)
-        if month:
-            _m0, _m1 = month; _p1 = _m0 - timedelta(days=1); _p0 = _p1.replace(day=1)
-            RW0, RW1, MT0, MT1, EX0, EX1, DR0, DR1 = _p0, _p1, _m0, _m1 + timedelta(days=1), _p0, _p1, _m0, _m1
+        if month:   # فترة (من، لحد): الاستكمال والتزام المرضى فيها · التجديد والوقوف بدري والكشف والتقييم للي لحق ياخد وقته
+            _m0, _m1 = month
+            RW0, RW1, MT0, MT1 = _m0, min(_m1, today - timedelta(days=RENEW_WAIT)), _m0, _m1 + timedelta(days=1)
+            EX0, EX1, DR0, DR1 = _m0, min(_m1, today - timedelta(days=30)), _m0, min(_m1, today - timedelta(days=DROP_WAIT))
         out = defaultdict(lambda: {"branch": Counter(), "renew": [0, 0], "drop": [0, 0, 0, 0, 0], "kashf": [0, 0], "rl": [], "dl": [],
                                    "cp": [0.0, 0.0], "mt": [0, 0], "ex": [0, 0, 0, 0], "ev": [0, 0, 0], "xl": [], "vl": [], "cl": [], "ml": [],
                                    "bb": defaultdict(lambda: {"renew": [0, 0], "drop": [0, 0], "kashf": [0, 0]})})   # bb = لكل فرع (دكتور بيشتغل في الفرعين)
@@ -1143,14 +1144,15 @@ def build_alerts(appointments, now=None, packages=None):
         perf = doc_perf()
     except Exception as e:
         perf = {"error": str(e)[:200]}
-    perf_month = {}   # 🗓️ لتقييم الأداء في المرتبات: كل شهر لوحده (الشهر اللي فات كامل + الشهر ده لحد النهارده)
-    for _m0 in ((today.replace(day=1) - timedelta(days=1)).replace(day=1), today.replace(day=1)):
+    perf_month = {}   # 🗓️ لتقييم الأداء في المرتبات: نتيجة المرضى لكل شهر = آخر 3 شهور لحد آخره (الشهر اللي فات + الشهر ده لحد النهارده)
+    for _ms in ((today.replace(day=1) - timedelta(days=1)).replace(day=1), today.replace(day=1)):
         try:
-            _m1 = (_m0.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
+            _m1 = (_ms.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
+            _m0 = (_ms - timedelta(days=1)).replace(day=1); _m0 = (_m0 - timedelta(days=1)).replace(day=1)   # أول الشهر من شهرين
             _pm = doc_perf('share', (_m0, min(_m1, today)))
-            perf_month[_m0.isoformat()[:7]] = {k: {f: v.get(f) for f in ("renew", "drop", "cp", "mt", "ex", "ev")} for k, v in (_pm.get("docs") or {}).items()}
+            perf_month[_ms.isoformat()[:7]] = {k: {f: v.get(f) for f in ("renew", "drop", "cp", "mt", "ex", "ev")} for k, v in (_pm.get("docs") or {}).items()}
         except Exception as e:
-            perf_month["error_" + _m0.isoformat()[:7]] = str(e)[:200]
+            perf_month["error_" + _ms.isoformat()[:7]] = str(e)[:200]
 
     # ── 📞 أداء متابعة الانقطاع (آخر 90 يوم) — للملخص اليومي وتنبيهات المدير ──
     # ⚠️ «خلص جلساته / اتحسن» مش سبب — لازم نكلمه · المقبول: سفر · رفض / مش عايز يكمل · هيوقف · الدكتور قال نكتفي / يوقف · هيكلمنا هو

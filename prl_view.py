@@ -42,6 +42,20 @@ def main():
               return {trk:(x.trk&&x.trk.codes)||{},att:x.att.map(r=>({d:r.date,k:r.kind,l:r.label,in:r.in,out:r.out,w:r.worked,h:r.hours,np:!!r.noPunch,s:r.sess,paid:r.paid,note:r.note})),
                 ov:(M.dayOverrides||[]).filter(o=>o.emp===n),req:((M.req&&M.req.rows)||[]).filter(r=>JSON.stringify(r).includes(n.split(' ')[0])||JSON.stringify(r).includes('مريم')).slice(0,40),
                 notes:x.notes||{}}}""", [ym, cmd["emp"]])
+        if cmd.get("tool"):   # the payroll tool tab (its own copy of the calculation) — same month, per employee
+            try:
+                pg.evaluate("ym=>{PRL.ym=ym;PRL.sub='tool';S.tab='prl';render()}", ym)
+                fr = None
+                for _ in range(120):
+                    fr = next((f for f in pg.frames if "prl_tool.html" in f.url), None)
+                    if fr:
+                        try:
+                            if fr.evaluate("()=>!!(typeof S!=='undefined'&&S.ym&&S.mon&&S.mon[S.ym]&&Object.keys(S.src||{}).length)"): break
+                        except Exception: pass
+                    pg.wait_for_timeout(1000)
+                res["tool"] = fr.evaluate("""ym=>{if(S.ym!==ym){S.ym=ym;S.P=null;subSrc()}S.P=null;const P=compute();return {ym:S.ym,emps:P.emps.map(x=>({name:x.name,grand:Math.round(x.grand*100)/100,loan:x.loan||0,parts:Object.fromEntries(Object.entries(PP.breakdown(x)).map(([k,v])=>[k,Math.round(v)]))}))}}""", ym)
+            except Exception as e:
+                res["tool"] = {"error": str(e)[:300]}
         b.close()
     res["blockedWrites"] = blocked[0]
     print("RESULT: ok,", len(res["emps"]), "employees, blocked writes:", blocked[0])

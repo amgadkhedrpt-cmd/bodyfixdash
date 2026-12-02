@@ -34,6 +34,7 @@ LOOKBACK_DAYS  = 30   # قسم "أقدم" مقفول: من 8 لـ 30 يوم
 PT_TYPES       = {"جلسة علاج طبيعي", "جلسة علاج طبيعي علي منطقتين", "جلسة علاج طبيعي على منطقتين",
                   "جلسة"}   # "جلسة" = الاسم القديم من الجدول الاحتياطي، احتياطي بس
 EVAL_TYPES     = {"تقييم الجلسه الأخيره", "تقييم الجلسة الأخيرة", "اعادة تقييم", "إعادة تقييم"}
+FINAL_EVAL_TYPES = {"تقييم الجلسه الأخيره", "تقييم الجلسة الأخيرة", "تقييم الجلسه الاخيره", "تقييم الجلسة الاخيرة"}
 CYCLE          = 12   # عدد جلسات الدورة — بعد 12 العد يرجع 1
 MILESTONES     = {3, 6, 9, 12}   # الجلسات اللي تظهر في قايمة النهارده
 RENEW_AT       = {11, 12}        # جلسة النهارده دي = الباقة بتخلص — اعرض التجديد (بيظهر في أداة التحصيل)
@@ -1069,7 +1070,7 @@ def build_alerts(appointments, now=None, packages=None):
                     if pk_ and max(pk_) >= 12: oe[2] += 1
                     elif pk_: oe[3] += 1
                     out[a["doctor"]]["xl"].append([pid, a["name"], d_.isoformat(), len(aft), max(pk_) if pk_ else 0] + pinfo)
-                elif ty.strip() in EVAL_TYPES and P_FROM <= d_ <= today - timedelta(days=30):
+                elif ty.strip() in FINAL_EVAL_TYPES and P_FROM <= d_ <= today - timedelta(days=30):   # تقييم الجلسة الأخيرة بس — إعادة التقييم في نص الكورس مش قرار تجديد (د. أمجد 2/12)
                     aft = [x for x in days if d_ < x <= d_ + timedelta(days=60)]
                     rn2 = bool(aft) or (future and not any(x > d_ for x in days))
                     ov = out[a["doctor"]]["ev"]; ov[0] += 1; ov[1] += 1 if rn2 else 0; ov[2] += len(aft)

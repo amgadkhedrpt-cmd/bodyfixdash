@@ -161,7 +161,8 @@ def main():
             R = []
             for a in ("getAll", "getData"):
                 try:
-                    j = json.loads(U.urlopen(op["url"] + "?action=" + a, timeout=120).read().decode("utf-8"))
+                    b = U.urlopen(op["url"] + "?action=" + a + "&callback=cb", timeout=120).read().decode("utf-8").strip()
+                    j = json.loads(b[b.index("(") + 1:b.rindex(")")] if b.startswith("cb(") else b)
                     R = (j or {}).get("requests") or []
                 except Exception as e:
                     R = []

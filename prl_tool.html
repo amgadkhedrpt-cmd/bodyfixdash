@@ -1216,7 +1216,7 @@ function performance(P, ret, rules, pat) {
   const shr = (o, k) => { const [s, n] = o ? o[k] : [0, 0]; return n >= (MINN[k] || 5) ? s / n : null };
   const preOf = x => x.att.filter(r => r.kind === 'absent' && r.prejoin).length;
   const sessT = x => Object.entries(x.D.sessions || {}).filter(([k]) => k !== 'Assess' && k !== 'Reass').reduce((s, [, v]) => s + num(v.n), 0);
-  const effSen = y => !!y.senior && !!PT[y.name] && (PT[y.name].ex[1] >= 5 || PT[y.name].ev[1] >= 5);   // a senior with few check-ups / evaluations is treated as a junior
+  const effSen = y => !!y.senior && !!PT[y.name] && PT[y.name].ex[1] + PT[y.name].ev[1] >= 30;   // a senior whose work is really check-ups + final-session evaluations (30+ in 6 months); otherwise scored as a junior   // a senior with few check-ups / evaluations is treated as a junior
   const ptDay = L => Math.max(0.0001, ...L.filter(y => y.job === 'Physical therapist' && !effSen(y)).map(y => sessT(y) / Math.max(1, y.attDays)));
   const sessCount = x => Object.values(x.D.sessions || {}).reduce((s, v) => s + num(v.n), 0);
   const commitScore = x => { const pts = Math.max(0, x.ut - preOf(x)) * 3 + x.delays * 1 + x.att.filter(r => r.kind === 'err').length * 0.5 + x.penalties.filter(p => !p.off).length * 3 + (x.lateDays || 0) * 2; return Math.max(0, 1 - pts / 20) };
@@ -1243,7 +1243,7 @@ function performance(P, ret, rules, pat) {
         push('commit', 'الالتزام', (W.pdCommit ?? 20) * k, cm, `غياب ${Math.max(0, x.ut - preOf(x))}، تأخير ${x.delays}`);
         if (sen && hasPat) {
           push('ex', 'الكشف ← باقة', W.pdEx ?? 20, shr(po, 'ex'), po && po.ex[1] ? `${po.ex[1]} كشف، ${Math.round(po.ex[0])} بدأوا باقة` : 'مفيش كشوفات');
-          push('ev', 'التقييم ← تجديد', W.pdEv ?? 20, shr(po, 'ev'), po && po.ev[1] ? `${po.ev[1]} تقييم، ${po.ev[0]} جددوا` : 'مفيش تقييمات');
+          push('ev', 'تقييم الجلسة الأخيرة ← تجديد', W.pdEv ?? 20, shr(po, 'ev'), po && po.ev[1] ? `${po.ev[1]} تقييم جلسة أخيرة، ${po.ev[0]} جددوا` : 'مفيش تقييمات');
         }
       } else if (job === 'Assistant') {
         const k = x.D.kpi || {}; push('sess', 'الجلسات', W.asSess ?? 40, perDay[i] / mx, `${sessCount(x)} جلسة`);
@@ -3218,9 +3218,9 @@ function viewPerf(P) {
   <tr><td>جلسات العلاج (للجونيور بس)</td><td class="n num">${RW.pdSess ?? 20}%</td><td>جلسات العلاج في كل يوم حضور (ع.ط، ريكفري، حجامة، شوك ويف، برايفت، تيكار، تصريف) — <b>من غير الكشوفات والتقييمات</b></td><td>أعلى جونيور في الشهر = 100، والباقي نسبة منه</td></tr>
   <tr><td>الملفات والكومبليت</td><td class="n num">${RW.pdFiles ?? 10}%</td><td>الملفات اللي خلّصها من المطلوب + أخطاء الكومبليت</td><td>60% من نسبة الملفات + 40% للكومبليت (مفيش أخطاء = 100، كل خطأ −10)</td></tr>
   <tr class="grp"><td colspan="4">⏰ الالتزام (20%) — الشهر ده</td></tr>
-  <tr class="grp"><td colspan="4">👨‍⚕️ السينيور: بيتقارنوا ببعض بس، زي جدول الدكاترة في التحليلات — مرضاهم وملفاتهم والتزامهم (من غير عدد الجلسات) = 60%، والباقي تحت. السينيور اللي عمل أقل من 3 كشوفات وأقل من 3 تقييمات في آخر 6 شهور بيتعامل زي الجونيور:</td></tr>
+  <tr class="grp"><td colspan="4">👨‍⚕️ السينيور: بيتقارنوا ببعض بس، زي جدول الدكاترة في التحليلات — مرضاهم وملفاتهم والتزامهم (من غير عدد الجلسات) = 60%، والباقي تحت. السينيور اللي عمل أقل من 30 كشف + تقييم جلسة أخيرة في آخر 6 شهور بيتعامل زي الجونيور:</td></tr>
   <tr><td>الكشف ← باقة</td><td class="n num">${RW.pdEx ?? 20}%</td><td>كشوفاته بدأت باقة؟ (آخر 6 شهور)</td><td>باقة 12 = كامل، باقة 6 = نص، ما بدأش = صفر</td></tr>
-  <tr><td>التقييم ← تجديد</td><td class="n num">${RW.pdEv ?? 20}%</td><td>تقييماته (الجلسة الأخيرة) جددوا؟</td><td>نسبة اللي جددوا</td></tr>
+  <tr><td>تقييم الجلسة الأخيرة ← تجديد</td><td class="n num">${RW.pdEv ?? 20}%</td><td>تقييمات الجلسة الأخيرة اللي عملها، المريض جدد بعدها؟ (إعادة التقييم في نص الكورس مش داخلة)</td><td>نسبة اللي جددوا</td></tr>
   <tr><td>الالتزام</td><td class="n num">${RW.pdCommit ?? 20}%</td><td>الغياب والتأخير والبصمة والمخالفات</td><td>بيبدأ 100 وبينقص 5 لكل نقطة: يوم غياب 3 · تأخير فوق 10 د 1 · خطأ بصمة نص · مخالفة 3 · يوم خصم تأخير 2 (20 نقطة = صفر). الأيام اللي قبل التعيين مش غياب.</td></tr>
   </tbody></table></div><p class="sub" style="margin-top:6px">الدرجة = مجموع اللي اتحقق في كل بند («X من Y» في كل خانة). المريض بيتقسم على كل الدكاترة اللي اشتغلوا معاه على قد جلساتهم (التجديد والوقوف على آخر 3 جلسات). البند اللي حالاته أقل من 5 مش بيتحسب ووزنه بيتوزع على الباقي، واللي ما عندوش ولا بند مرضى متحسب بيتكتب «لسه مش داخل الترتيب». الدرجة دي للمتابعة واقتراحات المكافأة بس، ومش بتدخل في حساب أي مرتب. 🟢 80+ ممتاز · 🟡 60–79 كويس · 🔴 أقل من 60 محتاج متابعة.</p></details></section>`;
   const GR = []; for (const job of JOBS) { if (job === 'Physical therapist') { GR.push([job, false, JOB_AR[job] + ' (جونيور)'], [job, true, JOB_AR[job] + ' — Senior (بيتقارنوا ببعض بس)']) } else GR.push([job, null, JOB_AR[job]]) }

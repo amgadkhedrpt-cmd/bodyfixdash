@@ -952,7 +952,7 @@ function performance(P, ret, rules, pat) {
   const shr = (o, k) => { const [s, n] = o ? o[k] : [0, 0]; return n >= (MINN[k] || 5) ? s / n : null };
   const preOf = x => x.att.filter(r => r.kind === 'absent' && r.prejoin).length;
   const sessT = x => Object.entries(x.D.sessions || {}).filter(([k]) => k !== 'Assess' && k !== 'Reass').reduce((s, [, v]) => s + num(v.n), 0);
-  const effSen = y => !!y.senior && !!PT[y.name] && (PT[y.name].ex[1] >= 5 || PT[y.name].ev[1] >= 5);   // a senior with few check-ups / evaluations is treated as a junior
+  const effSen = y => !!y.senior && !!PT[y.name] && PT[y.name].ex[1] + PT[y.name].ev[1] >= 30;   // a senior whose work is really check-ups + final-session evaluations (30+ in 6 months); otherwise scored as a junior   // a senior with few check-ups / evaluations is treated as a junior
   const ptDay = L => Math.max(0.0001, ...L.filter(y => y.job === 'Physical therapist' && !effSen(y)).map(y => sessT(y) / Math.max(1, y.attDays)));
   const sessCount = x => Object.values(x.D.sessions || {}).reduce((s, v) => s + num(v.n), 0);
   const commitScore = x => { const pts = Math.max(0, x.ut - preOf(x)) * 3 + x.delays * 1 + x.att.filter(r => r.kind === 'err').length * 0.5 + x.penalties.filter(p => !p.off).length * 3 + (x.lateDays || 0) * 2; return Math.max(0, 1 - pts / 20) };
@@ -979,7 +979,7 @@ function performance(P, ret, rules, pat) {
         push('commit', 'الالتزام', (W.pdCommit ?? 20) * k, cm, `غياب ${Math.max(0, x.ut - preOf(x))}، تأخير ${x.delays}`);
         if (sen && hasPat) {
           push('ex', 'الكشف ← باقة', W.pdEx ?? 20, shr(po, 'ex'), po && po.ex[1] ? `${po.ex[1]} كشف، ${Math.round(po.ex[0])} بدأوا باقة` : 'مفيش كشوفات');
-          push('ev', 'التقييم ← تجديد', W.pdEv ?? 20, shr(po, 'ev'), po && po.ev[1] ? `${po.ev[1]} تقييم، ${po.ev[0]} جددوا` : 'مفيش تقييمات');
+          push('ev', 'تقييم الجلسة الأخيرة ← تجديد', W.pdEv ?? 20, shr(po, 'ev'), po && po.ev[1] ? `${po.ev[1]} تقييم جلسة أخيرة، ${po.ev[0]} جددوا` : 'مفيش تقييمات');
         }
       } else if (job === 'Assistant') {
         const k = x.D.kpi || {}; push('sess', 'الجلسات', W.asSess ?? 40, perDay[i] / mx, `${sessCount(x)} جلسة`);

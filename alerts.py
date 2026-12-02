@@ -668,6 +668,7 @@ def build_alerts(appointments, now=None, packages=None):
     fu_from = today - timedelta(days=FU_WINDOW)
     fu_return, fu_calls, fu_order, fu_pool = [], [], [], []
     calls_today = []   # كل متابعات النهارده (للخطة): الحالة + الملحوظة + أوقات الاتصال
+    fu_last = {}       # آخر متابعة (اتعملت أو محجوزة) لكل مريض — مهمة مكالمة قديمة تتقفل لو بعدها متابعة
     calls_hist = []    # متابعات آخر 7 أيام قبل النهارده (للمطابقة مع سجل المكالمات لما تختار يوم قديم في الملخص)
     fu_patients = 0
     for appts in patients_all.values():
@@ -675,6 +676,8 @@ def build_alerts(appointments, now=None, packages=None):
         fus = [a for a in srt if _fu_kind(a["type"]) and a["status"] not in ("canceled", "cancelled")]
         svc = lambda a: _is_pt(a["type"]) or "ريكفر" in a["type"] or "حجام" in a["type"]
         att_pt = [a for a in srt if svc(a) and a["status"] in ATTENDED]
+        if fus and fus[-1]["start"].date() >= today - timedelta(days=8):
+            fu_last[fus[-1]["pid"]] = fus[-1]["start"].date().isoformat()
         win = [a for a in fus if fu_from <= a["start"].date() <= today and _fu_kind(a["type"]) in ("fu", "inq")]
         # الخطوة: كام متابعه / متابعه انقطاع من بعد آخر جلسة حضرها قبلها
         def step(a):
@@ -2344,7 +2347,7 @@ def build_alerts(appointments, now=None, packages=None):
         "eval_renew": eval_renew,
         "eval_due": eval_due,
         "amgad_eval": amgad_eval, "amgad_dokki_next": amgad_dokki_next, "dokki_visit": dokki_visit, "haram_visit": haram_visit, "dup_pts": dup_pts, "pt_extra": pt_extra, "amgad_dokki_usual": amgad_dokki_usual, "eval_pending": eval_pending,
-        "plan": dict(plan, calls_today=calls_today, calls_hist=calls_hist, pay_notes=pay_notes, soon=soon, fu_notes=fu_notes, appt_notes=appt_notes, note_today=note_today),
+        "plan": dict(plan, calls_today=calls_today, calls_hist=calls_hist, fu_last=fu_last, pay_notes=pay_notes, soon=soon, fu_notes=fu_notes, appt_notes=appt_notes, note_today=note_today),
         "cycle": CYCLE,
         "analysis": build_analysis(patients, today),
         "doc_perf": perf,

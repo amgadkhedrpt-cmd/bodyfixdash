@@ -922,7 +922,7 @@ def build_alerts(appointments, now=None, packages=None):
     # ── أداء الدكاترة: التجديد · الوقوف بدري (أول 3 جلسات) · الكشف ← باقة ──
     RENEW_GAPS = []
     PKG_END = []   # 🔁 كل باقة خلصت آخر 90 يوم: اتحجز تقييم الجلسة الأخيرة؟ حضره؟ جدد فعلاً (حضر جلسة بعدها)؟
-    def doc_perf(rule='40'):
+    def doc_perf(rule='share'):   # «نصيب كل دكتور» (د. أمجد 2/12): المريض بيتقسم على كل اللي اشتغلوا معاه على قد جلساتهم — التجديد/الوقوف على آخر 3 جلسات
         P_FROM = today - timedelta(days=PERF_DAYS)
         out = defaultdict(lambda: {"branch": Counter(), "renew": [0, 0], "drop": [0, 0, 0, 0, 0], "kashf": [0, 0], "rl": [], "dl": [],
                                    "cp": [0.0, 0.0], "mt": [0, 0], "ex": [0, 0, 0, 0], "ev": [0, 0, 0], "xl": [], "vl": [], "cl": [], "ml": [],
@@ -1117,10 +1117,10 @@ def build_alerts(appointments, now=None, packages=None):
             if doc.lower() in SKIP_DOCS or not doc:
                 continue
             res[doc] = {"branch": o["branch"].most_common(1)[0][0] if o["branch"] else "",
-                        "renew": o["renew"], "drop": o["drop"], "kashf": o["kashf"],
+                        "renew": [round(x, 1) for x in o["renew"]], "drop": [round(x, 1) for x in o["drop"]], "kashf": o["kashf"],
                         "rl": sorted(o["rl"], key=lambda r: r[2], reverse=True), "dl": sorted(o["dl"], key=lambda r: r[3], reverse=True),
-                        "bb": {b: dict(v) for b, v in o["bb"].items() if b},
-                        "cp": [round(o["cp"][0], 1), o["cp"][1]], "mt": o["mt"], "ex": o["ex"], "ev": o["ev"],
+                        "bb": {b: {kk: [round(x, 1) for x in vv] for kk, vv in v.items()} for b, v in o["bb"].items() if b},
+                        "cp": [round(o["cp"][0], 1), round(o["cp"][1], 1)], "mt": o["mt"], "ex": o["ex"], "ev": o["ev"],
                         "xl": sorted(o["xl"], key=lambda r: r[2], reverse=True)[:60],
                         "cl": sorted(o["cl"], key=lambda r: r[2], reverse=True)[:80], "ml": sorted(o["ml"], key=lambda r: r[2], reverse=True)[:60], "vl": sorted(o["vl"], key=lambda r: r[2], reverse=True)[:60]}
         g = RENEW_GAPS; n = len(g); b = Counter()
@@ -1135,16 +1135,6 @@ def build_alerts(appointments, now=None, packages=None):
         perf = doc_perf()
     except Exception as e:
         perf = {"error": str(e)[:200]}
-    try:   # 🧪 نفس الجدول بقاعدة «أيام الدكتور 80%» — للمقارنة بس، مش ظاهر في أي صفحة (أعداد من غير أسامي مرضى)
-        _alt = doc_perf('days80')
-        perf_alt = {"rule": "days80", "docs": {k: {f: v.get(f) for f in ("renew", "drop", "cp", "mt", "ex", "ev", "branch")} for k, v in (_alt.get("docs") or {}).items()}}
-    except Exception as e:
-        perf_alt = {"error": str(e)[:200]}
-    try:   # 🧪 «نصيب كل دكتور»: المريض بيتقسم على كل اللي اشتغلوا معاه على قد جلساتهم — للمقارنة بس
-        _sh = doc_perf('share')
-        perf_alt["share"] = {k: {f: v.get(f) for f in ("renew", "drop", "cp", "mt", "branch")} for k, v in (_sh.get("docs") or {}).items()}
-    except Exception as e:
-        perf_alt["share_error"] = str(e)[:200]
 
     # ── 📞 أداء متابعة الانقطاع (آخر 90 يوم) — للملخص اليومي وتنبيهات المدير ──
     # ⚠️ «خلص جلساته / اتحسن» مش سبب — لازم نكلمه · المقبول: سفر · رفض / مش عايز يكمل · هيوقف · الدكتور قال نكتفي / يوقف · هيكلمنا هو
@@ -2340,7 +2330,6 @@ def build_alerts(appointments, now=None, packages=None):
         "cycle": CYCLE,
         "analysis": build_analysis(patients, today),
         "doc_perf": perf,
-        "doc_perf_alt": perf_alt,
         "fu_stats": fus_,
         "pkg_end": sorted(PKG_END, key=lambda r: r[3], reverse=True),
         "pt_sched": pt_sched_,

@@ -1212,10 +1212,11 @@ function performance(P, ret, rules, pat) {
     o.cp[0] += g('cp', 0); o.cp[1] += g('cp', 1); o.rn[0] += g('renew', 1); o.rn[1] += g('renew', 0); o.dr[0] += g('drop', 0) - g('drop', 1); o.dr[1] += g('drop', 0); o.mt[0] += g('mt', 0); o.mt[1] += g('mt', 0) + g('mt', 1); o.ex[0] += g('ex', 2) + 0.5 * g('ex', 3); o.ex[1] += g('ex', 0); o.ev[0] += g('ev', 1); o.ev[1] += g('ev', 0) }
   const ptAvg = k => { let a = 0, b = 0; for (const o of Object.values(PT)) { a += o[k][0]; b += o[k][1] } return b ? a / b : null };
   const AV = { cp: ptAvg('cp'), rn: ptAvg('rn'), dr: ptAvg('dr'), mt: ptAvg('mt'), ex: ptAvg('ex'), ev: ptAvg('ev') }, hasPat = Object.keys(PT).length > 0;
-  const shr = (o, k) => { const a = AV[k]; if (a == null) return null; const [s, n] = o ? o[k] : [0, 0]; return (s + a * 5) / (n + 5) };   // few patients lean to the team average
+  const MINN = { cp: 5, rn: 5, dr: 5, mt: 20, ex: 5, ev: 5 };   // fewer cases than this → the item isn't scored this time (its weight goes to the rest)
+  const shr = (o, k) => { const [s, n] = o ? o[k] : [0, 0]; return n >= (MINN[k] || 5) ? s / n : null };
   const preOf = x => x.att.filter(r => r.kind === 'absent' && r.prejoin).length;
   const sessT = x => Object.entries(x.D.sessions || {}).filter(([k]) => k !== 'Assess' && k !== 'Reass').reduce((s, [, v]) => s + num(v.n), 0);
-  const effSen = y => !!y.senior && !!PT[y.name] && (PT[y.name].ex[1] >= 3 || PT[y.name].ev[1] >= 3);   // a senior with few check-ups / evaluations is treated as a junior
+  const effSen = y => !!y.senior && !!PT[y.name] && (PT[y.name].ex[1] >= 5 || PT[y.name].ev[1] >= 5);   // a senior with few check-ups / evaluations is treated as a junior
   const ptDay = L => Math.max(0.0001, ...L.filter(y => y.job === 'Physical therapist' && !effSen(y)).map(y => sessT(y) / Math.max(1, y.attDays)));
   const sessCount = x => Object.values(x.D.sessions || {}).reduce((s, v) => s + num(v.n), 0);
   const commitScore = x => { const pts = Math.max(0, x.ut - preOf(x)) * 3 + x.delays * 1 + x.att.filter(r => r.kind === 'err').length * 0.5 + x.penalties.filter(p => !p.off).length * 3 + (x.lateDays || 0) * 2; return Math.max(0, 1 - pts / 20) };
@@ -1229,7 +1230,7 @@ function performance(P, ret, rules, pat) {
         const fr = x.fileReq ? Math.min(1, x.fileDone / x.fileReq) : null; const de = 1 - Math.min(1, x.docErrors.length / 10);
         const rt = ret && ret.per[x.name] && ret.per[x.name].counted >= ((rules.ret || {}).minPatients || 5) ? ret.per[x.name] : null;
         // doctors (agreed Dec 2026). Juniors: patients 50% · work 30% · commitment 20%. Seniors (like the analytics doctors table): their own patients and work 60% + check-up → package 20% + evaluation → renewal 20%
-        const po = PT[x.name] || null, f = a => a ? `${Math.round(a[0] * 10) / 10} من ${a[1]}` : 'مفيش بيانات (اتحسب بمتوسط الفريق)', sen = effSen(x), k = sen ? 0.75 : 1;   // seniors: patients 50 + files 10 + commitment 20 = 80 → 60% of the score
+        const po = PT[x.name] || null, f = a => a && a[1] ? `${Math.round(a[0])} من ${Math.round(a[1])}` + (a[1] < 5 ? ' — عدد قليل' : '') : 'مفيش حالات لسه', sen = effSen(x), k = sen ? 0.75 : 1;   // seniors: patients 50 + files 10 + commitment 20 = 80 → 60% of the score
         if (hasPat) {
           push('cp', 'استكمال الباقات', (W.pdCp ?? 20) * k, shr(po, 'cp'), `${f(po && po.cp)} باقة كمّلت`);
           push('rn', 'التجديد', (W.pdRn ?? 15) * k, shr(po, 'rn'), `${f(po && po.rn)} جددوا`);
@@ -1241,8 +1242,8 @@ function performance(P, ret, rules, pat) {
         push('files', 'الملفات والكومبليت', (W.pdFiles ?? 10) * k, fr == null ? de : 0.6 * fr + 0.4 * de, `${x.fileReq ? pct(x.fileDone / x.fileReq) + ' ملفات' : 'مفيش ملفات مطلوبة'}، ${x.docErrors.length} خطأ كومبليت`);
         push('commit', 'الالتزام', (W.pdCommit ?? 20) * k, cm, `غياب ${Math.max(0, x.ut - preOf(x))}، تأخير ${x.delays}`);
         if (sen && hasPat) {
-          push('ex', 'الكشف ← باقة', W.pdEx ?? 20, shr(po, 'ex'), po && po.ex[1] ? `${po.ex[1]} كشف، ${Math.round(po.ex[0] * 10) / 10} بدأوا باقة` : 'مفيش كشوفات (متوسط الفريق)');
-          push('ev', 'التقييم ← تجديد', W.pdEv ?? 20, shr(po, 'ev'), po && po.ev[1] ? `${po.ev[1]} تقييم، ${po.ev[0]} جددوا` : 'مفيش تقييمات (متوسط الفريق)');
+          push('ex', 'الكشف ← باقة', W.pdEx ?? 20, shr(po, 'ex'), po && po.ex[1] ? `${po.ex[1]} كشف، ${Math.round(po.ex[0])} بدأوا باقة` : 'مفيش كشوفات');
+          push('ev', 'التقييم ← تجديد', W.pdEv ?? 20, shr(po, 'ev'), po && po.ev[1] ? `${po.ev[1]} تقييم، ${po.ev[0]} جددوا` : 'مفيش تقييمات');
         }
       } else if (job === 'Assistant') {
         const k = x.D.kpi || {}; push('sess', 'الجلسات', W.asSess ?? 40, perDay[i] / mx, `${sessCount(x)} جلسة`);
@@ -1258,7 +1259,8 @@ function performance(P, ret, rules, pat) {
         if (job === 'Housekeeping') push('kpi', 'جدول التنظيف', 40, x.D.kpi?.cleanSched ?? 1, pct(x.D.kpi?.cleanSched ?? 1));
       }
       const tw = parts.reduce((s, p) => s + p.w, 0) || 1;
-      out[x.name] = { job, sen: job === 'Physical therapist' && effSen(x), score: Math.round(parts.reduce((s, p) => s + p.w * p.val, 0) / tw * 100), parts: parts.map(p => ({ ...p, share: p.w / tw })) };
+      const isNew = job === 'Physical therapist' && hasPat && !parts.some(p => ['cp', 'rn', 'dr'].includes(p.key));
+      out[x.name] = { job, sen: job === 'Physical therapist' && effSen(x), isNew, score: Math.round(parts.reduce((s, p) => s + p.w * p.val, 0) / tw * 100), parts: parts.map(p => ({ ...p, share: p.w / tw })) };
     });
   }
   return out;
@@ -3220,18 +3222,20 @@ function viewPerf(P) {
   <tr><td>الكشف ← باقة</td><td class="n num">${RW.pdEx ?? 20}%</td><td>كشوفاته بدأت باقة؟ (آخر 6 شهور)</td><td>باقة 12 = كامل، باقة 6 = نص، ما بدأش = صفر</td></tr>
   <tr><td>التقييم ← تجديد</td><td class="n num">${RW.pdEv ?? 20}%</td><td>تقييماته (الجلسة الأخيرة) جددوا؟</td><td>نسبة اللي جددوا</td></tr>
   <tr><td>الالتزام</td><td class="n num">${RW.pdCommit ?? 20}%</td><td>الغياب والتأخير والبصمة والمخالفات</td><td>بيبدأ 100 وبينقص 5 لكل نقطة: يوم غياب 3 · تأخير فوق 10 د 1 · خطأ بصمة نص · مخالفة 3 · يوم خصم تأخير 2 (20 نقطة = صفر). الأيام اللي قبل التعيين مش غياب.</td></tr>
-  </tbody></table></div><p class="sub" style="margin-top:6px">الدرجة = مجموع (كل جزء × وزنه). الدكتور اللي مرضاه قليلين أو جديد، نتيجة مرضاه بتقرب من متوسط الفريق لحد ما يبقى عنده أرقام كفاية. الدرجة دي للمتابعة واقتراحات المكافأة بس، ومش بتدخل في حساب أي مرتب. 🟢 80+ ممتاز · 🟡 60–79 كويس · 🔴 أقل من 60 محتاج متابعة.</p></details></section>`;
+  </tbody></table></div><p class="sub" style="margin-top:6px">الدرجة = مجموع اللي اتحقق في كل بند («X من Y» في كل خانة). المريض بيتقسم على كل الدكاترة اللي اشتغلوا معاه على قد جلساتهم (التجديد والوقوف على آخر 3 جلسات). البند اللي حالاته أقل من 5 مش بيتحسب ووزنه بيتوزع على الباقي، واللي ما عندوش ولا بند مرضى متحسب بيتكتب «لسه مش داخل الترتيب». الدرجة دي للمتابعة واقتراحات المكافأة بس، ومش بتدخل في حساب أي مرتب. 🟢 80+ ممتاز · 🟡 60–79 كويس · 🔴 أقل من 60 محتاج متابعة.</p></details></section>`;
   const GR = []; for (const job of JOBS) { if (job === 'Physical therapist') { GR.push([job, false, JOB_AR[job] + ' (جونيور)'], [job, true, JOB_AR[job] + ' — Senior (بيتقارنوا ببعض بس)']) } else GR.push([job, null, JOB_AR[job]]) }
   for (const [job, sen, title] of GR) {
     const gk = job + (sen == null ? '' : sen ? '|s' : '|j'), so = (S.perfSort || {})[gk] || { k: 'score', asc: false }, valOf = v => so.k === 'score' ? v.score : ((v.parts.find(x => x.key === so.k) || {}).val ?? -1);
-    const L = Object.entries(pf).filter(([, v]) => v.job === job && (sen == null || !!v.sen === sen)).sort((a, b) => b[1].score - a[1].score); if (L.length < (sen ? 1 : 2)) continue;
+    const ALL = Object.entries(pf).filter(([, v]) => v.job === job && (sen == null || !!v.sen === sen)), NEWL = ALL.filter(([, v]) => v.isNew);
+    const L = ALL.filter(([, v]) => !v.isNew).sort((a, b) => b[1].score - a[1].score); if (L.length < (sen ? 1 : 2)) continue;
+    const KEYS = []; for (const [, v] of L) for (const p of v.parts) if (!KEYS.some(q => q.key === p.key)) KEYS.push({ key: p.key, label: p.label, w: p.w });
     const top = L.slice(0, 3), low = L.length >= 6 ? L.slice(-3).reverse() : [];
     L.sort((a, b) => (so.asc ? 1 : -1) * (valOf(a[1]) - valOf(b[1])) || b[1].score - a[1].score);
     const th = (k, lab) => `<th style="cursor:pointer;white-space:nowrap" title="دوس يترتبوا بيه (دوسة تانية = العكس)" onclick="S.perfSort=Object.assign({},S.perfSort,{'${gk}':{k:'${k}',asc:${so.k === k ? !so.asc : false}}});render()">${esc(lab)}${so.k === k ? (so.asc ? ' ▲' : ' ▼') : ''}</th>`;
     html += `<section class="panel"><h2>${title}</h2>
     <div class="kpis">${top.map(([n, v], i) => `<div class="kpi ${i === 0 ? 'hero' : ''}" data-emp="${esc(n)}" style="cursor:pointer"><span class="l">${['الأول', 'التاني', 'التالت'][i]}</span><span style="font-weight:600">${esc(n)}</span><span class="v">${v.score}</span><span class="n">${esc(best(v).label)}: ${esc(best(v).note)}</span></div>`).join('')}</div>
-    <div class="tbl" style="margin-top:12px"><table><thead><tr><th class="n">#</th><th>الموظف</th>${th('score', 'الدرجة')}${prev ? `<th class="n">${mls(prev.ym)}</th>` : ''}${L[0][1].parts.map(p => th(p.key, p.label)).join('')}<th>محتاج يتحسن في</th></tr></thead><tbody>
-    ${L.map(([n, v], i) => { const ps = prev && prev.emps[n] && prev.emps[n].score != null ? prev.emps[n].score : null; const w = worst(v); return `<tr class="click" data-emp="${esc(n)}"><td class="n num">${i + 1}</td><td>${esc(n)}${low.some(l => l[0] === n) ? ' <span class="chip warn">محتاج متابعة</span>' : ''}</td><td class="n"><b class="num">${v.score}</b></td>${prev ? `<td class="n">${ps == null ? '<span class="muted">—</span>' : `<span class="num ${v.score > ps ? 'pos' : v.score < ps ? 'neg' : 'muted'}">${v.score > ps ? '+' : ''}${v.score - ps}</span>`}</td>` : ''}${L[0][1].parts.map(p0 => { const p = v.parts.find(x => x.key === p0.key); return `<td title="${esc(p ? p.note : '')}">${p ? bar(p.val, p.val >= 0.75 ? '--gain' : p.val >= 0.5 ? '--warn' : '--loss') + `<span class="muted" style="font-size:11.5px">${esc(p.note)}</span>` : '<span class="muted">—</span>'}</td>` }).join('')}<td class="muted" style="font-size:12.5px">${w && w.val < 0.75 ? esc(w.label) : ''}</td></tr>` }).join('')}</tbody></table></div></section>`;
+    <div class="tbl" style="margin-top:12px"><table><thead><tr><th class="n">#</th><th>الموظف</th>${th('score', 'الدرجة')}${prev ? `<th class="n">${mls(prev.ym)}</th>` : ''}${KEYS.map(p => th(p.key, p.label + ' (' + Math.round(p.w) + ')')).join('')}<th>محتاج يتحسن في</th></tr></thead><tbody>
+    ${L.map(([n, v], i) => { const ps = prev && prev.emps[n] && prev.emps[n].score != null ? prev.emps[n].score : null; const w = worst(v); return `<tr class="click" data-emp="${esc(n)}"><td class="n num">${i + 1}</td><td>${esc(n)}${low.some(l => l[0] === n) ? ' <span class="chip warn">محتاج متابعة</span>' : ''}</td><td class="n"><b class="num">${v.score}</b></td>${prev ? `<td class="n">${ps == null ? '<span class="muted">—</span>' : `<span class="num ${v.score > ps ? 'pos' : v.score < ps ? 'neg' : 'muted'}">${v.score > ps ? '+' : ''}${v.score - ps}</span>`}</td>` : ''}${KEYS.map(p0 => { const p = v.parts.find(x => x.key === p0.key); return `<td title="${esc(p ? p.note : '')}">${p ? `<b class="num" style="font-size:12.5px">${(Math.round(p.val * p.share * 1000) / 10)} من ${Math.round(p.share * 1000) / 10}</b>` + bar(p.val, p.val >= 0.75 ? '--gain' : p.val >= 0.5 ? '--warn' : '--loss') + `<span class="muted" style="font-size:11.5px">${esc(p.note)}</span>` : '<span class="muted" style="font-size:11.5px">عدد قليل — مش داخل (وزنه اتوزع على الباقي)</span>'}</td>` }).join('')}<td class="muted" style="font-size:12.5px">${w && w.val < 0.75 ? esc(w.label) : ''}</td></tr>` }).join('')}</tbody></table></div>${NEWL.length ? `<p class="sub" style="margin-top:8px">🆕 <b>لسه مش داخلين الترتيب</b> (مرضاهم اللي خلّصوا أقل من 5): ${NEWL.map(([n, v]) => `<span class="click" data-emp="${esc(n)}" style="cursor:pointer">${esc(n)}</span>`).join('، ')}</p>` : ''}</section>`;
   }
   html += retPanel(ret);
   return html;

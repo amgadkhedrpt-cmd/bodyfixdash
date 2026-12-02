@@ -280,7 +280,7 @@ function prlHist(ym){const out=[];for(let i=1;i<=6;i++){const k=prlAddM(ym,-i),M
   const rev=prlRev(ym);return {out,avgR,avgB,rev,cap:avgR!=null&&rev?avgR*rev:avgB}}
 function prlCommitted(x){const pens=(x.penalties||[]).filter(p=>!p.off).length;return (x.ut||0)===0&&!pens&&!((x.docErrors||[]).length)&&!(x.lateDays>0)}
 function prlSuggest(ym,P){const sug=[];const sc=P.perf||{};
-  const sorted=P.emps.filter(x=>x.attDays>0&&sc[x.name]&&sc[x.name].score!=null&&prlCommitted(x)).sort((a,b)=>sc[b.name].score-sc[a.name].score);
+  const sorted=P.emps.filter(x=>x.attDays>0&&sc[x.name]&&sc[x.name].score!=null&&!sc[x.name].isNew&&prlCommitted(x)).sort((a,b)=>sc[b.name].score-sc[a.name].score);
   sorted.slice(0,3).forEach(x=>sug.push({emp:x.name,kind:'exc',days:x.shifts>=20?1:0.5,why:`أعلى أداء (${Math.round(sc[x.name].score)}) مع التزام كامل: صفر غياب ومخالفات وأخطاء كومبليت`}));
   const ps=prlPrevSnap(ym);if(ps){const prev=PP.preLoan(ps);
     for(const x of P.emps){if(sug.some(s=>s.emp===x.name))continue;const p=prev.emps[x.name];if(!p||!p.grand)continue;const g=prlPre(x),drop=(p.grand-g)/p.grand;

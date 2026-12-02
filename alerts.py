@@ -922,14 +922,35 @@ def build_alerts(appointments, now=None, packages=None):
     # ── أداء الدكاترة: التجديد · الوقوف بدري (أول 3 جلسات) · الكشف ← باقة ──
     RENEW_GAPS = []
     PKG_END = []   # 🔁 كل باقة خلصت آخر 90 يوم: اتحجز تقييم الجلسة الأخيرة؟ حضره؟ جدد فعلاً (حضر جلسة بعدها)؟
-    def doc_perf():
+    def doc_perf(rule='40'):
         P_FROM = today - timedelta(days=PERF_DAYS)
         out = defaultdict(lambda: {"branch": Counter(), "renew": [0, 0], "drop": [0, 0, 0, 0, 0], "kashf": [0, 0], "rl": [], "dl": [],
                                    "cp": [0.0, 0.0], "mt": [0, 0], "ex": [0, 0, 0, 0], "ev": [0, 0, 0], "xl": [], "vl": [], "cl": [], "ml": [],
                                    "bb": defaultdict(lambda: {"renew": [0, 0], "drop": [0, 0], "kashf": [0, 0]})})   # bb = لكل فرع (دكتور بيشتغل في الفرعين)
         DOC_MIN = 0.40   # المريض يتحسب كامل لأي دكتور عمل 40% أو أكتر من جلساته في الباقة/الكورس — أقل من كده ما يتحسبش عليه
 
+        # 🧪 قاعدة تانية للمقارنة (د. أمجد 2/12): المريض بتاع الدكتور لو في أيام شغل الدكتور، 80% أو أكتر من جلساته كانت معاه (3 جلسات على الأقل في أيامه)
+        WD = {}
+        if rule == 'days80':
+            wk = defaultdict(Counter)
+            for _pk, _ap in patients.items():
+                for _a in _ap:
+                    if _a["status"] in ATTENDED and _is_pt(_a["type"]) and P_FROM <= _a["start"].date() < today:
+                        wk[_a["doctor"]][_a["start"].weekday()] += 1
+            for _d, _c in wk.items():
+                _mx = max(_c.values())
+                WD[_d] = {w for w, n in _c.items() if n >= max(3, 0.3 * _mx)}   # أيام الأسبوع اللي بيشتغل فيها فعلاً
+
         def docs40(day_list, byday, last3=None):
+            if rule == 'days80':
+                end_docs = {byday[d]["doctor"] for d in last3} if last3 else None
+                out_ = []
+                for d_ in {byday[d]["doctor"] for d in day_list}:
+                    on = [d for d in day_list if d.weekday() in WD.get(d_, set())]
+                    k_ = sum(1 for d in on if byday[d]["doctor"] == d_)
+                    if len(on) >= 3 and k_ / len(on) >= 0.8 and (end_docs is None or d_ in end_docs):
+                        out_.append((d_, k_, len(on)))
+                return out_
             """[(الدكتور، جلساته، من كام)] لكل دكتور عمل ≥40% من الجلسات دي
             last3: لو اتبعتت → لازم كمان يكون عمل جلسة على الأقل من آخر 3 (اللي معاه في الآخر هو اللي بيأثر في قرار التجديد / الوقوف)"""
             cnt = Counter(byday[d]["doctor"] for d in day_list)
@@ -1107,6 +1128,11 @@ def build_alerts(appointments, now=None, packages=None):
         perf = doc_perf()
     except Exception as e:
         perf = {"error": str(e)[:200]}
+    try:   # 🧪 نفس الجدول بقاعدة «أيام الدكتور 80%» — للمقارنة بس، مش ظاهر في أي صفحة (أعداد من غير أسامي مرضى)
+        _alt = doc_perf('days80')
+        perf_alt = {"rule": "days80", "docs": {k: {f: v.get(f) for f in ("renew", "drop", "cp", "mt", "ex", "ev", "branch")} for k, v in (_alt.get("docs") or {}).items()}}
+    except Exception as e:
+        perf_alt = {"error": str(e)[:200]}
 
     # ── 📞 أداء متابعة الانقطاع (آخر 90 يوم) — للملخص اليومي وتنبيهات المدير ──
     # ⚠️ «خلص جلساته / اتحسن» مش سبب — لازم نكلمه · المقبول: سفر · رفض / مش عايز يكمل · هيوقف · الدكتور قال نكتفي / يوقف · هيكلمنا هو
@@ -2302,6 +2328,7 @@ def build_alerts(appointments, now=None, packages=None):
         "cycle": CYCLE,
         "analysis": build_analysis(patients, today),
         "doc_perf": perf,
+        "doc_perf_alt": perf_alt,
         "fu_stats": fus_,
         "pkg_end": sorted(PKG_END, key=lambda r: r[3], reverse=True),
         "pt_sched": pt_sched_,

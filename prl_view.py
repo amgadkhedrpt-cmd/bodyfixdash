@@ -42,6 +42,11 @@ def main():
               return {trk:(x.trk&&x.trk.codes)||{},att:x.att.map(r=>({d:r.date,k:r.kind,l:r.label,in:r.in,out:r.out,w:r.worked,h:r.hours,np:!!r.noPunch,s:r.sess,paid:r.paid,note:r.note})),
                 ov:(M.dayOverrides||[]).filter(o=>o.emp===n),req:((M.req&&M.req.rows)||[]).filter(r=>JSON.stringify(r).includes(n.split(' ')[0])||JSON.stringify(r).includes('مريم')).slice(0,40),
                 notes:x.notes||{}}}""", [ym, cmd["emp"]])
+        if cmd.get("payto"):   # salary-transfer requests from the HR requests app (read only): who asked, how, when — the account is cut to its last 3 digits
+            res["payto"] = pg.evaluate("""async()=>{let d=await prlGetJ(REQ_URL,{action:'getAll'});if(!(d&&d.requests&&d.requests.length))d=await prlGetJ(REQ_URL,{action:'getData'});const R=(d&&d.requests)||[];
+              const types={};R.forEach(r=>{const t=String(r._type||'');types[t]=(types[t]||0)+1});
+              const T=R.filter(r=>/تحويل/.test(String(r._type||'')));const res=PE.makeResolver(PRL.cfg);
+              return {types,rows:T.map(r=>{const o={};for(const [k,v] of Object.entries(r)){if(k[0]==='_')continue;const sv=String(v??'');o[k]=/الرقم|الاكونت|الحساب|رقم/.test(k)?'…'+sv.replace(/\D/g,'').slice(-3):sv.slice(0,60)}let emp=null;try{emp=res(o[Object.keys(o).find(k=>/اسم/.test(k))]||'')}catch(e){}return {emp,...o}})}}""")
         if cmd.get("tool"):   # the payroll tool tab (its own copy of the calculation) — same month, per employee
             try:
                 pg.evaluate("ym=>{PRL.ym=ym;PRL.sub='tool';S.tab='prl';render()}", ym)

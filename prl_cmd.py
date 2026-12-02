@@ -142,6 +142,34 @@ def main():
             old = e.get(op["field"]); e[op["field"]] = op["value"]
             d.setdefault("claudeLog", []).append({"at": datetime.now(timezone.utc).isoformat(), "path": ["employees", op["emp"], op["field"]], "old": old, "new": op["value"], "why": op.get("why", "")})
             dirty.add("cfg"); reply["results"].append({"empset": op["emp"], "field": op["field"], "old": old, "new": op["value"]})
+        elif t == "payto":      # 💳 transfer details from the HR «تحويل راتب» requests, for the employees named in op["map"] (name → the names they used on the form); sets payTo + instapay
+            import re
+            R = []
+            for a in ("getAll", "getData"):
+                try:
+                    j = json.loads(U.urlopen(op["url"] + "?action=" + a, timeout=120).read().decode("utf-8"))
+                    R = (j or {}).get("requests") or []
+                except Exception as e:
+                    R = []
+                if R: break
+            N = lambda v: re.sub(r"\s+", " ", str(v or "")).strip()
+            K = lambda r, rx: next((r[k] for k in r if not k.startswith("_") and re.search(rx, k)), "")
+            d = D("cfg"); out = {}
+            for emp, names in op["map"].items():
+                e = next((x for x in d.get("employees", []) if x.get("name") == emp), None)
+                if e is None: out[emp] = "no employee"; continue
+                L = [r for r in R if "تحويل" in str(r.get("_type", "")) and N(K(r, "اسم")) in [N(n) for n in names]]
+                if not L: out[emp] = "no request"; continue
+                r = L[-1]
+                acct = re.sub(r"[\u200e\u200f\u202a-\u202e]", "", str(K(r, "الرقم|الاكونت|الحساب"))).strip()
+                acct = re.sub(r"^\+?20\s*", "0", acct); acct = re.sub(r"^(1\d{9})(\.0)?$", r"0\1", acct); acct = re.sub(r"\s+(?=\d)", "", acct)
+                meth = (str(K(r, "طريق")).strip().replace("محفظه", "محفظة")) or "تحويل"
+                old = e.get("payTo") or {}
+                e["payTo"] = {"method": meth, "acct": acct, "date": str(K(r, "تاريخ\\s*تقديم") or r.get("Timestamp") or "")[:40], "note": "من طلب تحويل الراتب"}
+                e["instapay"] = True
+                d.setdefault("claudeLog", []).append({"at": datetime.now(timezone.utc).isoformat(), "path": ["employees", emp, "payTo"], "old": ("…" + str(old.get("acct", ""))[-3:]) if old else None, "new": meth + " …" + acct[-3:], "why": op.get("why", "")})
+                out[emp] = meth + " …" + acct[-3:]
+            dirty.add("cfg"); reply["results"].append({"payto": out, "requests": len(R)})
         elif t in ("set", "del", "add"):
             d = D(op["doc"])
             if d is None: raise RuntimeError("missing doc " + op["doc"])

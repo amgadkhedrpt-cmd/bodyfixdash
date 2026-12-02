@@ -429,8 +429,23 @@ async function prlFetchTrk(ym){const url=(()=>{try{return localStorage.getItem('
   const A=(d&&d.attendance&&(d.attendance[q]||d.attendance[String(q)]))||{};const rows=[];
   for(const [emp,days] of Object.entries(A))for(const [day,c] of Object.entries(days||{})){const code=String(c||'').replace(/\s+/g,' ').trim();if(code&&day.slice(0,7)===ym)rows.push([emp,day,code])}
   return rows}
+// 💳 salary-transfer requests («تحويل راتب») → the employee's transfer details + «بيقبض إنستاباي» (د. أمجد 2/12)
+// matched by the payroll name resolver, current employees only, latest request wins; a request from long before they joined is someone else with a similar name
+async function prlSyncPayTo(R){const cfg=PRL.cfg;if(!cfg||!cfg.employees)return;const res=PE.makeResolver(cfg),last={};
+  const K=(r,re)=>{const k=Object.keys(r).find(k=>k[0]!=='_'&&re.test(k));return k?r[k]:''};
+  for(const r of R){if(!/تحويل/.test(String(r._type||'')))continue;let emp=null;try{emp=res(String(K(r,/اسم/)||'').trim())}catch(e){}if(!emp)continue;
+    const e=cfg.employees.find(x=>x.name===emp);if(!e||e.active===false)continue;const d=PE.toDate(K(r,/تاريخ\s*تقديم/))||PE.toDate(r.Timestamp);const date=d?PE.ds(d):'';
+    if(e.joinDate&&date&&date<prlAddM(e.joinDate.slice(0,7),-2))continue;
+    const acct=String(K(r,/الرقم|الاكونت|الحساب/)??'').replace(/[\u200e\u200f\u202a-\u202e]/g,'').trim().replace(/^\+?20\s*/,'0').replace(/^(1\d{9})(\.0)?$/,'0$1').replace(/\s+(?=\d)/g,'');if(!acct)continue;
+    const m=String(K(r,/طريق/)||'').trim().replace(/محفظه/,'محفظة')||'تحويل';if(!last[emp]||date>=last[emp].date)last[emp]={method:m,acct,date}}
+  const ch=[];for(const [emp,t] of Object.entries(last)){const e=cfg.employees.find(x=>x.name===emp),o=e.payTo||{};if(o.date&&t.date&&t.date<o.date)continue;
+    if(o.acct===t.acct&&o.method===t.method&&e.instapay)continue;e.payTo={method:t.method,acct:t.acct,date:t.date,note:'من طلب تحويل الراتب'};e.instapay=true;ch.push(emp);
+    (cfg.log=cfg.log||[]).push({at:new Date().toISOString(),emp,f:'تحويل الراتب',old:o.acct?(o.method+' …'+String(o.acct).slice(-3)):'',v:t.method+' …'+t.acct.slice(-3)})}
+  if(ch.length){PRL.stale=true;await prlSaveCfg();try{toast&&toast('💳 طلبات تحويل الراتب اتسجلت: '+ch.join('، '))}catch(e){}}
+  return ch}
 async function prlFetchReq(ym){let d=await prlGetJ(REQ_URL,{action:'getAll'});if(!(d&&d.requests&&d.requests.length))d=await prlGetJ(REQ_URL,{action:'getData'});const R=(d&&d.requests)||[];if(!R.length)throw new Error('مفيش طلبات');
-  const sheets={};const by={};for(const r of R){const ty=String(r._type||'');const nm=/اذن|إذن/.test(ty)?'طلب إذن':/ترك/.test(ty)?'طلب ترك عمل':'طلب أجازة';(by[nm]=by[nm]||[]).push(r)}
+  try{await prlSyncPayTo(R)}catch(e){console.warn('prl payTo',e)}
+  const sheets={};const by={};for(const r of R){const ty=String(r._type||'');if(/تحويل/.test(ty))continue;const nm=/اذن|إذن/.test(ty)?'طلب إذن':/ترك/.test(ty)?'طلب ترك عمل':'طلب أجازة';(by[nm]=by[nm]||[]).push(r)}
   for(const [nm,L] of Object.entries(by)){const keys=[...new Set(L.flatMap(r=>Object.keys(r).filter(k=>k[0]!=='_')))];sheets[nm]=[keys,...L.map(r=>keys.map(k=>r[k]??''))]}
   return PRL_PR.read(sheets,ym)}
 async function prlReadBook(file){if(!window.XLSX&&!(await loadLib('XLSX')))throw new Error('مكتبة Excel ما اتحملتش');const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:true});

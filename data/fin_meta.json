@@ -1,65 +1,18 @@
 {
- "at": "2026-12-02T18:55:39.165Z",
+ "at": "2026-12-02T19:10:31.326Z",
  "errors": [],
  "exp_types_from": "{me{company{expenseTypes}}}",
  "finance_links": [],
  "pay_pages": {
   "/finances/payments": {
    "url": "https://my.medicolize.com/finances/payments",
-   "ops": [
-    "ActiveFlags",
-    "CURRENT_USER_QUERY"
-   ]
-  },
-  "/finances/payment": {
-   "url": "https://my.medicolize.com/finances/payment",
-   "ops": [
-    "ActiveFlags",
-    "CURRENT_USER_QUERY"
-   ]
-  },
-  "/payments": {
-   "url": "https://my.medicolize.com/payments",
-   "ops": [
-    "ActiveFlags",
-    "CURRENT_USER_QUERY"
-   ]
+   "op": "PAYMENTS"
   }
  },
  "exp_pages": {
   "/finances/expense-payments": {
    "url": "https://my.medicolize.com/finances/expense-payments",
-   "ops": [
-    "ActiveFlags",
-    "BRANCH_DETAILS",
-    "CURRENT_USER_QUERY",
-    "GET_LAST_ATTENDANCE",
-    "GET_NOTIFICATIONS"
-   ]
-  },
-  "/finances/expenses-payments": {
-   "url": "https://my.medicolize.com/finances/expenses-payments",
-   "ops": [
-    "ActiveFlags",
-    "BRANCH_DETAILS",
-    "CURRENT_USER_QUERY",
-    "GET_LAST_ATTENDANCE",
-    "GET_NOTIFICATIONS"
-   ]
-  },
-  "/finances/expensePayments": {
-   "url": "https://my.medicolize.com/finances/expensePayments",
-   "ops": [
-    "ActiveFlags",
-    "BRANCH_DETAILS",
-    "CURRENT_USER_QUERY",
-    "GET_LAST_ATTENDANCE",
-    "GET_NOTIFICATIONS"
-   ]
-  },
-  "/finances/expenses": {
-   "url": "https://my.medicolize.com/finances/expenses",
-   "op": "GET_EXPENSES"
+   "op": "EXPENSE_PAYMENTS"
   }
  },
  "xp_pages": {
@@ -71,6 +24,7 @@
  "exp_page_ops": [
   "query BRANCH_DETAILS($branch: ID!, $token: String) { branchDetails(branch: $branch, token: $token) { id name opens closes openDays viewClosedTimes rooms disabled address location phones specialities appointmentTypes firstDay breaks holidays nphiesCode users { id name color order isDoctor disabled ca",
   "query CURRENT_USER_QUERY { me { id sessionIdleMinutes email username name phoneNumber hasValidNumber twoFactorAuth language isDoctor showAttendance requireScreenshot isOwner color showOverdue chartByUpdateAppointment assistants { id name __typename } shouldResetPassword order medicalNumber job speci",
+  "query EXPENSE_PAYMENTS($expense: ID, $orderBy: String!, $skip: Int!, $take: Int!, $rangeDate: [DateTime!]!, $filters: Filter, $branchId: ID, $userId: ID, $assignedToId: ID, $supplier: ID, $searchTerm: String, $lab: ID, $labItem: ID) { expensePayments( expense: $expense orderBy: $orderBy skip: $skip ",
   "query GET_NOTIFICATIONS($branch: ID!, $rangeDate: [DateTime!]!, $alertSettings: [String!]!, $alertBeforeInventory: Int, $alertBeforeMaster: Int, $alertBeforeOperations: Int) { getNotifications( branch: $branch rangeDate: $rangeDate alertSettings: $alertSettings alertBeforeInventory: $alertBeforeInve"
  ],
  "att_pages": {
@@ -79,8 +33,26 @@
    "op": "GET_ATTENDANCES"
   }
  },
+ "pay_op": {
+  "name": "PAYMENTS",
+  "vars": [
+   "branchId",
+   "filters",
+   "id",
+   "insuranceCompanies",
+   "orderBy",
+   "patientTags",
+   "rangeDate",
+   "referralSource",
+   "referralSubSource",
+   "searchTerm",
+   "skip",
+   "take"
+  ],
+  "query": "query PAYMENTS($branchId: ID, $userId: ID, $assignedToId: ID, $id: ID, $doctor: ID, $orderBy: String!, $skip: Int!, $take: Int!, $rangeDate: [DateTime!]!, $filters: Filter, $insuranceCompanies: [ID], $appointment: ID, $searchTerm: String, $forDashboard: Boolean, $patientTags: [ID], $referralSource: ID, $referralSubSource: ID) { payments( branchId: $branchId userId: $userId assignedToId: $assignedToId patient: $id doctor: $doctor orderBy: $orderBy skip: $skip take: $take rangeDate: $rangeDate filters: $filters insuranceCompanies: $insuranceCompanies appointment: $appointment searchTerm: $searchTerm forDashboard: $forDashboard patientTags: $patientTags referralSource: $referralSource referralSubSource: $referralSubSource ) { id type amount other balance claimed refunded details chart images tax insuranceCompany { id name __typename } patientPointsTxs { id points expiresIn __typename } refPatientPointsTxs { id __typename } transaction { id treasury { id publicName __typename } __typename } signed signedAt signature signedBy { id name __typename } invoice { id total tax taxPercent balance discount discountPercent diagnosticFee insurance subtotal pendingPayment pendingPaymentPercent paid paidInFull details invoiceId referenceId balanceInvoice eInvoiceStatus insuranceEInvoiceStatus lastEInvoiceReport { id status submissionTime data { id qrCode __typename } __typename } insuranceLastEInvoiceReport { id status submissionTime data { id qrCode __typename } __typename } patient { id fir"
+ },
  "exp_op": {
-  "name": "GET_EXPENSES",
+  "name": "EXPENSE_PAYMENTS",
   "vars": [
    "branchId",
    "filters",
@@ -90,7 +62,7 @@
    "skip",
    "take"
   ],
-  "query": "query GET_EXPENSES($orderBy: String!, $skip: Int!, $take: Int!, $branchId: ID, $assignedToId: ID, $userId: ID, $supplier: ID, $lab: ID, $labItem: ID, $rangeDate: [DateTime!]!, $filters: Filter, $searchTerm: String) { expenses( orderBy: $orderBy skip: $skip take: $take branchId: $branchId assignedToId: $assignedToId userId: $userId supplier: $supplier lab: $lab labItem: $labItem rangeDate: $rangeDate filters: $filters searchTerm: $searchTerm ) { id name type mainType details amount other date paid items automatic isInstallments installment every interval confirmed isDebt salaryAdjustment { id __typename } branch { id name __typename } supplier { id name number __typename } lab { id name number __typename } labOrder { id received delivered patient { id firstName lastName __typename } __typename } user { id name group { id color __typename } __typename } createdBy { id name __typename } updatedBy { id name __typename } createdAt updatedAt _count { payments __typename } __typename } }"
+  "query": "query EXPENSE_PAYMENTS($expense: ID, $orderBy: String!, $skip: Int!, $take: Int!, $rangeDate: [DateTime!]!, $filters: Filter, $branchId: ID, $userId: ID, $assignedToId: ID, $supplier: ID, $searchTerm: String, $lab: ID, $labItem: ID) { expensePayments( expense: $expense orderBy: $orderBy skip: $skip take: $take rangeDate: $rangeDate filters: $filters branchId: $branchId userId: $userId assignedToId: $assignedToId supplier: $supplier searchTerm: $searchTerm lab: $lab labItem: $labItem ) { id type amount other details images refunded expenseType expense { id name paid amount type date other branch { id name __typename } createdBy { id name __typename } __typename } transaction { id treasury { id publicName __typename } __typename } refundedAt refundedBy { id name __typename } createdAt createdBy { id name __typename } updatedAt updatedBy { id name __typename } __typename } }"
  },
  "xp_op": {
   "name": "GET_EXPENSES",
@@ -121,23 +93,23 @@
  "rsn_field": "cancelReason",
  "ub_field": "updatedBy",
  "ph2_field": "phoneNumber2",
- "ph2_n": 43,
+ "ph2_n": 47,
  "conf_hist": {
   "from": "2026-10-25",
-  "events": 7516,
-  "added": 1,
-  "named": 4148
+  "events": 7532,
+  "added": 0,
+  "named": 4160
  },
  "conf": {
-  "confirmed_now": 94,
+  "confirmed_now": 104,
   "new": 11,
-  "cx_changed": 1
+  "cx_changed": 3
  },
  "payroll": {
   "pr_enc": 416,
   "pr_asst": 161,
   "pr_notes": 5,
-  "pr_ops": 2020
+  "pr_ops": 2022
  },
  "kinds": {
   "pay": {
@@ -355,7 +327,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 134693,
+    "rows": 134699,
     "cols": [
      "start",
      "status",
@@ -578,7 +550,7 @@
     "months": 3,
     "first": "2026-10",
     "last": "2026-12",
-    "rows": 5262,
+    "rows": 5273,
     "cols": [
      "aid",
      "start",
@@ -636,7 +608,7 @@
     "months": 2,
     "first": "2026-11",
     "last": "2026-12",
-    "rows": 568,
+    "rows": 571,
     "cols": [
      "aid",
      "start",
@@ -960,7 +932,7 @@
     "months": 8,
     "first": "2026-05",
     "last": "2026-12",
-    "rows": 16064,
+    "rows": 16066,
     "cols": [
      "name",
      "end",
@@ -1210,10 +1182,10 @@
  },
  "hash": {
   "data/fin.enc": "5d7acb2da74591b4",
-  "data/fin_c.enc": "ae6a575768718d80"
+  "data/fin_c.enc": "6c3ca88f6a4d11df"
  },
  "written": [
   "data/fin_c.enc"
  ],
- "secs": 282
+ "secs": 155
 }

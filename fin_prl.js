@@ -436,11 +436,10 @@ async function prlSyncPayTo(R){const cfg=PRL.cfg;if(!cfg||!cfg.employees)return;
   for(const r of R){if(!/تحويل/.test(String(r._type||'')))continue;let emp=null;try{emp=res(String(K(r,/اسم/)||'').trim())}catch(e){}if(!emp)continue;
     const e=cfg.employees.find(x=>x.name===emp);if(!e||e.active===false)continue;const d=PE.toDate(K(r,/تاريخ\s*تقديم/))||PE.toDate(r.Timestamp);const date=d?PE.ds(d):'';
     if(e.joinDate&&date&&date<prlAddM(e.joinDate.slice(0,7),-2))continue;
-    if(!date||date<((cfg.rules&&cfg.rules.payToFrom)||'2026-11-01'))continue;   // only requests made from Nov 2026 on are «new» — older ones were already decided by hand
     const acct=String(K(r,/الرقم|الاكونت|الحساب/)??'').replace(/[\u200e\u200f\u202a-\u202e]/g,'').trim().replace(/^\+?20\s*/,'0').replace(/^(1\d{9})(\.0)?$/,'0$1').replace(/\s+(?=\d)/g,'');if(!acct)continue;
     const m=String(K(r,/طريق/)||'').trim().replace(/محفظه/,'محفظة')||'تحويل';if(!last[emp]||date>=last[emp].date)last[emp]={method:m,acct,date}}
   const ch=[];for(const [emp,t] of Object.entries(last)){const e=cfg.employees.find(x=>x.name===emp),o=e.payTo||{};if(o.date&&t.date&&t.date<o.date)continue;
-    if(o.acct===t.acct&&o.method===t.method)continue;   // same request already saved: your «بيقبض إنستاباي» choice stays as you left ite.payTo={method:t.method,acct:t.acct,date:t.date,note:'من طلب تحويل الراتب'};e.instapay=true;ch.push(emp);
+    if(o.acct===t.acct&&o.method===t.method&&e.instapay)continue;   // anyone with a transfer request is paid by transfer (د. أمجد 2/12)e.payTo={method:t.method,acct:t.acct,date:t.date,note:'من طلب تحويل الراتب'};e.instapay=true;ch.push(emp);
     (cfg.log=cfg.log||[]).push({at:new Date().toISOString(),emp,f:'تحويل الراتب',old:o.acct?(o.method+' …'+String(o.acct).slice(-3)):'',v:t.method+' …'+t.acct.slice(-3)})}
   if(ch.length){PRL.stale=true;await prlSaveCfg();try{toast&&toast('💳 طلبات تحويل الراتب اتسجلت: '+ch.join('، '))}catch(e){}}
   return ch}

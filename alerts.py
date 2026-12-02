@@ -142,7 +142,7 @@ SUDDEN_WINDOW   = 14    # اعتذار مفاجئ / No Show: آخر أسبوعي
 SUDDEN_HOURS    = 3     # اعتذار قبل الميعاد بأقل من 3 ساعات = مفاجئ
 FU_WINDOW       = 14    # المتابعات: آخر أسبوعين
 KASHF_PEND_DAYS = 30    # جه كشف في آخر 30 يوم ولسه متثبتش
-PERF_DAYS       = 180   # أداء الدكاترة: آخر 6 شهور
+PERF_DAYS       = 90    # أداء الدكاترة في التحليلات: آخر 3 شهور (د. أمجد 2/12) — والمرتبات بالشهر (doc_perf_months)
 RENEW_WAIT      = 14    # الباقة لازم تكون خلصت من أسبوعين على الأقل عشان نحكم جدد ولا لأ
 DROP_WAIT       = 21    # الكورس لازم يكون بدأ من 3 أسابيع على الأقل
 KASHF_WAIT      = 14    # الكشف لازم يكون من أسبوعين على الأقل
@@ -1143,12 +1143,14 @@ def build_alerts(appointments, now=None, packages=None):
         perf = doc_perf()
     except Exception as e:
         perf = {"error": str(e)[:200]}
-    try:   # 🧪 نفس الجدول للشهر اللي فات بس — للمقارنة، مش ظاهر في أي صفحة
-        _m1 = today.replace(day=1) - timedelta(days=1); _m0 = _m1.replace(day=1)
-        _pm = doc_perf('share', (_m0, _m1))
-        perf_month = {"month": _m0.isoformat()[:7], "docs": {k: {f: v.get(f) for f in ("renew", "drop", "cp", "mt", "ex", "ev")} for k, v in (_pm.get("docs") or {}).items()}}
-    except Exception as e:
-        perf_month = {"error": str(e)[:200]}
+    perf_month = {}   # 🗓️ لتقييم الأداء في المرتبات: كل شهر لوحده (الشهر اللي فات كامل + الشهر ده لحد النهارده)
+    for _m0 in ((today.replace(day=1) - timedelta(days=1)).replace(day=1), today.replace(day=1)):
+        try:
+            _m1 = (_m0.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
+            _pm = doc_perf('share', (_m0, min(_m1, today)))
+            perf_month[_m0.isoformat()[:7]] = {k: {f: v.get(f) for f in ("renew", "drop", "cp", "mt", "ex", "ev")} for k, v in (_pm.get("docs") or {}).items()}
+        except Exception as e:
+            perf_month["error_" + _m0.isoformat()[:7]] = str(e)[:200]
 
     # ── 📞 أداء متابعة الانقطاع (آخر 90 يوم) — للملخص اليومي وتنبيهات المدير ──
     # ⚠️ «خلص جلساته / اتحسن» مش سبب — لازم نكلمه · المقبول: سفر · رفض / مش عايز يكمل · هيوقف · الدكتور قال نكتفي / يوقف · هيكلمنا هو
@@ -2344,7 +2346,7 @@ def build_alerts(appointments, now=None, packages=None):
         "cycle": CYCLE,
         "analysis": build_analysis(patients, today),
         "doc_perf": perf,
-        "doc_perf_month": perf_month,
+        "doc_perf_months": perf_month,
         "fu_stats": fus_,
         "pkg_end": sorted(PKG_END, key=lambda r: r[3], reverse=True),
         "pt_sched": pt_sched_,

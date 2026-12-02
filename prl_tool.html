@@ -2054,7 +2054,7 @@ function alerts(P) {
   const apD = new Set((mon().apprAuto || []).map(a => a.emp));
   for (const e of cfgFor(S.ym).employees) { if (e.active === false || !e.nextAppraisal || apD.has(e.name)) continue; const na = e.nextAppraisal, dd = na.split('-').reverse().join('/'); const isRaise = e.probation && !e.probation.applied && e.probation.end === na;
     if (na.slice(0, 7) === S.ym) add('pay', `${esc(e.name)}: ميعاد إعادة التقييم الشهر ده (${dd})${isRaise ? `. ده ميعاد زيادة عرض العمل: الأساسي يبقى ${fmt(e.probation.basic)} بدل ${fmt(e.basic)}` : ''}. لو اتعمل بزيادة، عدّل الأساسي أو الزيادة والأداة هتحدّث الميعاد لوحدها.`, e.name);
-    else if (na < S.ym + '-01' && na >= addM(S.ym, -3) + '-01' && !isRaise) add('pay', `${esc(e.name)}: ميعاد إعادة التقييم كان ${dd} ومفيش زيادة اتسجّلت. اتعمل؟`, e.name) }
+    else if (na < S.ym + '-01' && !isRaise) add('pay', `${esc(e.name)}: ميعاد إعادة التقييم كان ${dd} وعدّى، ومفيش زيادة اتسجّلت. محتاج قرارك: اتعمل بزيادة كام، ولا يتأجل لإمتى؟`, e.name) }
   for (const e of cfgFor(S.ym).employees) if (e.active !== false && e.probation && e.probation.basic && !e.probation.applied && e.probation.end && S.ym > e.probation.end.slice(0, 7) && num(e.basic) < e.probation.basic) add('pay', `${esc(e.name)}: فترة التجربة خلصت ${e.probation.end.slice(8)}/${e.probation.end.slice(5, 7)}/${e.probation.end.slice(0, 4)}. الأساسي حسب العرض يبقى ${fmt(e.probation.basic)} بدل ${fmt(e.basic)}.`, e.name, S.canWrite ? `<button type="button" class="mini" data-probraise="${esc(e.name)}">طبّق الأساسي الجديد</button>` : '');
   // pay
   const H = history().filter(h => h.ym < S.ym).sort((a, b) => a.ym < b.ym ? 1 : -1), prev = H[0], L3 = H.slice(0, 3);

@@ -942,6 +942,10 @@ def build_alerts(appointments, now=None, packages=None):
                 WD[_d] = {w for w, n in _c.items() if n >= max(3, 0.3 * _mx)}   # أيام الأسبوع اللي بيشتغل فيها فعلاً
 
         def docs40(day_list, byday, last3=None):
+            if rule == 'share':
+                base = list(last3) if last3 else list(day_list)
+                cnt_ = Counter(byday[d]["doctor"] for d in base)
+                return [(d_, k_, len(base)) for d_, k_ in cnt_.items() if k_]
             if rule == 'days80':
                 end_docs = {byday[d]["doctor"] for d in last3} if last3 else None
                 out_ = []
@@ -994,10 +998,11 @@ def build_alerts(appointments, now=None, packages=None):
                       or any(g3 <= d <= end + timedelta(days=60) for d in paid_pk.get(pid, []))   # أو اتفتحتله باقة جديدة ودفع فيها
                 for doc, k_, n_ in docs40(sd[:size], byday, last3=sd[max(0, size - 3):size]):
                     o = out[doc]; o["branch"][byday[sd[0]]["branch"]] += 1
-                    o["renew"][0] += 1
+                    wt_ = (k_ / n_ if rule == 'share' else 1)
+                    o["renew"][0] += wt_
                     if rn_:
-                        o["renew"][1] += 1
-                    bb_ = o["bb"][byday[sd[0]]["branch"]]["renew"]; bb_[0] += 1; bb_[1] += 1 if rn_ else 0
+                        o["renew"][1] += wt_
+                    bb_ = o["bb"][byday[sd[0]]["branch"]]["renew"]; bb_[0] += wt_; bb_[1] += wt_ if rn_ else 0
                     o["rl"].append([pid, byday[sd[0]]["name"], end.isoformat(), size, 1 if rn_ else 0] + pinfo + [byday[sd[0]]["branch"], f"{k_} من {n_}"])   # مين خلّص باقة معاه — وجدد ولا لأ
             # 1أ+) للملخص: باقة خلصت آخر 90 يوم → تقييم الجلسة الأخيرة + التجديد الفعلي
             for size, sd, approx in segs:
@@ -1037,7 +1042,8 @@ def build_alerts(appointments, now=None, packages=None):
                 w_ = 2.0 if size >= 12 else 1.0
                 # كمّل → كل اللي عمل ≥40% ياخد حقه · وقف → على اللي عمل ≥40% وكان معاه في آخر 3 جلسات قبل ما يقف
                 for doc, k_, n_ in (docs40(sd[:size], byday) if done_ else docs40(sd, byday, last3=sd[-3:])):
-                    oc = out[doc]; oc["cp"][0] += sc_ * w_; oc["cp"][1] += w_
+                    wt_ = (k_ / n_ if rule == 'share' else 1)
+                    oc = out[doc]; oc["cp"][0] += sc_ * w_ * wt_; oc["cp"][1] += w_ * wt_
                     oc["cl"].append([pid, byday[st0]["name"], st0.isoformat(), size, len(sd), sc_] + pinfo + [byday[st0]["branch"], f"{k_} من {n_}"])   # مين اتعالج معاه في الباقة — كمّل ولا وقف
                     bc_ = oc["bb"][byday[st0]["branch"]]; bc_.setdefault("cp", [0.0, 0.0]); bc_["cp"][0] += sc_ * w_; bc_["cp"][1] += w_
             # 1ج) التزام المرضى: مواعيد جلسات الدكتور اللي فاتت — حضر ولا No Show / إلغاء مفاجئ
@@ -1085,12 +1091,13 @@ def build_alerts(appointments, now=None, packages=None):
                 stop_ = len(c) <= 3 and last_course and not future and (today - c[-1]).days >= 14
                 for doc, k_, n_ in docs40(c[:3] if stop_ else c, byday):   # اللي وقف بدري: على مين عمل ≥40% من جلساته (1-3)
                     o = out[doc]; o["branch"][byday[c[0]]["branch"]] += 1
-                    o["drop"][0] += 1
-                    bd_ = o["bb"][byday[c[0]]["branch"]]["drop"]; bd_[0] += 1
+                    wt_ = (k_ / n_ if rule == 'share' else 1)
+                    o["drop"][0] += wt_
+                    bd_ = o["bb"][byday[c[0]]["branch"]]["drop"]; bd_[0] += wt_
                     if stop_:
-                        o["drop"][1] += 1
-                        bd_[1] += 1
-                        o["drop"][1 + len(c)] += 1                  # وقف عند جلسة 1 / 2 / 3
+                        o["drop"][1] += wt_
+                        bd_[1] += wt_
+                        o["drop"][1 + len(c)] += wt_                  # وقف عند جلسة 1 / 2 / 3
                         o["dl"].append([pid, byday[c[0]]["name"], c[0].isoformat(), c[-1].isoformat(), len(c)] + pinfo + [byday[c[0]]["branch"], f"{k_} من {n_}"])   # مين وقف بدري معاه
             # 3) الكشف ← باقة: كشف علاج طبيعي حضره، وبعده جلسة علاج طبيعي في خلال 30 يوم
             for a in appts:
@@ -1133,6 +1140,11 @@ def build_alerts(appointments, now=None, packages=None):
         perf_alt = {"rule": "days80", "docs": {k: {f: v.get(f) for f in ("renew", "drop", "cp", "mt", "ex", "ev", "branch")} for k, v in (_alt.get("docs") or {}).items()}}
     except Exception as e:
         perf_alt = {"error": str(e)[:200]}
+    try:   # 🧪 «نصيب كل دكتور»: المريض بيتقسم على كل اللي اشتغلوا معاه على قد جلساتهم — للمقارنة بس
+        _sh = doc_perf('share')
+        perf_alt["share"] = {k: {f: v.get(f) for f in ("renew", "drop", "cp", "mt", "branch")} for k, v in (_sh.get("docs") or {}).items()}
+    except Exception as e:
+        perf_alt["share_error"] = str(e)[:200]
 
     # ── 📞 أداء متابعة الانقطاع (آخر 90 يوم) — للملخص اليومي وتنبيهات المدير ──
     # ⚠️ «خلص جلساته / اتحسن» مش سبب — لازم نكلمه · المقبول: سفر · رفض / مش عايز يكمل · هيوقف · الدكتور قال نكتفي / يوقف · هيكلمنا هو

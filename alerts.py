@@ -923,8 +923,13 @@ def build_alerts(appointments, now=None, packages=None):
     # ── أداء الدكاترة: التجديد · الوقوف بدري (أول 3 جلسات) · الكشف ← باقة ──
     RENEW_GAPS = []
     PKG_END = []   # 🔁 كل باقة خلصت آخر 90 يوم: اتحجز تقييم الجلسة الأخيرة؟ حضره؟ جدد فعلاً (حضر جلسة بعدها)؟
-    def doc_perf(rule='share'):   # «نصيب كل دكتور» (د. أمجد 2/12): المريض بيتقسم على كل اللي اشتغلوا معاه على قد جلساتهم — التجديد/الوقوف على آخر 3 جلسات
+    def doc_perf(rule='share', month=None):   # «نصيب كل دكتور» (د. أمجد 2/12): المريض بيتقسم على كل اللي اشتغلوا معاه على قد جلساتهم — التجديد/الوقوف على آخر 3 جلسات
         P_FROM = today - timedelta(days=PERF_DAYS)
+        # 🗓️ month=(أول الشهر، آخره): الاستكمال والوقوف بدري والتزام المرضى في الشهر ده · التجديد والكشف والتقييم للي حصل الشهر اللي قبله (عشان ياخد وقته)
+        RW0, RW1, MT0, MT1, EX0, EX1, DR0, DR1 = P_FROM, today - timedelta(days=RENEW_WAIT), P_FROM, today, P_FROM, today - timedelta(days=30), P_FROM, today - timedelta(days=DROP_WAIT)
+        if month:
+            _m0, _m1 = month; _p1 = _m0 - timedelta(days=1); _p0 = _p1.replace(day=1)
+            RW0, RW1, MT0, MT1, EX0, EX1, DR0, DR1 = _p0, _p1, _m0, _m1 + timedelta(days=1), _p0, _p1, _m0, _m1
         out = defaultdict(lambda: {"branch": Counter(), "renew": [0, 0], "drop": [0, 0, 0, 0, 0], "kashf": [0, 0], "rl": [], "dl": [],
                                    "cp": [0.0, 0.0], "mt": [0, 0], "ex": [0, 0, 0, 0], "ev": [0, 0, 0], "xl": [], "vl": [], "cl": [], "ml": [],
                                    "bb": defaultdict(lambda: {"renew": [0, 0], "drop": [0, 0], "kashf": [0, 0]})})   # bb = لكل فرع (دكتور بيشتغل في الفرعين)
@@ -990,7 +995,7 @@ def build_alerts(appointments, now=None, packages=None):
                 if approx or len(sd) < size:
                     continue
                 end = sd[size - 1]
-                if not (P_FROM <= end <= today - timedelta(days=RENEW_WAIT)):
+                if not (RW0 <= end <= RW1):
                     continue
                 nx = [d for d in days if d > end]
                 RENEW_GAPS.append((nx[0] - end).days if nx else None)
@@ -1033,12 +1038,14 @@ def build_alerts(appointments, now=None, packages=None):
                 if approx or not sd:
                     continue
                 st0 = sd[0]
-                if not (P_FROM <= st0 <= today - timedelta(days=int(size * 3.5))):
+                if not month and not (P_FROM <= st0 <= today - timedelta(days=int(size * 3.5))):
                     continue
                 done_ = len(sd) >= size
                 live_ = not done_ and (future or (today - sd[-1]).days < 14) and not any(d > sd[-1] and d not in sd for d in days)
                 if live_:
                     continue                                    # لسه مكمّل — ما يتحسبش
+                if month and not (month[0] <= (sd[size - 1] if done_ else sd[-1]) <= month[1]):
+                    continue                                    # الشهر: الباقات اللي خلصت / وقفت فيه
                 sc_ = 1.0 if done_ else (0.0 if len(sd) <= 3 else 0.5)
                 w_ = 2.0 if size >= 12 else 1.0
                 # كمّل → كل اللي عمل ≥40% ياخد حقه · وقف → على اللي عمل ≥40% وكان معاه في آخر 3 جلسات قبل ما يقف
@@ -1050,7 +1057,7 @@ def build_alerts(appointments, now=None, packages=None):
             # 1ج) التزام المرضى: مواعيد جلسات الدكتور اللي فاتت — حضر ولا No Show / إلغاء مفاجئ
             for a in appts:
                 d_ = a["start"].date()
-                if not (P_FROM <= d_ < today) or not _is_pt(a["type"]) and "مفاجئ" not in (a["type"] or ""):
+                if not (MT0 <= d_ < MT1) or not _is_pt(a["type"]) and "مفاجئ" not in (a["type"] or ""):
                     continue
                 om = out[a["doctor"]]["mt"]
                 if a["status"] in ATTENDED:
@@ -1063,14 +1070,14 @@ def build_alerts(appointments, now=None, packages=None):
                 if a["status"] not in ATTENDED:
                     continue
                 d_ = a["start"].date(); ty = a["type"] or ""
-                if "كشف" in ty and "تغذ" not in ty and P_FROM <= d_ <= today - timedelta(days=30):
+                if "كشف" in ty and "تغذ" not in ty and EX0 <= d_ <= EX1:
                     aft = [x for x in days if d_ < x <= d_ + timedelta(days=120)]
                     pk_ = [sz for st, sz in pk_by_pid.get(pid, []) if d_ - timedelta(days=3) <= st <= d_ + timedelta(days=30)]
                     oe = out[a["doctor"]]["ex"]; oe[0] += 1; oe[1] += len(aft)
                     if pk_ and max(pk_) >= 12: oe[2] += 1
                     elif pk_: oe[3] += 1
                     out[a["doctor"]]["xl"].append([pid, a["name"], d_.isoformat(), len(aft), max(pk_) if pk_ else 0] + pinfo)
-                elif ty.strip() in FINAL_EVAL_TYPES and P_FROM <= d_ <= today - timedelta(days=30):   # تقييم الجلسة الأخيرة بس — إعادة التقييم في نص الكورس مش قرار تجديد (د. أمجد 2/12)
+                elif ty.strip() in FINAL_EVAL_TYPES and EX0 <= d_ <= EX1:   # تقييم الجلسة الأخيرة بس — إعادة التقييم في نص الكورس مش قرار تجديد (د. أمجد 2/12)
                     aft = [x for x in days if d_ < x <= d_ + timedelta(days=60)]
                     rn2 = bool(aft) or (future and not any(x > d_ for x in days))
                     ov = out[a["doctor"]]["ev"]; ov[0] += 1; ov[1] += 1 if rn2 else 0; ov[2] += len(aft)
@@ -1084,7 +1091,7 @@ def build_alerts(appointments, now=None, packages=None):
             if cur:
                 courses.append(cur)
             for ci, c in enumerate(courses):
-                if not (P_FROM <= c[0] <= today - timedelta(days=DROP_WAIT)):
+                if not (DR0 <= c[0] <= DR1):
                     continue
                 if ci == 0 and c[0] <= hist_start + timedelta(days=COURSE_GAP):
                     continue                                    # بدأ قبل أول البيانات — مش عارفين أوله
@@ -1136,6 +1143,12 @@ def build_alerts(appointments, now=None, packages=None):
         perf = doc_perf()
     except Exception as e:
         perf = {"error": str(e)[:200]}
+    try:   # 🧪 نفس الجدول للشهر اللي فات بس — للمقارنة، مش ظاهر في أي صفحة
+        _m1 = today.replace(day=1) - timedelta(days=1); _m0 = _m1.replace(day=1)
+        _pm = doc_perf('share', (_m0, _m1))
+        perf_month = {"month": _m0.isoformat()[:7], "docs": {k: {f: v.get(f) for f in ("renew", "drop", "cp", "mt", "ex", "ev")} for k, v in (_pm.get("docs") or {}).items()}}
+    except Exception as e:
+        perf_month = {"error": str(e)[:200]}
 
     # ── 📞 أداء متابعة الانقطاع (آخر 90 يوم) — للملخص اليومي وتنبيهات المدير ──
     # ⚠️ «خلص جلساته / اتحسن» مش سبب — لازم نكلمه · المقبول: سفر · رفض / مش عايز يكمل · هيوقف · الدكتور قال نكتفي / يوقف · هيكلمنا هو
@@ -2331,6 +2344,7 @@ def build_alerts(appointments, now=None, packages=None):
         "cycle": CYCLE,
         "analysis": build_analysis(patients, today),
         "doc_perf": perf,
+        "doc_perf_month": perf_month,
         "fu_stats": fus_,
         "pkg_end": sorted(PKG_END, key=lambda r: r[3], reverse=True),
         "pt_sched": pt_sched_,

@@ -436,6 +436,7 @@ async function prlSyncPayTo(R){const cfg=PRL.cfg;if(!cfg||!cfg.employees)return;
   for(const r of R){if(!/تحويل/.test(String(r._type||'')))continue;let emp=null;try{emp=res(String(K(r,/اسم/)||'').trim())}catch(e){}if(!emp)continue;
     const e=cfg.employees.find(x=>x.name===emp);if(!e||e.active===false)continue;const d=PE.toDate(K(r,/تاريخ\s*تقديم/))||PE.toDate(r.Timestamp);const date=d?PE.ds(d):'';
     if(e.joinDate&&date&&date<prlAddM(e.joinDate.slice(0,7),-2))continue;
+    if(!date||date<((cfg.rules&&cfg.rules.payToFrom)||'2026-11-01'))continue;   // only requests made from Nov 2026 on are «new» — older ones were already decided by hand
     const acct=String(K(r,/الرقم|الاكونت|الحساب/)??'').replace(/[\u200e\u200f\u202a-\u202e]/g,'').trim().replace(/^\+?20\s*/,'0').replace(/^(1\d{9})(\.0)?$/,'0$1').replace(/\s+(?=\d)/g,'');if(!acct)continue;
     const m=String(K(r,/طريق/)||'').trim().replace(/محفظه/,'محفظة')||'تحويل';if(!last[emp]||date>=last[emp].date)last[emp]={method:m,acct,date}}
   const ch=[];for(const [emp,t] of Object.entries(last)){const e=cfg.employees.find(x=>x.name===emp),o=e.payTo||{};if(o.date&&t.date&&t.date<o.date)continue;

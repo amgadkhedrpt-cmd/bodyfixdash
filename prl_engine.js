@@ -995,7 +995,7 @@ function performance(P, ret, rules, pat) {
         if (job === 'Housekeeping') push('kpi', 'جدول التنظيف', 40, x.D.kpi?.cleanSched ?? 1, pct(x.D.kpi?.cleanSched ?? 1));
       }
       const tw = parts.reduce((s, p) => s + p.w, 0) || 1;
-      const isNew = job === 'Physical therapist' && hasPat && !parts.some(p => ['cp', 'rn', 'dr'].includes(p.key));
+      const isNew = job === 'Physical therapist' && hasPat && !parts.some(p => ['cp', 'rn', 'dr', 'ex', 'ev'].includes(p.key));   // a senior judged on his check-ups / evaluations is ranked
       out[x.name] = { job, sen: job === 'Physical therapist' && effSen(x), isNew, score: Math.round(parts.reduce((s, p) => s + p.w * p.val, 0) / tw * 100), parts: parts.map(p => ({ ...p, share: p.w / tw })) };
     });
   }

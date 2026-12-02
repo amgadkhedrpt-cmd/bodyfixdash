@@ -860,9 +860,10 @@ function computePayroll(cfg, data, month) {
     // month-level factor for complete errors: 1 = full, 0.5 = lighter, 0 = warning only
     const dFac = month.docErrFactor != null && month.docErrFactor !== '' ? num(month.docErrFactor) : 1;
     const docDaysFull = docN >= AL.docFull ? 1 : docN >= AL.docHalf ? 0.5 : 0;
-    const docDays = I.docErrDays != null && I.docErrDays !== '' ? num(I.docErrDays) : docDaysFull * dFac;
+    const noPen = e.job === 'Nutrition doctor';   // the nutrition doctor has no penalties (owner's rule, Dec 2026)
+    const docDays = noPen ? 0 : I.docErrDays != null && I.docErrDays !== '' ? num(I.docErrDays) : docDaysFull * dFac;
     const pens = notes.list.filter(p => p.emp === e.name).map(p => { const ed = (month.penaltyEdits || {})[p.id]; return ed ? { ...p, ...ed } : p });
-    const penDaysNotes = pens.filter(p => !p.off).reduce((s, p) => s + num(p.days), 0); let penCash = pens.filter(p => !p.off).reduce((s, p) => s + num(p.cash), 0);
+    const penDaysNotes = noPen ? 0 : pens.filter(p => !p.off).reduce((s, p) => s + num(p.days), 0); let penCash = noPen ? 0 : pens.filter(p => !p.off).reduce((s, p) => s + num(p.cash), 0);
     // workshop (PTs, from Nov 2026): missed → warning; missed two months in a row (from Dec 2026) → half a day, unless you cancel it (wsDedOff)
     const wsMiss = job === 'Physical therapist' && ym >= '2026-11' && attDays > 0 && !/YES|INSTRUCTOR|ASSISTANT|TRAINING/.test(str(v('workshop', '')).toUpperCase());
     const wsRep = wsMiss && ym >= '2026-12' && !!(month.prevWs || {})[e.name], wsOff = wsRep && !!I.wsDedOff, wsDays = wsRep && !wsOff ? 0.5 : 0;
@@ -943,12 +944,13 @@ function computePayroll(cfg, data, month) {
     const pFree = R.att.punchErrFree != null ? num(R.att.punchErrFree) : 2, pPer = R.att.punchErrDays != null ? num(R.att.punchErrDays) : 0.25;
     const pFac = ym < (R.att.punchErrFrom || '2026-10') ? 0 : month.punchErrFactor != null && month.punchErrFactor !== '' ? num(month.punchErrFactor) : 1; // rule starts Oct 2026
     const punchDaysFull = Math.max(0, pErr.length - pFree) * pPer;
-    const punchDays = I.punchErrDays != null && I.punchErrDays !== '' ? num(I.punchErrDays) : punchDaysFull * pFac;
+    const punchDays = noPen ? 0 : I.punchErrDays != null && I.punchErrDays !== '' ? num(I.punchErrDays) : punchDaysFull * pFac;
     // permissions over the monthly limit that you chose to charge by the hour (mon.permDec = 'hrs'): hours × (daily rate ÷ shift hours)
     const permDedList = Object.entries(month.permHrs || {}).filter(([k]) => k.split('|')[0] === e.name).map(([k, h]) => ({ date: k.split('|')[1], h: num(h) })).filter(p => p.h > 0).sort((a, b) => a.date < b.date ? -1 : 1);
     const permDedH = permDedList.reduce((s, p) => s + p.h, 0), permDedAmt = permDedH * shiftCost / ((shiftHrs + extraHrsOf()) || 7);
     const sec04 = bonusCash + otDays * shiftCost * mult + bonusDays * shiftCost - ut * shiftCost - penDays * shiftCost - punchDays * shiftCost - lateDays * shiftCost - penCash - loan - schedShortAmt - permDedAmt;
-    const commitOk = str(I.commitOverride).toUpperCase() === 'N' ? false : str(I.commitOverride).toUpperCase() === 'Y' || (ut <= R.commit.maxAbsent && delays + (ym >= '2026-11' ? pNo.length : 0) <= AL.commitLate); // from Nov 2026 a day with no punch at all counts like a delay
+    const preN = calcs.filter(r => r.kind === 'absent' && r.prejoin).length, paidAbs = calcs.some(r => ['leave', 'course', 'sick', 'exam'].includes(r.kind) || (r.kind === 'half' && r.paidHalf));
+    const commitOk = str(I.commitOverride).toUpperCase() === 'N' ? false : str(I.commitOverride).toUpperCase() === 'Y' || (!paidAbs && ut - preN <= R.commit.maxAbsent && delays + (ym >= '2026-11' ? pNo.length : 0) <= AL.commitLate); // from Nov 2026 a day with no punch at all counts like a delay
     // files
     const rq = comp.req[e.name] || { ops: 0, apt: 0, asst: 0, moved: 0 };
     const fileReq = I.fileReq != null && I.fileReq !== '' ? num(I.fileReq) : rq.ops + rq.apt + (rq.asst || 0);
@@ -1050,7 +1052,7 @@ function computePayroll(cfg, data, month) {
   for (const x of emps) {
     const msgs = [];
     if (x.fileReq > 0 && x.fileDone / x.fileReq < R.complete.warnBelow) msgs.push('⚠️ استكمال الملفات: عدد الملفات المنجزة أقل من الحد الأدنى المطلوب — لفت نظر، ويتم تطبيق اللائحة في حالة التكرار.');
-    const n = x.docErrors.length;
+    const n = x.job === 'Nutrition doctor' ? 0 : x.docErrors.length;
     const dayAr = d => ({ 1: 'يوم كامل', 0.5: 'نص يوم', 0.25: 'ربع يوم' })[d] || d + ' يوم';
     if (x.docFac !== 1 && x.docDaysFull) msgs.push(`⚠️ أخطاء الكومبليت: عدد الأخطاء = ${n} — ${x.docDaysEff ? `خصم مخفف الشهر ده: ${dayAr(x.docDaysEff)} بدل ${dayAr(x.docDaysFull)}.` : 'لفت نظر الشهر ده من غير خصم.'} من الشهر الجاي الخصم الكامل (${dayAr(x.docDaysFull)}) على أي خطأ ما يتصلّحش في نفس يوم الجلسة.`);
     else if (n >= x.allow.docFull) msgs.push(`⚠️ أخطاء الكومبليت: عدد الأخطاء = ${n} — ${x.docDaysEff ? 'خصم يوم كامل من الراتب.' : 'لفت نظر، ويتم تطبيق اللائحة في حالة التكرار.'}`);

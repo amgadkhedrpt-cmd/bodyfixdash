@@ -12552,40 +12552,49 @@ function sumRenewCards(D,isT,F,TO,today,perLbl,inb,card,ptRow,pct,tD,tN,tRows,TA
       early=B.filter(function(r){ return inW(r[3])&&d7(r)>today&&!r[8]; }), base=rn.length+no.length;
   /* 🔁 التجديد: قرار التقييم (هيجدد / هيفكر / هيوقف / ما اتسجلش) + اللي حصل فعلاً مع كل واحد */
   var OUT={}; Object.keys(typeof PLAN_ST!=='undefined'?PLAN_ST:{}).forEach(function(k){ var m=k.match(/^(\d{4}-\d{2}-\d{2})\|evout\|(.+)$/); if(!m) return; var v=PLAN_ST[k]; if(!v||!v.ev) return;
-    if(!OUT[m[2]]||OUT[m[2]].d<m[1]) OUT[m[2]]={d:m[1], ev:v.ev, evr:v.evr||'', n:v.name||'', br:v.br||''}; });
+    if(!OUT[m[2]]||OUT[m[2]].d<m[1]) OUT[m[2]]={d:m[1], ev:v.ev, evr:v.evr||'', n:v.name||'', br:v.br||'', rc:v.rc||0, ts:String(v.ts||'').slice(0,10)}; });
   var PEp={}; B.forEach(function(r){ if(!PEp[r[0]]||PEp[r[0]][3]<r[3]) PEp[r[0]]=r; });
   var EX={}; (D.eval_out||[]).forEach(function(x){ if(!EX[x.pid]||EX[x.pid].d<x.d) EX[x.pid]=x; });
   var S={}; Object.keys(OUT).forEach(function(p){ if(inW(OUT[p].d)&&(!OUT[p].br||inb(OUT[p].br))) S[p]=1; });
   B.forEach(function(r){ if(inW(r[3])) S[r[0]]=1; }); Object.keys(EX).forEach(function(p){ if(inW(EX[p].d)&&inb(EX[p].branch)) S[p]=1; });
   var dd=function(a,b){ return Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5); }, gn=function(t,c){ return '<span style="color:'+c+'">'+t+'</span>'; };
-  var G={renew:[],think:[],stop:[],none:[]}, kR=0, kT=0, rsS={};
+  var G={renew:[],renewNo:[],paidNo:[],think:[],stop:[],need:[],wait:[],gone:[]}, kR=0, kT=0, rsS={};
   Object.keys(S).forEach(function(p){ var r=PEp[p], x=EX[p], o=OUT[p];
     if(o&&!inW(o.d)&&!(r&&o.d>=addD(r[3],-10))) o=null;
     var nm0=(o&&o.n)||(r&&r[1])||(x&&x.name)||'', dr=(r&&r[5])||(x&&x.doctor)||'', rd=(r&&r[8])?String(r[8]).slice(0,10):'', paid=(r&&r[11])||(x&&x.pkg);
-    var rnT=rd?(r[11]?'💳 اتفتحتله باقة ودفع '+alFmtDay(rd):'جه أول جلسة بعد الباقة '+alFmtDay(rd)):(x&&x.pkg?'💳 اتفتحتله باقة ودفع':'');
+    var rnT=rd?(r[11]?'💳 اتفتحتله باقة ودفع '+alFmtDay(rd):'جه أول جلسة بعد الباقة '+alFmtDay(rd)):(x&&x.pkg?'💳 اتفتحتله باقة ودفع':(x&&x.att?'جه جلسة بعد التقييم '+alFmtDay(x.att):''));
+    var bkD=x&&x.bk?String(x.bk).slice(0,10):'';
     var fu=(r&&r[12])||(x&&x.fu)||'', ev=o?o.ev:'none', t='';
-    if(ev==='renew'){ if(rnT){ kR++; t=gn('✅ '+rnT,'var(--g)'); } else { var n0=dd(o.d,today); t=n0>7?gn('❌ قال هيجدد وعدّى أسبوع وما دفعش','var(--r)'):gn('⚠️ قال هيجدد ولسه ما دفعش — يوم '+n0+' من 7','#f59e0b'); } }
-    else if(ev==='think'){ if(rnT){ kT++; t=gn('🔁 جدد بعد التفكير — '+rnT,'var(--g)'); } else if(fu){ kT++; t=gn('📅 اتحجزله «متابعه» '+alFmtDay(String(fu).slice(0,10)),'var(--g)'); } else t=gn('❌ لسه ما اتحجزلوش «متابعه»','var(--r)'); }
+    if(ev==='renew'){ if(rnT){ kR++; t=gn('✅ '+rnT,'var(--g)'); } else { var n0=dd(o.d,today);
+        if((o.rc||0)>=2||(n0>7&&!bkD)){ ev='renewNo'; t=gn('❌ قال هيجدد'+((o.rc||0)>=2?' '+((o.rc||0)+1)+' مرات واتحجزله وما جاش':' وعدّى أسبوع وما جددش')+(x&&x.ms?' · آخر ميعاد ما جاش فيه '+alFmtDay(x.ms):''),'var(--r)'); }
+        else t=bkD?gn('📅 محجوزله جلسة '+alFmtDay(bkD)+' — لسه ما دفعش','var(--g)'):gn('⚠️ قال هيجدد ومفيش جلسة محجوزة — يوم '+n0+' من 7','#f59e0b'); } }
+    else if(ev==='think'){ var fuD=String(fu||'').slice(0,10); if(rnT){ kT++; t=gn('🔁 جدد بعد التفكير — '+rnT,'var(--g)'); } else if(fu&&addD(fuD,7)<today){ t=gn('❌ عدّى أسبوع بعد «المتابعه» ('+alFmtDay(fuD)+') وما جددش','var(--r)'); } else if(fu){ kT++; t=gn('📅 اتحجزله «متابعه» '+alFmtDay(fuD),'var(--g)'); } else t=gn('❌ لسه ما اتحجزلوش «متابعه»','var(--r)'); }
     else if(ev==='stop'){ rsS[o.evr||'—']=(rsS[o.evr||'—']||0)+1; t='السبب: <b>'+alEsc(o.evr||'—')+'</b>'+(rnT?' · '+gn('🔁 رجع وجدد','var(--g)'):''); }
     else { var evS=r?(r[7]?gn('عمل تقييم '+alFmtDay(r[7])+' وما اتسجلش قرار','#f59e0b'):r[6]?'محجوزله تقييم '+alFmtDay(r[6]):gn('ما عملش تقييم','var(--r)')):(x?gn('عمل تقييم '+alFmtDay(x.d)+' وما اتسجلش قرار','#f59e0b'):'');
       var base0=r?r[3]:(x&&x.d)||'', nx0=r&&r[9]?String(r[9]).slice(0,10):(x&&x.next?String(x.next.time||x.next).slice(0,10):'');   // من غير صف باقة (التقييم بس) → الأسبوع يتحسب من يوم التقييم
       var rs=rnT?gn('✅ جدد','var(--g)'):(base0&&addD(base0,7)>today)?'⏳ لسه في الأسبوع ('+(dd(base0,today)===0?(r?'الباقة خلصت النهارده':'اتقيّم النهارده'):'يوم '+dd(base0,today)+' من 7 '+(r?'من آخر جلسة':'من التقييم'))+')':(nx0&&nx0>=today)?'حاجز ميعاد جاي '+alFmtDay(nx0):gn('❌ عدّى أسبوع وما جددش','var(--r)');
-      t=(evS?evS+' · ':'')+rs; }
+      t=(evS?evS+' · ':'')+rs;
+      ev=rnT||(x&&x.att)?'paidNo':(x&&(x.y||0)<8)?'need':((base0&&addD(base0,7)>today)||(r&&r[6]&&r[6]>=today)||(nx0&&nx0>=today))?'wait':'gone'; }
     G[ev].push({p:p, n:nm0, dr:dr, t:t, rn:!!rnT}); });
   var dA=function(d){ return alEsc((typeof alDocAr==='function'&&alDocAr(d))||d||''); };
-  var tot=G.renew.length+G.think.length+G.stop.length+G.none.length, rsTop=Object.keys(rsS).sort(function(a,b){ return rsS[b]-rsS[a]; }).slice(0,2).map(function(k){ return alEsc(k)+' '+rsS[k]; }).join(' · ');
+  var tot=Object.keys(G).reduce(function(a,k){ return a+G[k].length; },0), rsTop=Object.keys(rsS).sort(function(a,b){ return rsS[b]-rsS[a]; }).slice(0,2).map(function(k){ return alEsc(k)+' '+rsS[k]; }).join(' · ');
   var sq=function(lb,n,sub,bg,fg){ return '<div style="background:'+bg+';border-radius:8px;padding:6px 8px"><div style="font-size:.58rem;color:'+fg+'">'+lb+'</div><div style="font-size:1.05rem;font-weight:900;color:'+fg+'">'+n+'</div><div style="font-size:.55rem;color:'+fg+'">'+sub+'</div></div>'; };
   var grid='<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:4px 0 6px">'+
     sq('✅ هيجدد',G.renew.length,'دفع / جه فعلاً '+kR+' من '+G.renew.length,'rgba(34,197,94,.13)','var(--g)')+
+    sq('❌ قال هيجدد وما جددش',G.renewNo.length,'رجع مرتين أو عدّى أسبوع','rgba(239,68,68,.13)','var(--r)')+
+    sq('💳 جدد من غير ما يتسجّل',G.paidNo.length,'دفع أو كمّل — محدش داس حاجة','rgba(34,197,94,.13)','var(--g)')+
     sq('🤔 هيفكر',G.think.length,'اتحجزله متابعه / جدد '+kT+' من '+G.think.length,'rgba(245,158,11,.13)','#f59e0b')+
-    sq('❌ هيوقف',G.stop.length,rsTop||'—','rgba(239,68,68,.13)','var(--r)')+
-    sq('⬜ ما اتسجلش قرار',G.none.length,'من غير تقييم أو لسه ما اتسجلش','rgba(148,163,184,.12)','var(--mute)')+'</div>';
+    sq('🛑 هيوقف',G.stop.length,rsTop||'—','rgba(239,68,68,.13)','var(--r)')+
+    sq('⚠️ اتقيّم ومحتاج قرار',G.need.length,'نفس مهمة «نتيجة التقييم»','rgba(239,68,68,.13)','var(--r)')+
+    sq('⏳ لسه ما اتقيّمش',G.wait.length,'في الأسبوع أو محجوزله','rgba(148,163,184,.12)','var(--mute)')+
+    sq('❌ مشي من غير تقييم أو قرار',G.gone.length,'عدّى أسبوع ومفيش تجديد','rgba(239,68,68,.13)','var(--r)')+'</div>';
   var lst=function(k,t,c){ var A=G[k].slice().sort(function(a,b){ return (a.rn?1:0)-(b.rn?1:0); }); return hd(t,c,A.length)+A.map(function(e){ return ptRow(e.n,e.p,'— '+dA(e.dr)+' · '+e.t); }).join(''); };
-  var c2=card('rnok','🔁','التجديد — '+alEsc(wl),tot?'✅ '+G.renew.length+' · 🤔 '+G.think.length+' · ❌ '+G.stop.length+' · ⬜ '+G.none.length:'0',
-    'هيجدد / هيفكر / هيوقف / ما اتسجلش · '+tot+' مريض (باقته خلصت أو اتقيّم في الفترة)'+(base?' · بعد أسبوع من آخر جلسة: جدد '+rn.length+' من '+base+' ('+pct(rn.length,base)+')':''),
+  var c2=card('rnok','🔁','التجديد — '+alEsc(wl),tot?'✅ '+(G.renew.length+G.paidNo.length)+' · 🤔 '+G.think.length+' · 🛑 '+G.stop.length+' · ⚠️ '+G.need.length+' · ❌ '+(G.renewNo.length+G.gone.length)+' · ⏳ '+G.wait.length:'0',
+    '✅ هيجدد + جدد · 🤔 هيفكر · 🛑 هيوقف · ⚠️ محتاج قرار · ❌ ما جددش / مشي من غير تقييم · ⏳ لسه · '+tot+' مريض (باقته خلصت أو اتقيّم في الفترة)'+(base?' · بعد أسبوع من آخر جلسة: جدد '+rn.length+' من '+base+' ('+pct(rn.length,base)+')':''),
     grid+'<div style="font-size:.56rem;color:var(--mute)">القرار = اللي اتسجل في مهمة «نتيجة التقييم» · اللي حصل فعلاً من Medicolize (باقة مدفوعة / جلسة / «متابعه» محجوزة)</div>'+
-    lst('renew','✅ هيجدد','var(--g)')+lst('think','🤔 هيفكر','#f59e0b')+lst('stop','❌ هيوقف','var(--r)')+lst('none','⬜ ما اتسجلش قرار','var(--mute)'),
-    G.none.length>tot/2?'#f59e0b':'');
+    lst('need','⚠️ اتقيّم ومحتاج قرار','var(--r)')+lst('renewNo','❌ قال هيجدد وما جددش','var(--r)')+lst('gone','❌ مشي من غير تقييم أو قرار','var(--r)')+
+    lst('renew','✅ هيجدد','var(--g)')+lst('paidNo','💳 جدد من غير ما يتسجّل','var(--g)')+lst('think','🤔 هيفكر','#f59e0b')+lst('stop','🛑 هيوقف','var(--r)')+lst('wait','⏳ لسه ما اتقيّمش','var(--mute)'),
+    (G.need.length+G.renewNo.length+G.gone.length)?'#f59e0b':'');
   return c1+c2;
 }
 /* ══ 🏖️ تأثير الغياب: دكتور أو أكتر · من يوم لحد يوم ══
@@ -13418,19 +13427,29 @@ function planTasks(useAll){
   // 📋 نتيجة تقييم الجلسة الأخيرة: كل اللي حضر التقييم النهارده → تختار هيجدد / هيفكر / هيوقف
   /* الهرم: Dalia · الدقي: Georgina (المسائي) — واللي ما اتقفلش بيترحّل لتاني يوم: Dalia / Bassant (الصباحي بتراجع ورا جورجينا) */
   (D.eval_out||[]).filter(inb).forEach(function(x){ var ed=x.d||today, k=ed+'|evout|'+x.pid, st0=PLAN_ST[k]||{}, ch=st0.ev||'', qk=k.replace(/'/g,''), cy=ed!==today;
-    var sy=x.pkg?'اتفتحتله باقة ودفع':(x.att?'كمّل — حضر جلسة '+alFmtDay(x.att)+' بعد التقييم':((ch==='think'||ch==='renew')&&x.fu?'اتحجزله «متابعه» '+alFmtDay(x.fu):''));   // حضر جلسة بعد التقييم (باقة جديدة أو جلسات منفردة) = كمّل
+    if((x.y||0)>=8&&ch!=='renew') return;   // الأيام الزيادة (لحد 3 أسابيع) = بس متابعة «قال هيجدد»
+    var bkD=x.bk?String(x.bk).slice(0,10):'', paid=x.pkg?'اتفتحتله باقة ودفع':(x.att?'كمّل — حضر جلسة '+alFmtDay(x.att)+' بعد التقييم':'');
+    var ret=ch==='renew'&&!paid&&!bkD&&!!x.ms&&x.ms>=(String(st0.ts||'').slice(0,10)||ed);   // ⏪ قال هيجدد واتحجزله وما جاش → الكارت رجع
+    var sy=paid||(ch==='renew'&&bkD?'محجوزله جلسة '+alFmtDay(bkD):'')||(ch==='think'&&x.fu?'اتحجزله «متابعه» '+alFmtDay(x.fu):'');   // هيجدد = جلسة محجوزة · هيفكر = «متابعه» محجوزة
     var mgrT=function(){ if(ch==='stop'&&EVOUT_MGR[st0.evr]) add('mgr',{grp:['mgr'], key:today+'|mgr|evout|'+x.pid, icon:'↗️', name:x.name, phone:x.phone, br:x.branch,
-      kind:'اتقيّم ومش هيكمّل — '+alEsc(st0.evr), lines:['الدكتور: '+alEsc(doc(x.doctor))+' · سجّلتها '+alEsc(st0.by||'')]}); };
+      kind:'اتقيّم ومش هيكمّل — '+alEsc(st0.evr), lines:['الدكتور: '+alEsc(doc(x.doctor))+' · سجّلتها '+alEsc(st0.by||'')]});
+      if(ret&&(st0.rc||0)>=2) add('mgr',{grp:['mgr'], key:today+'|mgr|evrenew|'+x.pid, icon:'🔁', name:x.name, phone:x.phone, br:x.branch,
+        kind:'قال هيجدد '+((st0.rc||0)+1)+' مرات واتحجزله وما جاش', lines:['اتقيّم '+alEsc(alFmtDay(ed))+' مع '+alEsc(doc(x.doctor))+' · آخر جلسة كانت محجوزة: '+alEsc(alFmtDay(x.ms))+' وما جاش · سجّلتها '+alEsc(st0.by||'')]}); };
     if(cy&&(sy||(ch==='stop'&&st0.evr))){ if(String(st0.ts||'').slice(0,10)>=ed) mgrT(); return; }   // امبارح واتقفل → خلاص (لو اتسجل هيوقف لسبب للمدير يفضل يظهرله)
     var bt=function(c){ return '<button onclick="event.stopPropagation();planEvOut(\''+qk+'\',\''+c+'\')" style="border:1px solid '+(ch===c?'#38bdf8':'var(--brd)')+';background:'+(ch===c?'rgba(56,189,248,.18)':'transparent')+';color:var(--txt);border-radius:7px;padding:3px 10px;font-family:Cairo,sans-serif;font-size:.62rem;font-weight:700;cursor:pointer;margin-inline-end:5px">'+EVOUT_L[c]+'</button>'; };
     var sel=ch==='stop'?'<select onclick="event.stopPropagation()" onchange="planEvOut(\''+qk+'\',\'stop\',this.value)" style="font-family:Cairo,sans-serif;font-size:.62rem;border-radius:6px;padding:2px 6px;background:var(--sur);color:var(--txt);border:1px solid '+(st0.evr?'var(--brd)':'var(--r)')+'"><option value="">— السبب (لازم) —</option>'+EVOUT_R.map(function(r){ return '<option'+(st0.evr===r?' selected':'')+'>'+r+'</option>'; }).join('')+'</select>':'';
-    var nxt=ch==='renew'?(x.pkg?'':(x.next&&!x.att?'📅 محجوزله جلسات من '+alEsc(alFmtDay(String(x.next).slice(0,10)))+' — <b>المهمة هتتقفل لوحدها</b> أول ما يحضر أول جلسة أو تتفتح الباقة ويدفع (مش محتاجة تعملي حاجة تانية غير الباقة والتحصيل)':'👉 افتحيله <b>الباقة الجديدة</b> على Medicolize وحصّلي منه دلوقتي — ولو مشي من غير باقة: احجزيله <b>«متابعه» بعد يومين شغل</b> (مريم هتكلمه)'))
-           :ch==='think'?(x.fu?'':'👉 احجزيله <b>«متابعه» بعد يومين شغل</b> (الجمعة إجازة) — مريم هتكلمه ويظهرلها إنه كان بيفكر')
-           :ch==='stop'?(st0.evr?(EVOUT_MGR[st0.evr]?'<span style="color:#f59e0b">↗️ راحت للمدير</span>':''):'<span style="color:var(--r)">👉 اختاري السبب</span>'):'👉 اختاري نتيجة التقييم';
+    var R=function(t){ return '<span style="color:var(--r)">'+t+'</span>'; }, G=function(t){ return '<span style="color:var(--g)">'+t+'</span>'; };
+    var nxt=paid?G('✅ جدد — اتقفلت لوحدها'):
+      ch==='renew'?(bkD?G('✅ محجوزله '+alEsc(alFmtDay(bkD))+' '+alEsc(planT(x.bk))+' — لو ما جاش أو ما دفعش، الكارت هيرجعلك تاني يوم')
+        :ret?R('⏪ قال هيجدد وكان محجوز '+alEsc(alFmtDay(x.ms))+' وما جاش / ما دفعش — كلّميه واختاري تاني (ولو هيجدد احجزيله جلسة جديدة)')
+        :R('⚠️ قال هيجدد — احجزيله أول جلسة على Medicolize (أو خليه يدفع الباقة). المهمة مش هتتقفل غير لما الجلسة تتحجز'))
+      :ch==='think'?(x.fu?G('✅ متابعه '+alEsc(alFmtDay(x.fu))+' — مريم هتكلمه، مش مطلوب منك حاجة'):R('⚠️ قال هيفكر — احجزيله «متابعه» بعد يومين شغل على Medicolize (الجمعة إجازة). المهمة مش هتتقفل غير لما تتحجز'))
+      :ch==='stop'?(st0.evr?(EVOUT_MGR[st0.evr]?'<span style="color:#f59e0b">↗️ راحت للمدير</span>':G('✅ خلصت')):R('⚠️ اختاري السبب — المهمة مش هتتقفل من غيره'))
+      :'👉 اسأليه بعد التقييم واختاري:<br>• <b>هيجدد</b> ← احجزيله أول جلسة في الباقة الجديدة (أو خليه يدفع دلوقتي)<br>• <b>هيفكر</b> ← احجزيله «متابعه» بعد يومين شغل — مريم هتكلمه<br>• <b>هيوقف</b> ← اختاري السبب';
     var old0=cy&&(x.y||0)>=2;   // قبل امبارح → مهمة مستقلة «مراجعة الأيام اللي فاتت»
-    add(cy?'morning':'rec',{grp:[old0?'evoutold':cy?'evoutc':'evout'], key:k, sys:sy, what:sy?'💳 '+sy:(st0.what||''), icon:'📋', name:x.name, phone:x.phone, br:x.branch, time:x.time, doctor:x.doctor,
-      kind:(cy?'⏪ من '+alEsc(alFmtDay(ed))+' — لسه ما اتقفلش · ':'')+'اتقيّم '+(cy?'':'النهارده ')+'مع '+alEsc(doc(x.doctor))+(ch?' · '+EVOUT_L[ch]+(st0.evr?' — '+alEsc(st0.evr):''):''),
-      lines:[bt('renew')+bt('think')+bt('stop')+sel, nxt, x.next?'📅 ميعاده الجاي '+alEsc(alFmtDay(x.next.slice(0,10))):'']});
+    add(cy?'morning':'rec',{grp:[old0?'evoutold':cy?'evoutc':'evout'], key:k, _evret:ret?x.ms:'', sys:sy, what:paid?'✅ جدد — '+paid:sy?'✅ '+sy:(st0.what||''), icon:ret?'⏪':'📋', name:x.name, phone:x.phone, br:x.branch, time:x.time, doctor:x.doctor,
+      kind:(ret?'⏪ قال هيجدد وما جاش · ':cy?'⏪ من '+alEsc(alFmtDay(ed))+' — لسه ما اتقفلش · ':'')+'اتقيّم '+(cy?alEsc(alFmtDay(ed))+' ':'النهارده ')+'مع '+alEsc(doc(x.doctor))+(ch?' · '+EVOUT_L[ch]+(st0.evr?' — '+alEsc(st0.evr):''):''),
+      lines:[bt('renew')+bt('think')+bt('stop')+sel, nxt, !bkD&&x.next?'📅 ميعاده الجاي '+alEsc(alFmtDay(x.next.slice(0,10))):'']});
     mgrT();
   });
   // 🛑 قال هيوقف ولسه محجوزله / مثبت → الغي المواعيد + شيله من الشيت (بيتقفل من السيستم بس)
@@ -14930,6 +14949,7 @@ function planEvOut(key,ch,rsn){
   if(!PLAN_ME){ alert('اختار اسمك الأول من خانة «السكرتيرة المسئولة» فوق'); return; }
   var cur=PLAN_ST[key]||{}, tk=PLAN_TASKIDX[key]||{};
   var o=Object.assign(planMeta(tk),cur,{ev:ch, evr:ch==='stop'?(rsn||cur.evr||''):'', by:PLAN_ME, ts:new Date().toISOString()});
+  if(tk._evret&&cur.rcd!==tk._evret){ o.rc=(cur.rc||0)+1; o.rcd=tk._evret; }   // ⏪ الكارت رجع (قال هيجدد وما جاش) واتسجل تاني → عدد المرات
   if(ch==='stop'&&o.evr){ o.s='done'; o.what='❌ هيوقف — '+o.evr; } else { delete o.s; o.what=EVOUT_L[ch]||''; }
   PLAN_ST[key]=o; try{ localStorage.setItem('planSt',JSON.stringify(PLAN_ST)); }catch(e){}
   planRender(); planSaveRaw('PLAN|'+key, JSON.stringify(o));
@@ -14945,7 +14965,7 @@ function planKix(){ if(PLAN_KIX&&PLAN_KIX.st===PLAN_ST) return PLAN_KIX; var ev=
     if(k.indexOf('|evout|')>0&&(m=k.match(/^(\d{4}-\d{2}-\d{2})\|evout\|(.+)$/))) (ev[m[2]]=ev[m[2]]||[]).push([m[1],k]); });
   PLAN_KIX={st:PLAN_ST, ev:ev, vis:vis, past:past}; setTimeout(planKixReset,0); return PLAN_KIX; }
 function planEvOutOf(pid){ if(!pid) return null; var best=null; (planKix().ev[String(pid)]||[]).forEach(function(x){ var m=[0,x[0]], k=x[1]; var v=PLAN_ST[k]; if(v&&v.ev&&(!best||m[1]>best.d)) best={d:m[1],ev:v.ev,evr:v.evr||''}; }); return best; }
-function planEvOutTxt(pid){ var e=planEvOutOf(pid); return e?'📋 في تقييم الجلسة الأخيرة ('+alEsc(alFmtDay(e.d))+') قال: <b>'+(EVOUT_L[e.ev]||'')+'</b>'+(e.evr?' — '+alEsc(e.evr):''):''; }
+function planEvOutTxt(pid){ var e=planEvOutOf(pid); return e?'📋 في تقييم الجلسة الأخيرة ('+alEsc(alFmtDay(e.d))+') قال: <b>'+(EVOUT_L[e.ev]||'')+'</b>'+(e.evr?' — '+alEsc(e.evr):'')+(e.ev==='think'?'<br><b style="color:#f59e0b">🤔 كلّميه: لو هيجدد احجزيله أول جلسة · لو هيوقف اسأليه السبب</b>':''):''; }
 
 /* 🛑 «قال هيوقف»: الاختيار الوحيد غير السيستم = اتأكدت إنه مش هيوقف → ✋ يدوي بملحوظة «مش هيوقف جلسات» */
 function planStopNo(key){
@@ -14974,7 +14994,7 @@ function planRef(key){
   PLAN_ST[key]=o; try{ localStorage.setItem('planSt',JSON.stringify(PLAN_ST)); }catch(e){}
   planRender(); planSaveRaw('PLAN|'+key, JSON.stringify(o));
 }
-var PLAN_AUTO_G={evoutold:'هيجدد ← باقة مدفوعة · هيفكر ← «متابعه» · هيوقف ← السبب', evoutc:'هيجدد ← باقة مدفوعة · هيفكر ← «متابعه» بعد يومين · هيوقف ← السبب', evout:'هيجدد ← باقة مدفوعة · هيفكر ← «متابعه» بعد يومين · هيوقف ← السبب', nopkg:'تتفتحله باقة أو تتحجزله إعادة تقييم على Medicolize', nopkgnext:'تتفتحله باقة أو تتحجزله إعادة تقييم على Medicolize', mcall:'حد يتكلم مع الرقم (رجعناله أو هو اتصل تاني — من سجل المكالمات) أو يتحجزله ميعاد على Medicolize أو ييجي العيادة', mcallup:'يترفع سجل مكالمات النهارده', nonextrev:'يتحجزله ميعاد', stop:'مواعيده الجاية تتلغى + يتشال من شيت التثبيت (أو «✋ مش هيوقف جلسات» لو هيكمل)', idle:'يتحجزله ميعاد أو تتكتب ملحوظة (ولو قال هييجي يوم وما جاش ترجع تتفتح)', conftoday:'الموعد يبقى Confirmed أو Cancelled أو يوصل', late:'تتكتب ملحوظة على الموعد في Medicolize (هيوصل امتى / ما ردش)', waitnut:'الميعاد يتنقل من الويتنج أو يتلغى — أو ملحوظة النهارده لو مفيش ميعاد فاضي يناسبه (مش «مش بيرد»)', confsp:'الميعاد يبقى Confirmed أو Cancelled', invfix:'المتبقي على المريض يقل على Medicolize (الفاتورة اتشالت / اتعدلت) — أو تدوس «↩️ ترجع مطلوبة» لو الفلوس طلعت صح', waittoday:'الميعاد يتنقل من الويتنج أو يتلغى — أو ملحوظة النهارده لو مفيش ميعاد فاضي يناسبه (مش «مش بيرد»)', waitnext:'الميعاد يتنقل من الويتنج أو يتلغى — أو ملحوظة النهارده لو مفيش ميعاد فاضي يناسبه (مش «مش بيرد»)', call:'المريض يحجز، أو الموعد يتقفل Completed بملحوظة باللي حصل، أو يتكتب اتصالين بوقتهم', streak:'يتشال من شيت التثبيت أو تتكتب ملحوظة', recur:'تتكتب ملحوظة باللي حصل، أو أول مواعيده الجاية تبقى Confirmed', miss:'يتحجزله ميعاد أو ييجي', kashf:'يحجز جلسة', conf:'الميعاد يبقى Confirmed أو Cancelled', drop:'يتحجزله ميعاد أو تتكتب ملحوظة',
+var PLAN_AUTO_G={evoutold:'هيجدد ← جلسة محجوزة أو باقة مدفوعة · هيفكر ← «متابعه» · هيوقف ← السبب', evoutc:'هيجدد ← جلسة محجوزة أو باقة مدفوعة · هيفكر ← «متابعه» بعد يومين · هيوقف ← السبب', evout:'هيجدد ← جلسة محجوزة أو باقة مدفوعة · هيفكر ← «متابعه» بعد يومين · هيوقف ← السبب', nopkg:'تتفتحله باقة أو تتحجزله إعادة تقييم على Medicolize', nopkgnext:'تتفتحله باقة أو تتحجزله إعادة تقييم على Medicolize', mcall:'حد يتكلم مع الرقم (رجعناله أو هو اتصل تاني — من سجل المكالمات) أو يتحجزله ميعاد على Medicolize أو ييجي العيادة', mcallup:'يترفع سجل مكالمات النهارده', nonextrev:'يتحجزله ميعاد', stop:'مواعيده الجاية تتلغى + يتشال من شيت التثبيت (أو «✋ مش هيوقف جلسات» لو هيكمل)', idle:'يتحجزله ميعاد أو تتكتب ملحوظة (ولو قال هييجي يوم وما جاش ترجع تتفتح)', conftoday:'الموعد يبقى Confirmed أو Cancelled أو يوصل', late:'تتكتب ملحوظة على الموعد في Medicolize (هيوصل امتى / ما ردش)', waitnut:'الميعاد يتنقل من الويتنج أو يتلغى — أو ملحوظة النهارده لو مفيش ميعاد فاضي يناسبه (مش «مش بيرد»)', confsp:'الميعاد يبقى Confirmed أو Cancelled', invfix:'المتبقي على المريض يقل على Medicolize (الفاتورة اتشالت / اتعدلت) — أو تدوس «↩️ ترجع مطلوبة» لو الفلوس طلعت صح', waittoday:'الميعاد يتنقل من الويتنج أو يتلغى — أو ملحوظة النهارده لو مفيش ميعاد فاضي يناسبه (مش «مش بيرد»)', waitnext:'الميعاد يتنقل من الويتنج أو يتلغى — أو ملحوظة النهارده لو مفيش ميعاد فاضي يناسبه (مش «مش بيرد»)', call:'المريض يحجز، أو الموعد يتقفل Completed بملحوظة باللي حصل، أو يتكتب اتصالين بوقتهم', streak:'يتشال من شيت التثبيت أو تتكتب ملحوظة', recur:'تتكتب ملحوظة باللي حصل، أو أول مواعيده الجاية تبقى Confirmed', miss:'يتحجزله ميعاد أو ييجي', kashf:'يحجز جلسة', conf:'الميعاد يبقى Confirmed أو Cancelled', drop:'يتحجزله ميعاد أو تتكتب ملحوظة',
   eval:'يتحجز تقييم', evalamg:'يتحجز تقييم', evalamgd:'يتحجز إعادة تقييم مع د. أمجد', nonext:'يتحجزله ميعاد', fix:'يتثبت في شيت الدكتور', stale:'الموعد يتقفل على Medicolize', kashf0:'يحجز جلسة', sudden:'اسم الموعد يتغير لـ «الغاء مفاجئ» على Medicolize (أي حالة) + خصم الجلسة من تاني مرة'};
 function planIsAuto(t){ if(t.carry) return false; var g=t.grp||[]; return g.length>0&&g.every(function(x){ return PLAN_AUTO_G[x]; }); }
 /* كارت المهمة — سطرين: الاسم/الساعة + المطلوب · أزرار سريعة على الطرف · الباقي يتفتح بدوسة (حالة الفتح محفوظة بين الرسمات) */

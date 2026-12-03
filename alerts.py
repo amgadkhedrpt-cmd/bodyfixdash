@@ -2025,7 +2025,7 @@ def build_alerts(appointments, now=None, packages=None):
     try:
         days_ = [today]                                 # النهارده + آخر 7 أيام شغل (الجمعة إجازة): 1 = امبارح (مراجعة) · 2+ = الأيام اللي فاتت (مراجعة مستقلة)
         d_ = today
-        while len(days_) < 8:
+        while len(days_) < 22:                          # 8+ (لحد 3 أسابيع) = بس لمتابعة «قال هيجدد» (الصفحة بتتجاهل الباقي)
             d_ -= timedelta(days=1)
             if d_.weekday() != 4:
                 days_.append(d_)
@@ -2040,11 +2040,17 @@ def build_alerts(appointments, now=None, packages=None):
                 nx = min((a for a in v if a["start"].date() > today and _is_pt(a["type"]) and a["status"] not in NOT_FUTURE), key=lambda a: a["start"], default=None)
                 # كمّل فعلاً: حضر جلسة علاج طبيعي بعد يوم التقييم (باقة جديدة أو جلسات منفردة)
                 at_ = min((a for a in v if day_ < a["start"].date() <= today and _is_pt(a["type"]) and a["status"] in ATTENDED), key=lambda a: a["start"], default=None)
+                # 📅 جلسة محجوزة بعد التقييم (النهارده أو بعده) · ❌ آخر جلسة كانت محجوزة بعد التقييم وما جاش
+                bk_ = min((a for a in v if a["start"].date() > day_ and a["start"].date() >= today and _is_pt(a["type"])
+                           and a["status"] not in NOT_FUTURE and a["status"] not in ATTENDED), key=lambda a: a["start"], default=None)
+                ms_ = max((a for a in v if day_ < a["start"].date() <= today and _is_pt(a["type"]) and a["status"] != "note"
+                           and (a["status"] in MISS_ONLY or (a["start"].date() < today and a["status"] not in ATTENDED))), key=lambda a: a["start"], default=None)
                 eval_out.append({"pid": pid_, "name": a0["name"], "phone": a0["phone"], "doctor": a0["doctor"], "branch": a0["branch"],
                                  "time": a0["start"].isoformat(), "d": day_.isoformat(), "y": y_,
                                  "pkg": 1 if any(day_ <= d <= today for d in paid_pk.get(pid_, [])) else 0,
                                  "fu": fu[0]["start"].date().isoformat() if fu else "", "next": nx["start"].isoformat()[:16] if nx else "",
-                                 "att": at_["start"].date().isoformat() if at_ else ""})
+                                 "att": at_["start"].date().isoformat() if at_ else "",
+                                 "bk": bk_["start"].isoformat()[:16] if bk_ else "", "ms": ms_["start"].date().isoformat() if ms_ else ""})
     except Exception as e:
         print(f"⚠️ eval_out: {e}")
 

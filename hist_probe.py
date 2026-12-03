@@ -44,7 +44,7 @@ CANDS = ["phone", "phones", "phoneNumbers", "phoneNumber2", "secondPhoneNumber",
 SUBS = ["", "{number}", "{phoneNumber}", "{phone}", "{value}", "{name phoneNumber}"]
 
 
-async def run(gql_call, page, cookie, headers, appts):
+async def run_11(gql_call, page, cookie, headers, appts):
     print("🔎 PROBE 11 — رقم تاني للمريض على Medicolize (أسامي خانات وأعداد بس)")
     now = dt.datetime.utcnow()
     rng60 = [(now - dt.timedelta(days=60)).strftime("%Y-%m-%dT00:00:00.000Z"), now.strftime("%Y-%m-%dT23:59:59.000Z")]
@@ -120,3 +120,30 @@ async def run(gql_call, page, cookie, headers, appts):
                     if p: miss.add(p)
     nr = miss - prim
     print(f"   📵 أرقام فاتتنا (الشهر ده واللي قبله) {len(miss)} · مش رقم أساسي لأي مريض {len(nr)} · منهم متسجلين كرقم تاني {len(nr & sec)}")
+
+
+TARGET = "ef75eace0fa28e73eb2ec532c45902693ed6bdf3f1914eb279e9824599b35617"   # رقم واحد (sha256 لآخر 10 أرقام) — الرقم نفسه مش في الكود ولا في اللوج
+
+
+async def run(gql_call, page, cookie, headers, appts):
+    """PROBE 12 — كل مكالمات رقم واحد في المخزن (وقت · خط · نوع · مدة) + أيام الرفع لكل خط — من غير الرقم."""
+    import hashlib
+    print("🔎 PROBE 12 — تاريخ رقم واحد في سجل المكالمات + أيام الرفع")
+    hits, cover, near = [], Counter(), Counter()
+    for m in ("2026-11", "2026-12"):
+        docs = CP.call({"action": "list", "prefix": f"calls/{m}/days"}).get("docs") or []
+        for x in docs:
+            d = CP.dd(x); ln = d.get("ln"); rows = d.get("r") or []
+            cover[(ln, d.get("d"))] += len(rows)
+            base = dt.datetime.fromisoformat(d["d"] + "T00:00:00")
+            for r in rows:
+                raw = re.sub(r"\D", "", str(r[0]))
+                p = raw[-10:]
+                if hashlib.sha256(p.encode()).hexdigest() == TARGET:
+                    t = base + dt.timedelta(seconds=r[1])
+                    hits.append((t.strftime("%d/%m %H:%M:%S"), ln, r[2], r[3] if len(r) > 3 else None, len(raw)))
+    print(f"   📞 مكالمات الرقم ده: {len(hits)}")
+    for h in sorted(hits): print("     ", h)
+    days = sorted({k[1] for k in cover if k[1] and k[1] >= "2026-11-18"})
+    for ln in sorted({k[0] for k in cover if k[0]}):
+        print(f"   📂 خط {ln}: " + " · ".join(f"{dd[8:]}/{dd[5:7]}={cover.get((ln, dd), 0)}" for dd in days))

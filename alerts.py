@@ -117,9 +117,11 @@ def _ph_dir(patients_all, today):
         for a, p in ((a, re.sub(r"\D", "", x or "")[-10:]) for a in v for x in {a.get("phone"), a.get("phone2")} if x):   # الرقم الأساسي + الرقم التاني
             if len(p) < 10 or a["start"].date() < lim:
                 continue
-            o = out.setdefault(p, [a.get("name") or "", "", ""])
+            o = out.setdefault(p, [a.get("name") or "", "", "", []])
             if not o[0]:
                 o[0] = a.get("name") or ""
+            if a.get("pid") and a["pid"] not in o[3] and len(o[3]) < 4:
+                o[3].append(a["pid"])   # رقم الملف — عشان نعرف أرقام نفس المريض التانية (اتكلمنا معاه من رقمه التاني = المكالمة الفايتة اتقفلت)
             if a["status"] in ATTENDED and "follow" not in (a.get("doctor") or "").lower():
                 d = a["start"].date().isoformat()
                 tm = a["start"].strftime("%H:%M")   # ساعة القاهرة — «جه العيادة» يتحسب بس لو الزيارة بعد المكالمة الفايتة

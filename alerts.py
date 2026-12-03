@@ -114,8 +114,7 @@ def _ph_dir(patients_all, today):
     out = {}
     lim = today - timedelta(days=365)
     for v in patients_all.values():
-        for a in v:
-            p = re.sub(r"\D", "", a.get("phone") or "")[-10:]
+        for a, p in ((a, re.sub(r"\D", "", x or "")[-10:]) for a in v for x in {a.get("phone"), a.get("phone2")} if x):   # الرقم الأساسي + الرقم التاني
             if len(p) < 10 or a["start"].date() < lim:
                 continue
             o = out.setdefault(p, [a.get("name") or "", "", ""])
@@ -193,6 +192,7 @@ def _norm(a):
     if isinstance(pat, dict):
         name = f"{pat.get('firstName') or ''} {pat.get('lastName') or ''}".strip()
         phone = pat.get("phoneNumber") or ""
+        phone2 = pat.get("phoneNumber2") or ""
         pid = pat.get("id") or ""
         bdate = pat.get("birthDate") or ""
         pnote = pat.get("pnote") or ""
@@ -200,6 +200,7 @@ def _norm(a):
         bad = bool(pat.get("bad"))
     else:
         bad = False
+        phone2 = ""
         bdate = ""
         pnote = ""
         pupd = ""
@@ -210,7 +211,7 @@ def _norm(a):
         return None
     return {
         "doctor": (doc or "").strip(), "branch": (br or "").strip(), "pid": str(pid or ""), "aid": str(a.get("id") or ""),
-        "name": name, "phone": phone, "start": start,
+        "name": name, "phone": phone, "phone2": phone2, "start": start,
         "status": str(a.get("status") or "").strip().lower(),
         "type": str(a.get("type") or "").strip(), "bdate": str(bdate or "")[:10],
         "note": (a.get("note") or "").strip() if isinstance(a.get("note"), str) else "",
@@ -2396,10 +2397,10 @@ def build_alerts(appointments, now=None, packages=None):
         # 📵 دليل الأرقام لكل مرضى Medicolize (آخر سنة): آخر 10 أرقام → [الاسم، آخر يوم جه العيادة لأي خدمة] — المكالمة الفايتة تتقفل لو جه بعدها
         "ph_dir": _ph_dir(patients_all, today),
         # 📵 مواعيد اتحجزت آخر 62 يوم (نفس مدة سجل المكالمات) بالرقم (آخر 10 أرقام) → مهمة «مكالمة فايتة» تتقفل لو اتحجزله ميعاد بعد المكالمة
-        "booked_ph": sorted({(re.sub(r"\D", "", a["phone"] or "")[-10:], int(a["created"].timestamp() * 1000), a["start"].strftime("%Y-%m-%dT%H:%M"))
-                             for v in patients_all.values() for a in v
+        "booked_ph": sorted({(re.sub(r"\D", "", ph or "")[-10:], int(a["created"].timestamp() * 1000), a["start"].strftime("%Y-%m-%dT%H:%M"))
+                             for v in patients_all.values() for a in v for ph in {a["phone"], a.get("phone2")}
                              if a.get("created") and a["created"].astimezone(CAIRO).date() >= today - timedelta(days=62)
-                             and len(re.sub(r"\D", "", a["phone"] or "")) >= 10 and a["status"] not in ("canceled", "cancelled")}),
+                             and len(re.sub(r"\D", "", ph or "")) >= 10 and a["status"] not in ("canceled", "cancelled")}),
         "renew_today": renew_today,
         "renew_next": renew_next,
         "finished_packages": finished,

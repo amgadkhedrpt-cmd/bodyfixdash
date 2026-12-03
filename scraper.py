@@ -56,7 +56,7 @@ STATUS_NAMES = {
     "NOTE":        "Note",
 }
 
-GQL_QUERY = "query CREATED_APPOINTMENTS($orderBy:String!,$skip:Int!,$take:Int!,$searchTerm:String,$rangeDate:[DateTime!]!,$filters:Filter){createdAppointments(orderBy:$orderBy skip:$skip take:$take searchTerm:$searchTerm rangeDate:$rangeDate filters:$filters){id start end status type other doctor{id name color __typename}branch{id name __typename}patient{id firstName lastName phoneNumber birthDate __typename}createdAt __typename}}"
+GQL_QUERY = "query CREATED_APPOINTMENTS($orderBy:String!,$skip:Int!,$take:Int!,$searchTerm:String,$rangeDate:[DateTime!]!,$filters:Filter){createdAppointments(orderBy:$orderBy skip:$skip take:$take searchTerm:$searchTerm rangeDate:$rangeDate filters:$filters){id start end status type other doctor{id name color __typename}branch{id name __typename}patient{id firstName lastName phoneNumber phoneNumber2 birthDate __typename}createdAt __typename}}"
 
 NOTE_FIELD = None   # اسم خانة ملحوظة الميعاد في Medicolize — بنكتشفه أول السحب
 NOTE_CANDIDATES = ["note", "notes", "description", "comment", "comments", "details", "remarks", "remark",
@@ -91,7 +91,7 @@ def gql_query_with_note():
         q = q.replace("type other ", "type other " + CANCEL_FIELD + " ", 1)
     if PAT_FIELDS or PAT_UPD_FIELD:
         extra = " ".join(PAT_FIELDS + ([PAT_UPD_FIELD] if PAT_UPD_FIELD and PAT_UPD_FIELD not in PAT_FIELDS else []))
-        q = q.replace("phoneNumber birthDate __typename}", "phoneNumber birthDate " + extra + " __typename}", 1)
+        q = q.replace("phoneNumber2 birthDate __typename}", "phoneNumber2 birthDate " + extra + " __typename}", 1)
     if BY_FIELD:
         q = q.replace("type other ", "type other " + BY_FIELD + " ", 1)
     if UB_FIELD:
@@ -206,6 +206,7 @@ def parse_flat_array(flat):
                     "firstName":   patient_obj.get('firstName'),
                     "lastName":    patient_obj.get('lastName'),
                     "phoneNumber": patient_obj.get('phoneNumber'),
+                    "phoneNumber2": patient_obj.get('phoneNumber2'),   # 📞 رقم تاني (مش الأساسي) — المكالمة الفايتة منه تتعرف على المريض
                     "birthDate":   patient_obj.get('birthDate'),
                     "pnote":       pnote[:300] or None,
                     "pupd":        (resolve_val(flat, pat_raw.get(PAT_UPD_FIELD)) if PAT_UPD_FIELD and isinstance(pat_raw, dict) else None),

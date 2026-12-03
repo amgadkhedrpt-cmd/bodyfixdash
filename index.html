@@ -14254,7 +14254,8 @@ function mcPt(ph){
   if(!MC.names||MC.namesAt<Date.now()-5*60000){ var N={}, put=function(p,n,d,tm){ p=cfPh(p); if(!p||p.length<9) return; var o=N[p]||(N[p]={n:'',last:'',lt:''}); if(n&&!o.n) o.n=n; if(d&&(d>o.last||(d===o.last&&(tm||'')>o.lt))){ o.last=d; o.lt=tm||''; } };
     ((ALERTS_DATA&&ALERTS_DATA.pt_index)||[]).forEach(function(r){ put(r[1],r[0],String(r[4]||'').slice(0,10)); });
     var PD=(ALERTS_DATA&&ALERTS_DATA.ph_dir)||{}; Object.keys(PD).forEach(function(p){ put(p,PD[p][0],PD[p][1]||'',PD[p][2]||''); });   // كل مرضى Medicolize: الاسم + آخر يوم جه العيادة (أي خدمة)
-    if(typeof MED_DATA!=='undefined'&&MED_DATA&&MED_DATA.appointments) MED_DATA.appointments.forEach(function(a){ var p=a.patient||{}; put(p.phoneNumber,((p.firstName||'')+' '+(p.lastName||'')).trim(),/COMPLET|CHECK|PROGRESS/.test(String(a.status_en||'').toUpperCase())?mcCairoDay(Date.parse(a.start)):'', a.start?new Date(cfWall(a.start)||0).toISOString().slice(11,16):''); });
+    if(typeof MED_DATA!=='undefined'&&MED_DATA&&MED_DATA.appointments) MED_DATA.appointments.forEach(function(a){ var p=a.patient||{}; if(p.phoneNumber2) put(p.phoneNumber2,((p.firstName||'')+' '+(p.lastName||'')).trim(),'');   // الرقم التاني
+      put(p.phoneNumber,((p.firstName||'')+' '+(p.lastName||'')).trim(),/COMPLET|CHECK|PROGRESS/.test(String(a.status_en||'').toUpperCase())?mcCairoDay(Date.parse(a.start)):'', a.start?new Date(cfWall(a.start)||0).toISOString().slice(11,16):''); });
     if(typeof AUD_DATA!=='undefined'&&AUD_DATA){ (AUD_DATA.debts||[]).concat(AUD_DATA.expect||[]).forEach(function(r){ put(r.ph,r.p,''); }); }
     MC.names=N; MC.namesAt=Date.now(); }
   return MC.names[ph]||{n:'',last:''};

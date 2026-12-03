@@ -109,6 +109,24 @@ _PERIOD_RE = _re.compile(r"\d+\s*(?:يوم|ايام|أيام|اسبوع|أسبو
                         r"السبت|الحد|الأحد|الاحد|الاتنين|الإثنين|الاثنين|التلات|الثلاث|الاربع|الأربع|الخميس|الجمع[هة]|بعد العيد|بعد الامتحان|بعد الامتحانات|بداي[هة] الشهر|اول الشهر|أول الشهر|آخر الشهر|اخر الشهر|\d{1,2}\s*/\s*\d{1,2}")
 _FU_EXC_RE = _re.compile(r"مساف|سافر|سفر|بره مصر|برا مصر|منكلم|ما نكلم|منكلموش|ماتكلموش|متكلموش|مش عايز حد يكلم|مش عاوز حد يكلم|مش عايز يكمل|مش عاوز يكمل|مش هيكمل|مش هتكمل|رافض|مش هيجدد|مش هتجدد|مش عايز يجدد|مش عاوز يجدد|مش عايزة تجدد|هيوقف|هتوقف")
 
+
+def _ph_dir(patients_all, today):
+    out = {}
+    lim = today - timedelta(days=365)
+    for v in patients_all.values():
+        for a in v:
+            p = re.sub(r"\D", "", a.get("phone") or "")[-10:]
+            if len(p) < 10 or a["start"].date() < lim:
+                continue
+            o = out.setdefault(p, [a.get("name") or "", ""])
+            if not o[0]:
+                o[0] = a.get("name") or ""
+            if a["status"] in ATTENDED and "follow" not in (a.get("doctor") or "").lower():
+                d = a["start"].date().isoformat()
+                if d > o[1]:
+                    o[1] = d
+    return out
+
 def _note_times(note):
     out = []
     for h, m in _TIME_RE.findall(note or ""):
@@ -2374,10 +2392,12 @@ def build_alerts(appointments, now=None, packages=None):
         "sudden": sudden,
         "milestones": milestones,
         "pt_index": pt_index,
-        # 📵 مواعيد اتحجزت آخر 10 أيام بالرقم (آخر 10 أرقام) → مهمة «مكالمة فايتة» تتقفل لو اتحجزله ميعاد بعد المكالمة
+        # 📵 دليل الأرقام لكل مرضى Medicolize (آخر سنة): آخر 10 أرقام → [الاسم، آخر يوم جه العيادة لأي خدمة] — المكالمة الفايتة تتقفل لو جه بعدها
+        "ph_dir": _ph_dir(patients_all, today),
+        # 📵 مواعيد اتحجزت آخر 62 يوم (نفس مدة سجل المكالمات) بالرقم (آخر 10 أرقام) → مهمة «مكالمة فايتة» تتقفل لو اتحجزله ميعاد بعد المكالمة
         "booked_ph": sorted({(re.sub(r"\D", "", a["phone"] or "")[-10:], int(a["created"].timestamp() * 1000), a["start"].strftime("%Y-%m-%dT%H:%M"))
                              for v in patients_all.values() for a in v
-                             if a.get("created") and a["created"].astimezone(CAIRO).date() >= today - timedelta(days=10)
+                             if a.get("created") and a["created"].astimezone(CAIRO).date() >= today - timedelta(days=62)
                              and len(re.sub(r"\D", "", a["phone"] or "")) >= 10 and a["status"] not in ("canceled", "cancelled")}),
         "renew_today": renew_today,
         "renew_next": renew_next,

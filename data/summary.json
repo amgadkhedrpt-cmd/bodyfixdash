@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-03T14:06:29.853768+00:00",
+  "last_updated": "2026-12-03T14:18:29.391787+00:00",
   "total": 23000,
   "doctors": [
     "Abeer",
@@ -56,7 +56,7 @@
     "جلسة علاج طبيعي": 11296,
     "متابعه": 2172,
     "متابعة تغذيه": 2024,
-    "متابعه انقطاع": 1058,
+    "متابعه انقطاع": 1059,
     "اعادة تقييم": 992,
     "تقييم الجلسه الأخيره": 840,
     "كشف علاج طبيعي": 717,
@@ -70,7 +70,7 @@
     "شوك ويف منطقه واحده": 139,
     "ماجنتك": 126,
     "Cavitation": 123,
-    "ليزر": 119,
+    "ليزر": 118,
     "متابعة تغذيه اونلاين": 115,
     "RF": 90,
     "أجهزه": 89,
@@ -92,15 +92,16 @@
     "جلسة تغذيه": 1
   },
   "by_status": {
-    "Completed": 15001,
+    "Completed": 15002,
     "Canceled": 3843,
     "No Show": 1523,
     "Open": 980,
-    "Waiting List": 971,
+    "Waiting List": 973,
     "Note": 457,
-    "Confirmed": 198,
+    "Confirmed": 194,
     "Checked In": 15,
-    "In Progress": 12
+    "In Progress": 12,
+    "Delayed": 1
   },
   "by_date": {
     "2027-08-15": {
@@ -693,9 +694,9 @@
       }
     },
     "2026-12-05": {
-      "total": 186,
+      "total": 187,
       "doctors": {
-        "Follow up": 66,
+        "Follow up": 67,
         "Dr Amgad Khedr": 14,
         "Dr. Ahmad Mokhtar": 5,
         "Fares": 4,
@@ -1771,13 +1772,13 @@
     "Dr. Yasmin Sakr": 325,
     "Fares": 248,
     "Fatma Mahmoud": 398,
-    "Follow up": 3987,
+    "Follow up": 3988,
     "Gomaa Mohammad": 414,
     "Hazem Ibrahim": 377,
     "Hisham": 288,
     "Ibrahim": 507,
     "Mahmoud El Kashef": 949,
-    "Malak Ashour": 666,
+    "Malak Ashour": 665,
     "Mariam Mahmoud": 112,
     "Mohamed Lashin": 152,
     "Mohammad Alaa": 426,
@@ -3077,6 +3078,17 @@
       "phone": "+2_01067204486"
     },
     {
+      "id": "72ee0e9b-8484-4a12-8457-e9b306473877",
+      "start": "2026-12-03T16:00:00.000Z",
+      "end": "2026-12-03T17:00:00.000Z",
+      "status": "Waiting List",
+      "type": "جلسة علاج طبيعي",
+      "doctor": "Rawan Yasser",
+      "branch": "BODYFIX Center",
+      "patient": "فاطمه عيد بيومي محمد",
+      "phone": "+2_01123722885"
+    },
+    {
       "id": "6fbc3305-38d3-4d74-814f-678912663e02",
       "start": "2026-12-03T16:00:00.000Z",
       "end": "2026-12-03T17:00:00.000Z",
@@ -3191,7 +3203,7 @@
       "id": "cb6e3fbc-2c8b-4939-bf85-c38224b3c46c",
       "start": "2026-12-03T15:30:00.000Z",
       "end": "2026-12-03T16:00:00.000Z",
-      "status": "Confirmed",
+      "status": "Waiting List",
       "type": "شوك ويف منطقه واحده",
       "doctor": "Dr. Sara Hussein",
       "branch": "BODYFIX Center",
@@ -3458,17 +3470,6 @@
       "phone": "+2_01093128829"
     },
     {
-      "id": "72ee0e9b-8484-4a12-8457-e9b306473877",
-      "start": "2026-12-03T15:00:00.000Z",
-      "end": "2026-12-03T16:00:00.000Z",
-      "status": "Confirmed",
-      "type": "جلسة علاج طبيعي",
-      "doctor": "Rawan Yasser",
-      "branch": "BODYFIX Center",
-      "patient": "فاطمه عيد بيومي محمد",
-      "phone": "+2_01123722885"
-    },
-    {
       "id": "6995d762-8cb7-4a5b-ab8e-f29b11f7ec3f",
       "start": "2026-12-03T15:00:00.000Z",
       "end": "2026-12-03T15:30:00.000Z",
@@ -3607,7 +3608,7 @@
       "id": "e903e531-f2f8-4815-b0c8-4504386f2ea8",
       "start": "2026-12-03T14:00:00.000Z",
       "end": "2026-12-03T15:30:00.000Z",
-      "status": "Checked In",
+      "status": "In Progress",
       "type": "جلسة علاج طبيعي",
       "doctor": "Mohamed Lashin",
       "branch": "BODYFIX Center",
@@ -3642,7 +3643,7 @@
       "id": "9e729863-8b34-4b07-967f-ce8aa1472949",
       "start": "2026-12-03T14:00:00.000Z",
       "end": "2026-12-03T15:30:00.000Z",
-      "status": "Confirmed",
+      "status": "Delayed",
       "type": "جلسة علاج طبيعي",
       "doctor": "Sarah Ahmad",
       "branch": "BODYFIX Center",
@@ -3720,7 +3721,7 @@
       "id": "511282f8-c366-4ea0-8b6c-9c581776b1e5",
       "start": "2026-12-03T14:00:00.000Z",
       "end": "2026-12-03T15:30:00.000Z",
-      "status": "Confirmed",
+      "status": "Checked In",
       "type": "جلسة علاج طبيعي",
       "doctor": "Mariam Mahmoud",
       "branch": "BODYFIX Center",
@@ -3974,7 +3975,7 @@
       "id": "8e82c9d3-88b8-4b09-bff2-4375607d186f",
       "start": "2026-12-03T13:00:00.000Z",
       "end": "2026-12-03T14:00:00.000Z",
-      "status": "In Progress",
+      "status": "Completed",
       "type": "جلسة علاج طبيعي",
       "doctor": "Mohamed Lashin",
       "branch": "BODYFIX Center",
@@ -4294,13 +4295,13 @@
       "id": "c4221758-8ffc-4994-9332-99f36329e4f5",
       "start": "2026-12-03T11:00:00.000Z",
       "end": "2026-12-03T11:30:00.000Z",
-      "status": "Waiting List",
+      "status": "Completed",
       "type": "متابعه انقطاع",
       "doctor": "Follow up",
       "branch": "FIX ZONE",
       "patient": "معتصم الفضل عبدالقادر محمد",
       "phone": "+2_01020161346",
-      "note": "الدكتور حددله 6 جلسات و قال ان السعر مش مناسب  معاه وعاوز ال 6 ب 1050 وبلغته اني هرجع للحسابات و هرد عليه"
+      "note": "الدكتور حددله 6 جلسات و قال ان السعر مش مناسب  معاه وعاوز ال 6 ب 1050 وبلغته اني هرجع للحسابات و هرد عليه ///مبيردش//بنته ردت وقالت انه خرج وسايب الفون"
     },
     {
       "id": "b4dac240-7fe8-4de0-929b-873dccfe4b35",

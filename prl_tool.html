@@ -1658,7 +1658,7 @@ async function autoPayTo() {
     const P = window.parent, get = P && P.prlGetJ, url = 'https://script.google.com/macros/s/AKfycbzy1UbUmQmVOLnrgP69vALV_RH8VlejQ5Npo9a9xS1u9Hhz5oRiPKF7GIgSVYAxCp_m/exec'; if (!get) return;
     const d = await get(url, { action: 'getAll' }); const R = ((d && d.requests) || []).filter(r => /تحويل/.test(String(r._type || ''))); if (!R.length) return;
     const keys = [...new Set(R.flatMap(r => Object.keys(r).filter(k => k[0] !== '_')))];
-    await syncPayTo({ 'تحويل راتب': [keys, ...R.map(r => keys.map(k => r[k] ?? ''))] }); S.P = null; render();
+    S.paySheets = { 'تحويل راتب': [keys, ...R.map(r => keys.map(k => r[k] ?? ''))] }; await syncPayTo(S.paySheets); S.P = null; render();
   } catch (e) { console.warn('payTo auto', e); payToDone = false }
 }
 function monthList() { const now = new Date(); const cur = now.getFullYear() + '-' + pad(now.getMonth() + 1); const ks = new Set([...Object.keys(S.mon), addM(cur, -1), cur]); return [...ks].filter(k => /^\d{4}-\d{2}$/.test(k)).sort().reverse() }
@@ -3399,6 +3399,10 @@ function viewOut(P) {
   return `<section class="panel"><h2>قسيمة موظف</h2><p class="sub">دوّر بالاسم ونزّل قسيمته PDF لوحده.</p>
   <input type="search" id="slipQ" value="${esc(S.slipQ || '')}" placeholder="اكتب جزء من الاسم" aria-label="دوّر على موظف" style="width:min(360px,100%)">
   <div id="slipHits" style="margin-top:10px">${slipHits(hits, q)}</div></section>
+  ${(S.payUn || []).length ? `<section class="panel" style="border:2px solid var(--warn)"><h2>⚠️ طلبات تحويل مش مربوطة بموظف (${S.payUn.length})</h2><p class="sub">الاسم اللي في الفورم مختلف عن اسمه في المرتبات. اختار هو مين، ومن بعدها أي طلب بنفس الاسم هيتعرف لوحده. مفيش أي مبلغ بيتغير.</p>
+    ${S.payUn.map((u, i) => `<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line)"><b>${esc(u.name)}</b><span class="muted" style="font-size:12.5px">${esc(u.method)} <span dir="ltr">${esc(u.acct)}</span> · ${esc(u.date)}</span>
+      <select data-payun="${i}" ${!S.canWrite ? 'disabled' : ''}><option value="">— اختار الموظف —</option>${S.cfg.employees.filter(e => e.active !== false).map(e => `<option value="${esc(e.name)}">${esc(e.name)}</option>`).join('')}<option value="__skip">❌ مش موظف عندنا</option></select>
+      <button type="button" class="pri mini" data-paylink="${i}" ${!S.canWrite ? 'disabled' : ''}>اربط</button></div>`).join('')}</section>` : ''}
   <section class="panel"><h2>مين بيقبض إنستاباي</h2><p class="sub">علّم الموظفين اللي بيقبضوا إنستاباي. وقت التنزيل كل واحد منهم بياخد قسيمة في ملف لوحده، وبيخرج من الملف المجمّع ومن كشف الاستلام. الاختيار بيفضل محفوظ للشهور الجاية.</p>
   ${(() => { const L = leavers(P).filter(x => x.grand > 0); return L.length ? `<div class="callout warn" style="margin-bottom:8px"><b>سابوا الشغل الشهر ده (مش هييجوا يستلموا كاش غالبًا):</b>${L.map(x => { const t = (S.cfg.employees.find(e => e.name === x.name) || {}).payTo; return `<div>${esc(x.name)} — آخر يوم ${x.leftDate.slice(8)}/${x.leftDate.slice(5, 7)} — مستحق ${fmt(x.grand)} ج — ${t ? `${esc(t.method)} <span class="num" dir="ltr">${esc(t.acct)}</span>${x.instapay ? ' ✓' : ' (علّمه إنستاباي)'}` : '<b>مفيش رقم تحويل: اطلبه منه</b>'}</div>` }).join('')}</div>` : '' })()}
   <div class="row" style="gap:6px;margin-bottom:8px"><button type="button" class="mini" data-insall="1" ${!S.canWrite ? 'disabled' : ''}>علّم الكل</button><button type="button" class="mini" data-insall="0" ${!S.canWrite ? 'disabled' : ''}>شيل الكل</button></div>
@@ -3429,12 +3433,25 @@ function payToFromSheet(sheets) {
   const match = raw => { const n = N(raw); if (!n || skip.has(n)) return null; if (byEn.has(n)) return byEn.get(n); const w = n.split(' ');
     for (const e of act) { const en = N(e.name).split(' '); if (en.length >= 2 && w.length >= 2 && en[0] === w[0] && en[1] === w[1]) return e.name }
     let best = null; for (const [k, v] of AL) { if (k === n || (k.split(' ').length >= 2 && (n + ' ').startsWith(k + ' '))) { if (!best || k.length > best[0].length) best = [k, v] } } return best && act.some(e => e.name === best[1]) ? best[1] : null };
-  const last = {};
-  for (const r of aoa.slice(1)) { if (!r || !r[iN]) continue; const emp = match(r[iN]); if (!emp) continue; const d = PE.toDate(r[iD >= 0 ? iD : iT]) || PE.toDate(r[iT]); const date = d ? ds(d) : '';
+  const last = {}, un = {}, lim = addM(S.ym || ds(new Date()).slice(0, 7), -3);
+  for (const r of aoa.slice(1)) { if (!r || !r[iN]) continue; const emp = match(r[iN]);
+    if (!emp) { const nn = N(r[iN]); if (!nn || skip.has(nn)) continue; const d0 = PE.toDate(r[iD >= 0 ? iD : iT]) || PE.toDate(r[iT]), dt0 = d0 ? ds(d0) : '';   // طلب مالقيناش صاحبه (آخر 3 شهور) → يظهر في «طلبات مش مربوطة»
+      if (dt0 && dt0.slice(0, 7) < lim) continue; const ac = String(r[iA] ?? '').replace(/[‎‏‪-‮]/g, '').trim();
+      if (!un[nn] || dt0 >= un[nn].date) un[nn] = { name: String(r[iN]).trim(), method: String(r[iM] || '').trim().replace(/محفظه/, 'محفظة') || 'تحويل', acct: ac, date: dt0 }; continue } const d = PE.toDate(r[iD >= 0 ? iD : iT]) || PE.toDate(r[iT]); const date = d ? ds(d) : '';
     const e = act.find(x => x.name === emp); if (e.joinDate && date && date < addMD(e.joinDate, -2)) continue; // made months before they joined: someone else with a similar name
     const acct = String(r[iA] ?? '').replace(/[‎‏‪-‮]/g, '').trim().replace(/^\+?20\s*/, '0').replace(/^(1\d{9})(\.0)?$/, '0$1').replace(/\s+(?=\d)/g, ''); if (!acct) continue;
     const m = String(r[iM] || '').trim().replace(/محفظه/, 'محفظة'); if (!last[emp] || date >= last[emp].date) last[emp] = { method: m || 'تحويل', acct, date, from: String(r[iN]).trim() } }
+  S.payUn = Object.values(un).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   return Object.entries(last).map(([emp, t]) => ({ emp, ...t }));
+}
+// 🔗 ربط طلب تحويل باسم مش معروف بموظف: الاسم بيتحفظ في الأسماء المربوطة وبيانات التحويل بتتسجل · «مش عندنا» = ما يظهرش تاني
+async function payLink(name, emp) {
+  if (!name || !S.cfg) return;
+  if (emp === '__skip') { const sk = [...new Set([...(S.cfg.payToSkip || []), name])]; if (await W(S.db.doc('cfg/main').set({ ...S.cfg, payToSkip: sk }), 'اتشال')) { S.cfg.payToSkip = sk; logChange('طلب تحويل: «' + name + '» مش موظف عندنا', '', 'اتشال', S.ym) } }
+  else { const al = { ...(S.cfg.aliases || {}), [name]: emp }; if (!(await W(S.db.doc('cfg/main').set({ ...S.cfg, aliases: al }), 'اتربط'))) return; S.cfg.aliases = al; logChange('ربط اسم طلب التحويل «' + name + '»', '', emp, S.ym) }
+  S.payUn = (S.payUn || []).filter(x => x.name !== name);
+  if (S.paySheets) { try { await syncPayTo(S.paySheets) } catch (e) { console.warn(e) } }
+  S.P = null; render();
 }
 async function syncPayTo(sheets) {
   const L = payToFromSheet(sheets); if (!L.length) return; const ch = [];
@@ -3448,6 +3465,7 @@ async function setInsta(names, on) {
   if (await W(S.db.doc('cfg/main').set({ ...S.cfg, employees: emps }), 'اتحفظ')) { S.cfg.employees = emps; logChange(names.length > 1 ? 'إنستاباي للكل' : `${names[0]}: إنستاباي`, '', on ? 'أيوه' : 'لأ', S.ym); S.P = null; render() }
 }
 function bindOut(P) {
+  document.querySelectorAll('[data-paylink]').forEach(b => b.onclick = () => { const i = +b.dataset.paylink, u = (S.payUn || [])[i], sel = document.querySelector('[data-payun="' + i + '"]'); if (!u || !sel || !sel.value) { toast('اختار الموظف الأول'); return } b.disabled = true; payLink(u.name, sel.value) });
   $('#slipQ')?.addEventListener('input', e => { S.slipQ = e.target.value; const q = S.slipQ.trim().toLowerCase(); $('#slipHits').innerHTML = slipHits(q ? P.emps.filter(x => x.name.toLowerCase().includes(q) || JOB_AR[x.job].includes(q)) : [], q); bindHits(P) });
   bindHits(P);
   $$('[data-insta]').forEach(cb => cb.onchange = () => setInsta([cb.dataset.insta], cb.checked));

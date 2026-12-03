@@ -1,5 +1,5 @@
 {
- "at": "2026-12-03T16:03:31.777Z",
+ "at": "2026-12-03T16:22:07.520Z",
  "errors": [],
  "exp_types_from": "{me{company{expenseTypes}}}",
  "finance_links": [],
@@ -90,29 +90,26 @@
   ],
   "query": "query GET_ATTENDANCES($userId: ID, $id: ID, $orderBy: String!, $skip: Int!, $take: Int!, $rangeDate: [DateTime!]!, $branchId: ID, $filters: Filter) { attendances( userId: $userId id: $id orderBy: $orderBy skip: $skip take: $take rangeDate: $rangeDate branchId: $branchId filters: $filters ) { id createdIp updatedIp startUseragent endUseragent startImage endImage duration createdAt updatedAt details createdLocation updatedLocation startLatitude startLongitude startApproved endLatitude endLongitude endApproved approved branch { id name __typename } user { id name __typename } __typename } }"
  },
- "fallbacks": [
-  "createdAppointments: APIRequestContext.post: Timeout 120000ms exceeded.\nCall log:\n  - → POST https://api.medicolize.com/\n    - user-agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari"
- ],
  "rsn_field": "cancelReason",
  "ub_field": "updatedBy",
  "ph2_field": "phoneNumber2",
- "ph2_n": 28,
+ "ph2_n": 25,
  "conf_hist": {
   "from": "2026-10-25",
-  "events": 7631,
+  "events": 7635,
   "added": 0,
-  "named": 4201
+  "named": 4202
  },
  "conf": {
-  "confirmed_now": 70,
-  "new": 1,
-  "cx_changed": 0
+  "confirmed_now": 67,
+  "new": 2,
+  "cx_changed": 3
  },
  "payroll": {
   "pr_enc": 424,
   "pr_asst": 163,
   "pr_notes": 5,
-  "pr_ops": 2059
+  "pr_ops": 2062
  },
  "kinds": {
   "pay": {
@@ -135,7 +132,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 21173,
+    "rows": 21175,
     "cols": [
      "type",
      "amount",
@@ -273,7 +270,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 17970,
+    "rows": 17972,
     "cols": [
      "id",
      "referenceId",
@@ -330,7 +327,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 134841,
+    "rows": 134852,
     "cols": [
      "start",
      "status",
@@ -553,7 +550,7 @@
     "months": 3,
     "first": "2026-10",
     "last": "2026-12",
-    "rows": 5322,
+    "rows": 5324,
     "cols": [
      "aid",
      "start",
@@ -611,7 +608,7 @@
     "months": 2,
     "first": "2026-11",
     "last": "2026-12",
-    "rows": 587,
+    "rows": 589,
     "cols": [
      "aid",
      "start",
@@ -935,7 +932,7 @@
     "months": 8,
     "first": "2026-05",
     "last": "2026-12",
-    "rows": 16111,
+    "rows": 16114,
     "cols": [
      "name",
      "end",
@@ -1158,11 +1155,11 @@
     "prod": 1
    },
    "2026-12": {
-    "fu": 22,
+    "fu": 24,
     "dev": 3,
     "physio": 5,
     "mezo": 1,
-    "inj": 2,
+    "inj": 4,
     "exam": 2
    }
   }
@@ -1189,10 +1186,10 @@
  },
  "hash": {
   "data/fin.enc": "fb447da07b5bfc12",
-  "data/fin_c.enc": "15c636c87cba9138"
+  "data/fin_c.enc": "3e3fd700837b79f4"
  },
  "written": [
   "data/fin_c.enc"
  ],
- "secs": 511
+ "secs": 135
 }

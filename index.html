@@ -12820,9 +12820,11 @@ function sumUrgent(T,all,D,today){
   var hr=planCairoH(new Date().toISOString()), MOR={}; (T.morning||[]).forEach(function(t){ MOR[t.key]=1; });
   var openT=all.filter(function(t){ var s0=planState(t); return s0!=='done'&&s0!=='snz'; });
   var hot=function(t){ var g=(t.grp||[])[0]; if(!SUM_HOT[g]||g==='mgr') return false; if(g==='sudden') return /خصم/.test(t.kind||''); return true; };
+  var NEXTDAY={streak:1};   // بتظهر للمدير بس لو اليوم بتاعها عدّى وما اتعملتش (تاني يوم)
   var P={}, old=[], late=[], mg=[];
   openT.forEach(function(t){ var g=(t.grp||[])[0];
     if(g==='mgr'){ mg.push(t); return; }
+    if(hot(t)&&!t.past&&!t.carry&&NEXTDAY[g]) return;   // النهارده لسه في وقتها
     if(hot(t)&&!t.past&&!t.carry){ var k=t.pid||planPidOfKey(t.key)||t.name||t.key, z=P[k]=P[k]||{name:t.name, pid:t.pid||planPidOfKey(t.key)||'', br:t.br, why:{}, own:{}, det:[]};
       z.why[SUM_HOT[g]]=1; var o=planOwner(t,g); if(o) z.own[o]=1; if(g==='kashfrisk'&&t.lines&&t.lines[1]) z.det.push(t.lines[1]); return; }
     if(hot(t)){ old.push(t); return; }

@@ -14282,6 +14282,11 @@ function mcTries(e,today){ var by={};
 function mcOpenFor(ln,today){ var L=mcMissFor(ln,today).filter(function(e){ var tr=mcTries(e,today); return e.tC==null&&!e._came&&!e._bk&&!tr.gone&&!tr.end&&tr.today<MC_PER_DAY; });
   return {n:L.length, nw:L.filter(function(e){ return !mcName(e.ph); }).length}; }
 function mcOpenHTML(ln,today){ var o=mcOpenFor(ln,today); return o.n?'<span style="color:var(--r);font-weight:700">📵 محتاج يترجعلهم '+o.n+' رقم'+(o.nw?' ('+o.nw+' منهم أرقام جديدة)':'')+' — تحت في «مكالمات فايتة — رجّعيلها»</span>':'<span style="color:var(--g)">📵 مفيش أرقام فايتة مستنية حد يرجعلها ✅</span>'; }
+/* 📤 كل محاولاتنا نتصل بالرقم ده من بعد ما فاتنا (من سجل المكالمات — أي خط): التاريخ والساعة والخط وردّ ولا لأ */
+function mcOutHist(e){ var L=(MC.calls||[]).filter(function(c){ return c.ph===e.ph&&c.ty==='out'&&c.t>=e.t0; }).sort(function(a,b){ return a.t-b.t; });
+  if(!L.length) return '<span style="color:var(--r);font-weight:700">📤 محدش اتصل بالرقم ده خالص من بعد ما فاتنا (حسب سجل المكالمات المرفوع)</span>';
+  var dur=function(d){ d=Math.round(d||0); return Math.floor(d/60)+':'+String(d%60).padStart(2,'0'); };
+  return '<span style="font-size:.62rem">📤 اتصلنا بيه <b>'+L.length+'</b> مرة: '+L.map(function(c){ return alEsc(cfFmt(c.t))+' ('+alEsc(c.ln||'')+(c.dur>0?' · <b style="color:var(--g)">اترد '+dur(c.dur)+'</b>':' · ما ردش')+')'; }).join(' · ')+'</span>'; }
 function mcTasks(today,act){
   MC.bad={}; var out=[], L=MC.lines||{}, d3=new Date(today+'T12:00:00Z'); d3.setUTCDate(d3.getUTCDate()-3); var from=d3.toISOString().slice(0,10);
   var byBr={}; Object.keys(L).forEach(function(ln){ var br=(L[ln]||{}).br||'BODYFIX Center'; (byBr[br]=byBr[br]||[]).push(ln); });
@@ -14325,6 +14330,7 @@ function mcTasks(today,act){
             what:real?(e._bk?'📅 اتحجزله ميعاد '+alFmtDay(e._bk.st.slice(0,10))+' '+planT(e._bk.st):e.tC==null?'🏥 جه العيادة النهارده':(e.how==='we'?'📤 رجعناله ':'📥 اتصل تاني ')+cfFmt(e.tC)):tr.end?('🔒 اتقفلت: '+tr.full.length+' أيام فيها '+MC_PER_DAY+' محاولات وما ردش'):done?('📞 حاولنا '+tr.today+' مرات النهارده (متباعدين) — محاولة يوم '+tr.full.length+' من '+MC_DAYS):'',
             lines:[(badC?'<b style="color:var(--r)">⚠️ اتقفلت قبل كده «'+alEsc(mst.s==='ref'?'رفض':'اتعملت')+((mst.reason||mst.note)?': '+String(mst.reason||mst.note).slice(0,60):'')+'»'+(mst.by?' ('+alEsc(mst.by)+')':'')+' من غير ما يرد في سجل المكالمات — لسه محدش كلمه، رجّعيله</b>':''), logL, '📵 اتصل '+e.nI+' مرة · أول مرة '+cfFmt(e.t0)+(e.nI>1?' · آخر مرة '+cfFmt(e.last):'')+' · خط '+alEsc(ln)+(age>=1&&!done?' · <b style="color:'+(age>=3?'var(--r)':'#f59e0b')+'">من '+age+' يوم</b>':''),
                    !done?'<span style="color:#f59e0b">📤 النهارده: <b>'+tr.today+' من '+MC_PER_DAY+'</b> محاولات (بين المحاولة والتانية نص ساعة على الأقل)</span>':'',
+                   mcOutHist(e),
                    done?'':'<span style="color:var(--mute);font-size:.58rem">بتتقفل من السيستم بس: ✅ مكالمة اتردت في السجل (بوقتها ومدتها) · ✅ ميعاد اتحجز على Medicolize بعد المكالمة · ✅ جه العيادة · 📞 محاولتين النهارده بينهم نص ساعة وما ردش = النهارده خلص وترجع بكره · 3 أيام كده = تتشال من المتابعة · «رفض» و«واتساب» والملحوظة ما بيقفلوهاش</span>']});
         });
     });

@@ -14262,8 +14262,8 @@ var MC={calls:null,lines:{},upl:[],at:0,busy:false,names:null};
 function mcLoad(force){
   if(MC.busy&&MC.p) return MC.p; if(!force&&Date.now()-MC.at<5*60000) return Promise.resolve(); MC.busy=true; MC.at=Date.now();
   var nM=Math.max(2,(function(){ var n=new Date(); return (n.getUTCFullYear()-2026)*12+n.getUTCMonth()-9+1; })());   // كل السجل من أول أكتوبر 2026 — المكالمة الفايتة ما تختفيش لما الشهر يتقلب
-  return MC.p=Promise.all([CS.load(CS.months(nM)),CS.lines(),CS.logs(CS.months(1)).catch(function(e){ MC.err2=String(e&&e.message||e); return []; })])
-    .then(function(r){ MC.calls=r[0]; MC.lines=r[1]||{}; MC.upl=r[2]||[]; MC.busy=false; MC.err=''; MC.ep=null; planRender(); })
+  return MC.p=Promise.all([CS.load(CS.months(nM)),CS.lines(),CS.logs(CS.months(nM)).catch(function(e){ MC.err2=String(e&&e.message||e); return []; })])
+    .then(function(r){ MC.calls=CS.fixCross(r[0],r[2]); MC.lines=r[1]||{}; MC.upl=r[2]||[]; MC.busy=false; MC.err=''; MC.ep=null; planRender(); })
     .catch(function(e){ MC.busy=false; MC.at=0; MC.err=String(e&&e.message||e); });
 }
 /* الرقم ده مين؟ + آخر مرة جه العيادة — من كل اللي في الداشبورد (فهرس المرضى · المواعيد · الحسابات) */
@@ -14395,14 +14395,19 @@ function mcPick(ln,br,id){
     inp.addEventListener('change',function(){ var f=inp.files&&inp.files[0], j=MC.job; inp.value=''; if(f&&j) mcUpload(f,j.ln,j.br); }); }
   MC.job={ln:ln,br:br}; inp.value=''; inp.click();
 }
-async function mcUpload(f,ln,br){
+async function mcUpload(f,ln,br,force){
   mcToast('📂 بيقرا <b>'+alEsc(f.name)+'</b> (خط '+alEsc(ln)+')…','',true);
   try{
     var r=await cfReadFile(f,null,null);
     if(!r.out.length||r.bad>r.n*0.3) throw new Error('الملف مش مفهوم ('+r.bad+' من '+r.n+' سطر ما اتقروش) — ابعتيه لدكتور أمجد');
     mcToast('☁️ بيحفظ '+r.out.length+' مكالمة…','',true);
     ln=CS.normLn(ln);
-    var m=await CS.merge(r.out,ln,{file:f.name,by:PLAN_ME||'',from:'plan',br:br});
+    var m;
+    try{ m=await CS.merge(r.out,ln,{file:f.name,by:PLAN_ME||'',from:'plan',br:br,force:!!force}); }
+    catch(e){ if(e.code!=='WRONGLINE'&&e.code!=='WRONGNAME') throw e;
+      if(confirm('⚠️ '+e.message+'\n\nOK = ارفعيه على خط '+e.ln2+'\nCancel = '+(e.code==='WRONGNAME'?'لا، أنا متأكدة إنه خط '+ln:'ما يترفعش')))return mcUpload(f,e.ln2,br,true);
+      if(e.code==='WRONGNAME') return mcUpload(f,ln,br,true);
+      mcToast('❌ الملف ما اترفعش — شكله بتاع خط '+alEsc(e.ln2)+'. ارفعيه من مهمة خط '+alEsc(e.ln2),'err'); return; }
     if(!MC.lines[ln]){ MC.lines[ln]=CS.newLine(ln,br); await CS.setLines(MC.lines); }
     if(m.back===0) throw new Error('اتبعت للمخزن بس مش قادر أقراه تاني — ابعتي صورة الرسالة دي لدكتور أمجد');
     mcToast('✅ اتحفظ ملف خط <b>'+alEsc(ln)+'</b>: '+m.add+' مكالمة جديدة'+(m.dup?' · '+m.dup+' كانت موجودة':'')+' — بيحدّث المهام…','ok',true);

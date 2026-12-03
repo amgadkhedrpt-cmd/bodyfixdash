@@ -12940,8 +12940,8 @@ function sumRender0(){
   var wait=grp('waittoday'), conf=grp('conf'), aud=grp('aud'), stale=grp('stale');
   // 📵 المكالمات الفايتة في الفترة (من سجل المكالمات): فاتتنا كام · اترجعلهم / اتكلمنا · جه العيادة · لسه
   var MCok=typeof MC!=='undefined'&&MC.calls&&MC.calls.length, mE=[];
-  if(MCok){ if(!MC.ep) MC.ep=cfEpisodes(MC.calls).E; var LN=MC.lines||{};
-    mE=MC.ep.filter(function(e){ return e.s==='miss'&&String(e.ph).length>=9&&inR(cfDay(e.t0))&&inb((LN[e.ln]||{}).br||'BODYFIX Center'); }).map(function(e){ var pt=mcPt(e.ph), cm=pt.last&&pt.last>=cfDay(e.t0);
+  if(MCok){ mcEp(); var LN=MC.lines||{};
+    mE=MC.ep.filter(function(e){ return e.s==='miss'&&String(e.ph).length>=9&&inR(cfDay(e.t0))&&inb((LN[e.ln]||{}).br||'BODYFIX Center'); }).map(function(e){ var pt=mcPt(e.ph), cm=mcCame(pt,e.t0);
       return {e:e, nm:pt.n, st:e.tC!=null?'talk':cm?'came':'open'}; }); }
   // 📂 خطوط ما اترفعلهاش سجل في الأيام دي (لحد النهارده) → الأرقام ناقصة
   var upMiss=[]; if(typeof MC!=='undefined'&&MC.lines&&MC.upl){ var dd=[], x0=new Date(F+'T12:00:00'); while(x0.toISOString().slice(0,10)<=TO&&dd.length<62){ dd.push(x0.toISOString().slice(0,10)); x0.setDate(x0.getDate()+1); }
@@ -14251,19 +14251,23 @@ function mcLoad(force){
 }
 /* الرقم ده مين؟ + آخر مرة جه العيادة — من كل اللي في الداشبورد (فهرس المرضى · المواعيد · الحسابات) */
 function mcPt(ph){
-  if(!MC.names||MC.namesAt<Date.now()-5*60000){ var N={}, put=function(p,n,d){ p=cfPh(p); if(!p||p.length<9) return; var o=N[p]||(N[p]={n:'',last:''}); if(n&&!o.n) o.n=n; if(d&&d>o.last) o.last=d; };
+  if(!MC.names||MC.namesAt<Date.now()-5*60000){ var N={}, put=function(p,n,d,tm){ p=cfPh(p); if(!p||p.length<9) return; var o=N[p]||(N[p]={n:'',last:'',lt:''}); if(n&&!o.n) o.n=n; if(d&&(d>o.last||(d===o.last&&(tm||'')>o.lt))){ o.last=d; o.lt=tm||''; } };
     ((ALERTS_DATA&&ALERTS_DATA.pt_index)||[]).forEach(function(r){ put(r[1],r[0],String(r[4]||'').slice(0,10)); });
-    var PD=(ALERTS_DATA&&ALERTS_DATA.ph_dir)||{}; Object.keys(PD).forEach(function(p){ put(p,PD[p][0],PD[p][1]||''); });   // كل مرضى Medicolize: الاسم + آخر يوم جه العيادة (أي خدمة)
-    if(typeof MED_DATA!=='undefined'&&MED_DATA&&MED_DATA.appointments) MED_DATA.appointments.forEach(function(a){ var p=a.patient||{}; put(p.phoneNumber,((p.firstName||'')+' '+(p.lastName||'')).trim(),/COMPLET|CHECK|PROGRESS/.test(String(a.status_en||'').toUpperCase())?mcCairoDay(Date.parse(a.start)):''); });
+    var PD=(ALERTS_DATA&&ALERTS_DATA.ph_dir)||{}; Object.keys(PD).forEach(function(p){ put(p,PD[p][0],PD[p][1]||'',PD[p][2]||''); });   // كل مرضى Medicolize: الاسم + آخر يوم جه العيادة (أي خدمة)
+    if(typeof MED_DATA!=='undefined'&&MED_DATA&&MED_DATA.appointments) MED_DATA.appointments.forEach(function(a){ var p=a.patient||{}; put(p.phoneNumber,((p.firstName||'')+' '+(p.lastName||'')).trim(),/COMPLET|CHECK|PROGRESS/.test(String(a.status_en||'').toUpperCase())?mcCairoDay(Date.parse(a.start)):'', a.start?new Date(cfWall(a.start)||0).toISOString().slice(11,16):''); });
     if(typeof AUD_DATA!=='undefined'&&AUD_DATA){ (AUD_DATA.debts||[]).concat(AUD_DATA.expect||[]).forEach(function(r){ put(r.ph,r.p,''); }); }
     MC.names=N; MC.namesAt=Date.now(); }
   return MC.names[ph]||{n:'',last:''};
 }
 function mcName(ph){ return mcPt(ph).n; }
+/* جه العيادة بعد المكالمة الفايتة؟ يوم بعدها = أيوه · نفس اليوم = بس لو ساعة الزيارة بعد ساعة المكالمة (ربع ساعة سماح) · الساعة مش معروفة = بنعتبره جه */
+function mcCame(pt,t0){ var d=cfDay(t0); if(!pt.last||pt.last<d) return false; if(pt.last>d||!pt.lt) return true; return Date.parse(d+'T'+pt.lt+':00Z')>=t0-15*60e3; }
+/* لو بدأت بمكالمة مننا ما اتردتش وبعدين هو اتصل وفاتنا → المكالمة الفايتة دي تتحسب (من أول مرة فاتتنا) */
+function mcEp(){ if(!MC.ep&&MC.calls) MC.ep=cfEpisodes(MC.calls).E.map(function(e){ return e.s==='out'&&e.tM!=null?Object.assign({},e,{s:'miss',t0:e.tM,ln:e.lnM}):e; }); return MC.ep; }
 function mcCairoDay(ms){ return new Date(ms).toLocaleDateString('sv-SE',{timeZone:'Africa/Cairo'}); }
 /* الأرقام اللي فاتتنا على الخط ده ولسه ما حصلش كلام (ولا جه العيادة) — نفس اللي بيطلع مهام «📵» */
-function mcMissFor(ln,today){ if(!MC.ep&&MC.calls) MC.ep=cfEpisodes(MC.calls).E; if(!MC.ep) return [];
-  return MC.ep.filter(function(e){ if(e.s!=='miss'||e.ln!==ln||e.ph.length<9) return false; var pt=mcPt(e.ph), came=pt.last&&pt.last>=cfDay(e.t0);
+function mcMissFor(ln,today){ mcEp(); if(!MC.ep) return [];
+  return MC.ep.filter(function(e){ if(e.s!=='miss'||e.ln!==ln||e.ph.length<9) return false; var pt=mcPt(e.ph), came=mcCame(pt,e.t0);
     e._came=came&&e.tC==null?pt.last:''; e._bk=e.tC==null&&!e._came?mcBooked(e):null;
     return (e.tC==null&&!e._bk&&(!came||pt.last===today))||(e._bk&&e._bk.d===today)||(e.tC!=null&&cfDay(e.tC)===today); }); }
 /* 📅 الرقم ده اتحجزله ميعاد على Medicolize بعد المكالمة الفايتة (من booked_ph) → دليل إن حد اتكلم معاه */
@@ -14290,7 +14294,7 @@ function mcOutHist(e){ var L=(MC.calls||[]).filter(function(c){ return c.ph===e.
 function mcTasks(today,act){
   MC.bad={}; var out=[], L=MC.lines||{}, d3=new Date(today+'T12:00:00Z'); d3.setUTCDate(d3.getUTCDate()-3); var from=d3.toISOString().slice(0,10);
   var byBr={}; Object.keys(L).forEach(function(ln){ var br=(L[ln]||{}).br||'BODYFIX Center'; (byBr[br]=byBr[br]||[]).push(ln); });
-  if(!MC.ep&&MC.calls) MC.ep=cfEpisodes(MC.calls).E;
+  mcEp();
   act.forEach(function(br){
     var lns=byBr[br]||[];
     if(!lns.length){ // لسه مفيش خط متسجل للفرع ده

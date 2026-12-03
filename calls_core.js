@@ -70,7 +70,7 @@ function cfEpisodes(calls){const by={},E=[];calls.forEach(c=>(by[c.ph]=by[c.ph]|
   for(const ph in by){const L=by[ph].sort((a,b)=>a.t-b.t||cfTalk(a)-cfTalk(b));let e=null,lt=null;
     for(const c of L){if(cfTalk(c)){lt=c.t;if(e){e.tC=c.t;e.dC=c.dur||0;e.how=c.ty==='out'?'we':'he';e.lnC=c.ln;E.push(e);e=null}continue}
       if(!e)e={ph,t0:c.t,s:c.ty==='out'?'out':'miss',ln:c.ln,nO:0,nI:0,pT:lt};
-      if(c.ty==='out'){e.nO++;if(e.tA==null&&e.s==='miss')e.tA=c.t}else e.nI++;e.last=c.t}
+      if(c.ty==='out'){e.nO++;if(e.tA==null&&e.s==='miss')e.tA=c.t}else{e.nI++;if(e.tM==null){e.tM=c.t;e.lnM=c.ln}}e.last=c.t}
     if(e)E.push(e)}
   return {E,by}}
 // ================= ☁️ المخزن الخاص =================

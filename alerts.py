@@ -118,13 +118,14 @@ def _ph_dir(patients_all, today):
             p = re.sub(r"\D", "", a.get("phone") or "")[-10:]
             if len(p) < 10 or a["start"].date() < lim:
                 continue
-            o = out.setdefault(p, [a.get("name") or "", ""])
+            o = out.setdefault(p, [a.get("name") or "", "", ""])
             if not o[0]:
                 o[0] = a.get("name") or ""
             if a["status"] in ATTENDED and "follow" not in (a.get("doctor") or "").lower():
                 d = a["start"].date().isoformat()
-                if d > o[1]:
-                    o[1] = d
+                tm = a["start"].strftime("%H:%M")   # ساعة القاهرة — «جه العيادة» يتحسب بس لو الزيارة بعد المكالمة الفايتة
+                if d > o[1] or (d == o[1] and tm > o[2]):
+                    o[1], o[2] = d, tm
     return out
 
 def _note_times(note):

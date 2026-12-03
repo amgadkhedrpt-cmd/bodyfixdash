@@ -12820,14 +12820,13 @@ function sumUrgent(T,all,D,today){
   var hr=planCairoH(new Date().toISOString()), MOR={}; (T.morning||[]).forEach(function(t){ MOR[t.key]=1; });
   var openT=all.filter(function(t){ var s0=planState(t); return s0!=='done'&&s0!=='snz'; });
   var hot=function(t){ var g=(t.grp||[])[0]; if(!SUM_HOT[g]||g==='mgr') return false; if(g==='sudden') return /خصم/.test(t.kind||''); return true; };
-  var due=function(t){ return MOR[t.key]?hr>=14:hr>=21; };   // مهام الصبح بعد 2 · الباقي بعد 9
   var P={}, old=[], late=[], mg=[];
   openT.forEach(function(t){ var g=(t.grp||[])[0];
     if(g==='mgr'){ mg.push(t); return; }
     if(hot(t)&&!t.past&&!t.carry){ var k=t.pid||planPidOfKey(t.key)||t.name||t.key, z=P[k]=P[k]||{name:t.name, pid:t.pid||planPidOfKey(t.key)||'', br:t.br, why:{}, own:{}, det:[]};
       z.why[SUM_HOT[g]]=1; var o=planOwner(t,g); if(o) z.own[o]=1; if(g==='kashfrisk'&&t.lines&&t.lines[1]) z.det.push(t.lines[1]); return; }
     if(hot(t)){ old.push(t); return; }
-    if((t.past||t.carry||due(t))&&g!=='mcallup') late.push(t); });
+    if((t.past||t.carry)&&g!=='mcallup') late.push(t); });   // المهمة العادية بتظهر تاني يوم بس (لو اليوم عدّى وما اتقفلتش)
   var seen=sumSeenGet().k, keys=Object.keys(P), vis=keys.filter(function(k){ return !seen[k]; }), hid=keys.filter(function(k){ return seen[k]; });
   var two=planBR().length>1;
   var row=function(k,isSeen){ var z=P[k], kq=String(k).replace(/'/g,'');
@@ -12851,7 +12850,7 @@ function sumUrgent(T,all,D,today){
     vis.map(function(k){ return row(k,false); }).join('')+
     fold('mgr','👔','ملحوظة مستنياك (من الفريق)',mg,'#a78bfa')+
     fold('old','⏪','حاجة مهمة من أيام فاتت لسه مفتوحة',old,'var(--r)')+
-    fold('late','⏰','مهمة عادية عدّى ميعادها ولسه مفتوحة',late,'#f59e0b',true)+
+    fold('late','⏰','مهمة عادية من امبارح أو قبله لسه مفتوحة',late,'#f59e0b',true)+
     (hid.length?'<div onclick="SUM_SEEN_SHOW=!SUM_SEEN_SHOW;sumRender()" style="cursor:pointer;padding:6px 0 0;font-size:.6rem;color:var(--mute)">👁 '+hid.length+' شوفتهم (لسه مفتوحين عند الفريق) '+(SUM_SEEN_SHOW?'▴':'▾')+'</div>'+(SUM_SEEN_SHOW?hid.map(function(k){ return row(k,true); }).join(''):''):'')+
     '</div>';
   // 👥 سطر السكرتاريه

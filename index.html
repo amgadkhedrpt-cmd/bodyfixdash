@@ -12493,6 +12493,71 @@ function fuVerTxt(v){ if(!v) return ''; if(v.st==='noph'||v.st==='nolog') return
   if(v.unk) L.push('<span style="color:var(--mute)">❔ مش بنقارن '+v.unk+' اتصال لأن سجل اليوم ناقص: '+alEsc((v.unkD||[]).join('، '))+'</span>');
   return '<div style="font-size:.6rem;color:var(--mute);padding-top:2px;line-height:1.7">'+L.map(function(x){ return '<div>'+x+'</div>'; }).join('')+'</div>'; }
 /* 🔁 آخر الباقة: (1) تقييم الجلسة الأخيرة اتحجز / اتحضر  (2) جدد فعلاً = حضر جلسة بعد آخر جلسة في الباقة (خلال 60 يوم) */
+/* 🔁 التجديد — الـ 8 خانات (هيجدد / ما جددش / جدد من غير تسجيل / هيفكر / هيوقف / محتاج قرار / لسه / مشي) — نفس الحساب في الملخص وعند السكرتيرة */
+function rnGroups(D,W0,W1,today,inb){
+  var addD=function(d,n){ var x=new Date(d+'T12:00:00'); x.setDate(x.getDate()+n); return x.toISOString().slice(0,10); };
+  var inW=function(d){ return d&&String(d).slice(0,10)>=W0&&String(d).slice(0,10)<=W1; }, B=(D.pkg_end||[]).filter(function(r){ return inb(r[2]); });
+  var OUT={}; Object.keys(typeof PLAN_ST!=='undefined'?PLAN_ST:{}).forEach(function(k){ var m=k.match(/^(\d{4}-\d{2}-\d{2})\|evout\|(.+)$/); if(!m) return; var v=PLAN_ST[k]; if(!v||!v.ev) return;
+    if(!OUT[m[2]]||OUT[m[2]].d<m[1]) OUT[m[2]]={d:m[1], ev:v.ev, evr:v.evr||'', n:v.name||'', br:v.br||'', rc:v.rc||0, ts:String(v.ts||'').slice(0,10)}; });
+  var PEp={}; B.forEach(function(r){ if(!PEp[r[0]]||PEp[r[0]][3]<r[3]) PEp[r[0]]=r; });
+  var EX={}; (D.eval_out||[]).forEach(function(x){ if(!EX[x.pid]||EX[x.pid].d<x.d) EX[x.pid]=x; });
+  var S={}; Object.keys(OUT).forEach(function(p){ if(inW(OUT[p].d)&&(!OUT[p].br||inb(OUT[p].br))) S[p]=1; });
+  B.forEach(function(r){ if(inW(r[3])) S[r[0]]=1; }); Object.keys(EX).forEach(function(p){ if(inW(EX[p].d)&&inb(EX[p].branch)) S[p]=1; });
+  var dd=function(a,b){ return Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5); }, gn=function(t,c){ return '<span style="color:'+c+'">'+t+'</span>'; };
+  var G={renew:[],renewNo:[],paidNo:[],think:[],stop:[],need:[],wait:[],gone:[]}, kR=0, kT=0, rsS={};
+  Object.keys(S).forEach(function(p){ var r=PEp[p], x=EX[p], o=OUT[p];
+    if(o&&!inW(o.d)&&!(r&&o.d>=addD(r[3],-10))) o=null;
+    var nm0=(o&&o.n)||(r&&r[1])||(x&&x.name)||'', dr=(r&&r[5])||(x&&x.doctor)||'', rd=(r&&r[8])?String(r[8]).slice(0,10):'', paid=(r&&r[11])||(x&&x.pkg);
+    var rnT=rd?(r[11]?'💳 اتفتحتله باقة ودفع '+alFmtDay(rd):'جه أول جلسة بعد الباقة '+alFmtDay(rd)):(x&&x.pkg?'💳 اتفتحتله باقة ودفع':(x&&x.att?'جه جلسة بعد التقييم '+alFmtDay(x.att):''));
+    var bkD=x&&x.bk?String(x.bk).slice(0,10):'';
+    var fu=(r&&r[12])||(x&&x.fu)||'', ev=o?o.ev:'none', t='';
+    if(ev==='renew'){ if(rnT){ kR++; t=gn('✅ '+rnT,'var(--g)'); } else { var n0=dd(o.d,today);
+        if((o.rc||0)>=2||(n0>7&&!bkD)){ ev='renewNo'; t=gn('❌ قال هيجدد'+((o.rc||0)>=2?' '+((o.rc||0)+1)+' مرات واتحجزله وما جاش':' وعدّى أسبوع وما جددش')+(x&&x.ms?' · آخر ميعاد ما جاش فيه '+alFmtDay(x.ms):''),'var(--r)'); }
+        else t=bkD?gn('📅 محجوزله جلسة '+alFmtDay(bkD)+' — لسه ما دفعش','var(--g)'):gn('⚠️ قال هيجدد ومفيش جلسة محجوزة — يوم '+n0+' من 7','#f59e0b'); } }
+    else if(ev==='think'){ var fuD=String(fu||'').slice(0,10); if(rnT){ kT++; t=gn('🔁 جدد بعد التفكير — '+rnT,'var(--g)'); } else if(fu&&addD(fuD,7)<today){ t=gn('❌ عدّى أسبوع بعد «المتابعه» ('+alFmtDay(fuD)+') وما جددش','var(--r)'); } else if(fu){ kT++; t=gn('📅 اتحجزله «متابعه» '+alFmtDay(fuD),'var(--g)'); } else t=gn('❌ لسه ما اتحجزلوش «متابعه»','var(--r)'); }
+    else if(ev==='stop'){ rsS[o.evr||'—']=(rsS[o.evr||'—']||0)+1; t='السبب: <b>'+alEsc(o.evr||'—')+'</b>'+(rnT?' · '+gn('🔁 رجع وجدد','var(--g)'):''); }
+    else { var evS=r?(r[7]?gn('عمل تقييم '+alFmtDay(r[7])+' وما اتسجلش قرار','#f59e0b'):r[6]?'محجوزله تقييم '+alFmtDay(r[6]):gn('ما عملش تقييم','var(--r)')):(x?gn('عمل تقييم '+alFmtDay(x.d)+' وما اتسجلش قرار','#f59e0b'):'');
+      var base0=r?r[3]:(x&&x.d)||'', nx0=r&&r[9]?String(r[9]).slice(0,10):(x&&x.next?String(x.next.time||x.next).slice(0,10):'');   // من غير صف باقة (التقييم بس) → الأسبوع يتحسب من يوم التقييم
+      var rs=rnT?gn('✅ جدد','var(--g)'):(base0&&addD(base0,7)>today)?'⏳ لسه في الأسبوع ('+(dd(base0,today)===0?(r?'الباقة خلصت النهارده':'اتقيّم النهارده'):'يوم '+dd(base0,today)+' من 7 '+(r?'من آخر جلسة':'من التقييم'))+')':(nx0&&nx0>=today)?'حاجز ميعاد جاي '+alFmtDay(nx0):gn('❌ عدّى أسبوع وما جددش','var(--r)');
+      t=(evS?evS+' · ':'')+rs;
+      ev=rnT||(x&&x.att)?'paidNo':(x&&(x.y||0)<8)?'need':((base0&&addD(base0,7)>today)||(r&&r[6]&&r[6]>=today)||(nx0&&nx0>=today))?'wait':'gone'; }
+    G[ev].push({p:p, n:nm0, dr:dr, t:t, rn:!!rnT, ed:(x&&x.d)||(o&&o.d)||''}); });
+  var tot=Object.keys(G).reduce(function(a,k){ return a+G[k].length; },0), rsTop=Object.keys(rsS).sort(function(a,b){ return rsS[b]-rsS[a]; }).slice(0,2).map(function(k){ return alEsc(k)+' '+rsS[k]; }).join(' · ');
+  return {G:G, kR:kR, kT:kT, rsS:rsS, tot:tot, rsTop:rsTop}; }
+/* المربعات — onk = اسم دالة بتتنادي بمفتاح الخانة لما تدوس (فاضي = من غير دوس) · sel = الخانة المختارة */
+function rnGrid(R,onk,sel){ var G=R.G, kR=R.kR, kT=R.kT, rsTop=R.rsTop;
+  var SQK=['renew','renewNo','paidNo','think','stop','need','wait','gone'], qi=0;
+  var sq=function(lb,n,sub,bg,fg){ var k=SQK[qi++]; return '<div'+(onk?' onclick="'+onk+'(\''+k+'\')"':'')+' style="background:'+bg+';border-radius:8px;padding:6px 8px'+(onk?';cursor:pointer':'')+(sel===k?';outline:2px solid '+fg:'')+'"><div style="font-size:.58rem;color:'+fg+'">'+lb+'</div><div style="font-size:1.05rem;font-weight:900;color:'+fg+'">'+n+'</div><div style="font-size:.55rem;color:'+fg+'">'+sub+'</div></div>'; };
+  return '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:4px 0 6px">'+
+    sq('✅ هيجدد',G.renew.length,'دفع / جه فعلاً '+kR+' من '+G.renew.length,'rgba(34,197,94,.13)','var(--g)')+
+    sq('❌ قال هيجدد وما جددش',G.renewNo.length,'رجع مرتين أو عدّى أسبوع','rgba(239,68,68,.13)','var(--r)')+
+    sq('💳 جدد من غير ما يتسجّل',G.paidNo.length,'دفع أو كمّل — محدش داس حاجة','rgba(34,197,94,.13)','var(--g)')+
+    sq('🤔 هيفكر',G.think.length,'اتحجزله متابعه / جدد '+kT+' من '+G.think.length,'rgba(245,158,11,.13)','#f59e0b')+
+    sq('🛑 هيوقف',G.stop.length,rsTop||'—','rgba(239,68,68,.13)','var(--r)')+
+    sq('⚠️ اتقيّم ومحتاج قرار',G.need.length,'نفس مهمة «نتيجة التقييم»','rgba(239,68,68,.13)','var(--r)')+
+    sq('⏳ لسه ما اتقيّمش',G.wait.length,'في الأسبوع أو محجوزله','rgba(148,163,184,.12)','var(--mute)')+
+    sq('❌ مشي من غير تقييم أو قرار',G.gone.length,'عدّى أسبوع ومفيش تجديد','rgba(239,68,68,.13)','var(--r)')+'</div>';
+}
+/* 🔁 عند السكرتيرة (مهام نتيجة التقييم): نفس مربعات الملخص بالظبط — فرعها · آخر 7 أيام — ودوسة على مربع = الأسامي بالزراير */
+var PLAN_RN_F='';
+function planRnSel(k){ PLAN_RN_F=PLAN_RN_F===k?'':k; planRender(); }
+function planRnPanel(){ var D=ALERTS_DATA; if(!D||!D.pkg_end) return ''; var td=D.today, BR=planBR().map(function(b){ return b.key; });
+  var x0=new Date(td+'T12:00:00'); x0.setDate(x0.getDate()-6); var W0=x0.toISOString().slice(0,10);   // = «آخر 7 أيام» في الملخص
+  var R=rnGroups(D,W0,td,td,function(b){ return BR.indexOf(b)>=0; }), G=R.G;
+  var T=Object.keys(PLAN_TASKIDX).map(function(k){ return PLAN_TASKIDX[k]; }).filter(function(t){ return /^evout/.test((t.grp||[])[0]||'')&&BR.indexOf(t.br)>=0; });
+  var kd=function(t){ return String(t.key||'').slice(0,10); }, all0=T.filter(function(t){ return planState(t)!=='done'; });   // المتأجلة كمان بتتحسب (عشان الرقم يطابق المربع)
+  var op=all0.filter(function(t){ return kd(t)>=W0; }), oldN=all0.length-op.length, c={dec:0,rn:0,ret:0,th:0,st:0};
+  op.forEach(function(t){ var ev=(PLAN_ST[t.key]||{}).ev||''; if(!ev) c.dec++; else if(ev==='renew'){ if(t._evret) c.ret++; else c.rn++; } else if(ev==='think') c.th++; else if(ev==='stop') c.st++; });
+  var need=[c.dec?c.dec+' محتاجين قرار':'', c.ret?c.ret+' قالوا هيجدد وما جوش — كلّميهم':'', c.rn?c.rn+' قالوا هيجدد ومفيش جلسة محجوزة':'', c.th?c.th+' هيفكر ومفيش متابعه':'', c.st?c.st+' هيوقف من غير سبب':'', oldN?'+ '+oldN+' من قبل الـ7 أيام (تحت في القايمة)':''].filter(Boolean);
+  var h='<div style="background:var(--card);border:1px solid var(--brd);border-radius:12px;padding:8px 10px;margin:4px 0 10px">'+
+    '<div style="font-weight:800;font-size:.72rem">🔁 التجديد — آخر 7 أيام <span style="font-size:.56rem;color:var(--mute);font-weight:400">(نفس أرقام الملخص بالظبط · دوسي على أي مربع تظهر الأسامي)</span></div>'+
+    '<div style="font-size:.64rem;font-weight:800;margin:4px 0;color:'+(need.length?'var(--r)':'var(--g)')+'">'+(need.length?'👉 مطلوب منك: '+need.join(' · '):'✅ مفيش حاجة مطلوبة منك دلوقتي')+'</div>'+rnGrid(R,'planRnSel',PLAN_RN_F);
+  if(PLAN_RN_F&&G[PLAN_RN_F]){ var L=G[PLAN_RN_F].slice().sort(function(a,b){ return (a.rn?1:0)-(b.rn?1:0); });
+    h+=L.length?L.map(function(e){ var t=PLAN_TASKIDX[e.ed+'|evout|'+e.p], s0=t?planState(t):'', act=t&&s0!=='done';
+      return '<div style="padding:6px 0;border-top:1px solid var(--brd);font-size:.62rem;line-height:1.7"><b>'+planPtLink(e.n||'',e.p)+'</b> <span style="color:var(--mute)">'+alEsc((typeof alDocAr==='function'&&alDocAr(e.dr))||e.dr||'')+'</span>'+(s0==='snz'?' <span style="font-size:.56rem;color:#f59e0b">⏭ متأجلة</span>':'')+'<div>'+e.t+'</div>'+
+        (act?'<div style="margin-top:3px">'+((t.lines||[])[0]||'')+'</div><div style="font-size:.6rem">'+((t.lines||[])[1]||'')+'</div>':'')+'</div>'; }).join('')
+      :'<div style="font-size:.6rem;color:var(--mute);padding:4px 0">مفيش حد هنا</div>'; }
+  return h+'</div>'; }
 function sumRenewCards(D,isT,F,TO,today,perLbl,inb,card,ptRow,pct,tD,tN,tRows,TA){
   var PE=D.pkg_end; if(!PE) return card('rnev','📋','تقييم الجلسة الأخيرة','…','هتظهر بعد السحب الجاي','')+card('rnok','🔁','جددوا فعلاً','…','هتظهر بعد السحب الجاي','');
   var addD=function(d,n){ var x=new Date(d+'T12:00:00'); x.setDate(x.getDate()+n); return x.toISOString().slice(0,10); };
@@ -12551,43 +12616,10 @@ function sumRenewCards(D,isT,F,TO,today,perLbl,inb,card,ptRow,pct,tD,tN,tRows,TA
       no=B.filter(function(r){ var j=d7(r); return j<=today&&inW(j)&&(!r[8]||String(r[8]).slice(0,10)>j)&&!(r[9]&&String(r[9]).slice(0,10)>=today); }),
       early=B.filter(function(r){ return inW(r[3])&&d7(r)>today&&!r[8]; }), base=rn.length+no.length;
   /* 🔁 التجديد: قرار التقييم (هيجدد / هيفكر / هيوقف / ما اتسجلش) + اللي حصل فعلاً مع كل واحد */
-  var OUT={}; Object.keys(typeof PLAN_ST!=='undefined'?PLAN_ST:{}).forEach(function(k){ var m=k.match(/^(\d{4}-\d{2}-\d{2})\|evout\|(.+)$/); if(!m) return; var v=PLAN_ST[k]; if(!v||!v.ev) return;
-    if(!OUT[m[2]]||OUT[m[2]].d<m[1]) OUT[m[2]]={d:m[1], ev:v.ev, evr:v.evr||'', n:v.name||'', br:v.br||'', rc:v.rc||0, ts:String(v.ts||'').slice(0,10)}; });
-  var PEp={}; B.forEach(function(r){ if(!PEp[r[0]]||PEp[r[0]][3]<r[3]) PEp[r[0]]=r; });
-  var EX={}; (D.eval_out||[]).forEach(function(x){ if(!EX[x.pid]||EX[x.pid].d<x.d) EX[x.pid]=x; });
-  var S={}; Object.keys(OUT).forEach(function(p){ if(inW(OUT[p].d)&&(!OUT[p].br||inb(OUT[p].br))) S[p]=1; });
-  B.forEach(function(r){ if(inW(r[3])) S[r[0]]=1; }); Object.keys(EX).forEach(function(p){ if(inW(EX[p].d)&&inb(EX[p].branch)) S[p]=1; });
-  var dd=function(a,b){ return Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5); }, gn=function(t,c){ return '<span style="color:'+c+'">'+t+'</span>'; };
-  var G={renew:[],renewNo:[],paidNo:[],think:[],stop:[],need:[],wait:[],gone:[]}, kR=0, kT=0, rsS={};
-  Object.keys(S).forEach(function(p){ var r=PEp[p], x=EX[p], o=OUT[p];
-    if(o&&!inW(o.d)&&!(r&&o.d>=addD(r[3],-10))) o=null;
-    var nm0=(o&&o.n)||(r&&r[1])||(x&&x.name)||'', dr=(r&&r[5])||(x&&x.doctor)||'', rd=(r&&r[8])?String(r[8]).slice(0,10):'', paid=(r&&r[11])||(x&&x.pkg);
-    var rnT=rd?(r[11]?'💳 اتفتحتله باقة ودفع '+alFmtDay(rd):'جه أول جلسة بعد الباقة '+alFmtDay(rd)):(x&&x.pkg?'💳 اتفتحتله باقة ودفع':(x&&x.att?'جه جلسة بعد التقييم '+alFmtDay(x.att):''));
-    var bkD=x&&x.bk?String(x.bk).slice(0,10):'';
-    var fu=(r&&r[12])||(x&&x.fu)||'', ev=o?o.ev:'none', t='';
-    if(ev==='renew'){ if(rnT){ kR++; t=gn('✅ '+rnT,'var(--g)'); } else { var n0=dd(o.d,today);
-        if((o.rc||0)>=2||(n0>7&&!bkD)){ ev='renewNo'; t=gn('❌ قال هيجدد'+((o.rc||0)>=2?' '+((o.rc||0)+1)+' مرات واتحجزله وما جاش':' وعدّى أسبوع وما جددش')+(x&&x.ms?' · آخر ميعاد ما جاش فيه '+alFmtDay(x.ms):''),'var(--r)'); }
-        else t=bkD?gn('📅 محجوزله جلسة '+alFmtDay(bkD)+' — لسه ما دفعش','var(--g)'):gn('⚠️ قال هيجدد ومفيش جلسة محجوزة — يوم '+n0+' من 7','#f59e0b'); } }
-    else if(ev==='think'){ var fuD=String(fu||'').slice(0,10); if(rnT){ kT++; t=gn('🔁 جدد بعد التفكير — '+rnT,'var(--g)'); } else if(fu&&addD(fuD,7)<today){ t=gn('❌ عدّى أسبوع بعد «المتابعه» ('+alFmtDay(fuD)+') وما جددش','var(--r)'); } else if(fu){ kT++; t=gn('📅 اتحجزله «متابعه» '+alFmtDay(fuD),'var(--g)'); } else t=gn('❌ لسه ما اتحجزلوش «متابعه»','var(--r)'); }
-    else if(ev==='stop'){ rsS[o.evr||'—']=(rsS[o.evr||'—']||0)+1; t='السبب: <b>'+alEsc(o.evr||'—')+'</b>'+(rnT?' · '+gn('🔁 رجع وجدد','var(--g)'):''); }
-    else { var evS=r?(r[7]?gn('عمل تقييم '+alFmtDay(r[7])+' وما اتسجلش قرار','#f59e0b'):r[6]?'محجوزله تقييم '+alFmtDay(r[6]):gn('ما عملش تقييم','var(--r)')):(x?gn('عمل تقييم '+alFmtDay(x.d)+' وما اتسجلش قرار','#f59e0b'):'');
-      var base0=r?r[3]:(x&&x.d)||'', nx0=r&&r[9]?String(r[9]).slice(0,10):(x&&x.next?String(x.next.time||x.next).slice(0,10):'');   // من غير صف باقة (التقييم بس) → الأسبوع يتحسب من يوم التقييم
-      var rs=rnT?gn('✅ جدد','var(--g)'):(base0&&addD(base0,7)>today)?'⏳ لسه في الأسبوع ('+(dd(base0,today)===0?(r?'الباقة خلصت النهارده':'اتقيّم النهارده'):'يوم '+dd(base0,today)+' من 7 '+(r?'من آخر جلسة':'من التقييم'))+')':(nx0&&nx0>=today)?'حاجز ميعاد جاي '+alFmtDay(nx0):gn('❌ عدّى أسبوع وما جددش','var(--r)');
-      t=(evS?evS+' · ':'')+rs;
-      ev=rnT||(x&&x.att)?'paidNo':(x&&(x.y||0)<8)?'need':((base0&&addD(base0,7)>today)||(r&&r[6]&&r[6]>=today)||(nx0&&nx0>=today))?'wait':'gone'; }
-    G[ev].push({p:p, n:nm0, dr:dr, t:t, rn:!!rnT}); });
+  var R=rnGroups(D,W0,W1,today,inb), G=R.G, kR=R.kR, kT=R.kT, rsS=R.rsS;
   var dA=function(d){ return alEsc((typeof alDocAr==='function'&&alDocAr(d))||d||''); };
-  var tot=Object.keys(G).reduce(function(a,k){ return a+G[k].length; },0), rsTop=Object.keys(rsS).sort(function(a,b){ return rsS[b]-rsS[a]; }).slice(0,2).map(function(k){ return alEsc(k)+' '+rsS[k]; }).join(' · ');
-  var sq=function(lb,n,sub,bg,fg){ return '<div style="background:'+bg+';border-radius:8px;padding:6px 8px"><div style="font-size:.58rem;color:'+fg+'">'+lb+'</div><div style="font-size:1.05rem;font-weight:900;color:'+fg+'">'+n+'</div><div style="font-size:.55rem;color:'+fg+'">'+sub+'</div></div>'; };
-  var grid='<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:4px 0 6px">'+
-    sq('✅ هيجدد',G.renew.length,'دفع / جه فعلاً '+kR+' من '+G.renew.length,'rgba(34,197,94,.13)','var(--g)')+
-    sq('❌ قال هيجدد وما جددش',G.renewNo.length,'رجع مرتين أو عدّى أسبوع','rgba(239,68,68,.13)','var(--r)')+
-    sq('💳 جدد من غير ما يتسجّل',G.paidNo.length,'دفع أو كمّل — محدش داس حاجة','rgba(34,197,94,.13)','var(--g)')+
-    sq('🤔 هيفكر',G.think.length,'اتحجزله متابعه / جدد '+kT+' من '+G.think.length,'rgba(245,158,11,.13)','#f59e0b')+
-    sq('🛑 هيوقف',G.stop.length,rsTop||'—','rgba(239,68,68,.13)','var(--r)')+
-    sq('⚠️ اتقيّم ومحتاج قرار',G.need.length,'نفس مهمة «نتيجة التقييم»','rgba(239,68,68,.13)','var(--r)')+
-    sq('⏳ لسه ما اتقيّمش',G.wait.length,'في الأسبوع أو محجوزله','rgba(148,163,184,.12)','var(--mute)')+
-    sq('❌ مشي من غير تقييم أو قرار',G.gone.length,'عدّى أسبوع ومفيش تجديد','rgba(239,68,68,.13)','var(--r)')+'</div>';
+  var tot=R.tot, rsTop=R.rsTop;
+  var grid=rnGrid(R,'');
   var lst=function(k,t,c){ var A=G[k].slice().sort(function(a,b){ return (a.rn?1:0)-(b.rn?1:0); }); return hd(t,c,A.length)+A.map(function(e){ return ptRow(e.n,e.p,'— '+dA(e.dr)+' · '+e.t); }).join(''); };
   var c2=card('rnok','🔁','التجديد — '+alEsc(wl),tot?'✅ '+(G.renew.length+G.paidNo.length)+' · 🤔 '+G.think.length+' · 🛑 '+G.stop.length+' · ⚠️ '+G.need.length+' · ❌ '+(G.renewNo.length+G.gone.length)+' · ⏳ '+G.wait.length:'0',
     '✅ هيجدد + جدد · 🤔 هيفكر · 🛑 هيوقف · ⚠️ محتاج قرار · ❌ ما جددش / مشي من غير تقييم · ⏳ لسه · '+tot+' مريض (باقته خلصت أو اتقيّم في الفترة)'+(base?' · بعد أسبوع من آخر جلسة: جدد '+rn.length+' من '+base+' ('+pct(rn.length,base)+')':''),
@@ -13426,9 +13458,11 @@ function planTasks(useAll){
   var stk=(typeof alStreaks==='function')?alStreaks():null;
   // 📋 نتيجة تقييم الجلسة الأخيرة: كل اللي حضر التقييم النهارده → تختار هيجدد / هيفكر / هيوقف
   /* الهرم: Dalia · الدقي: Georgina (المسائي) — واللي ما اتقفلش بيترحّل لتاني يوم: Dalia / Bassant (الصباحي بتراجع ورا جورجينا) */
+  var PEm={}; (D.pkg_end||[]).forEach(function(r){ if(!PEm[r[0]]||PEm[r[0]][3]<r[3]) PEm[r[0]]=r; });   // آخر باقة خلصت لكل مريض (نفس اللي الملخص بيشوف بيه «جدد»)
   (D.eval_out||[]).filter(inb).forEach(function(x){ var ed=x.d||today, k=ed+'|evout|'+x.pid, st0=PLAN_ST[k]||{}, ch=st0.ev||'', qk=k.replace(/'/g,''), cy=ed!==today;
     if((x.y||0)>=8&&ch!=='renew') return;   // الأيام الزيادة (لحد 3 أسابيع) = بس متابعة «قال هيجدد»
-    var bkD=x.bk?String(x.bk).slice(0,10):'', paid=x.pkg?'اتفتحتله باقة ودفع':(x.att?'كمّل — حضر جلسة '+alFmtDay(x.att)+' بعد التقييم':'');
+    var pr=PEm[x.pid], prd=pr&&pr[8]?String(pr[8]).slice(0,10):'';
+    var bkD=x.bk?String(x.bk).slice(0,10):'', paid=x.pkg?'اتفتحتله باقة ودفع':(x.att?'كمّل — حضر جلسة '+alFmtDay(x.att)+' بعد التقييم':(prd?(pr[11]?'اتفتحتله باقة ودفع '+alFmtDay(prd):'جه أول جلسة بعد الباقة '+alFmtDay(prd)):''));
     var ret=ch==='renew'&&!paid&&!bkD&&!!x.ms&&x.ms>=(String(st0.ts||'').slice(0,10)||ed);   // ⏪ قال هيجدد واتحجزله وما جاش → الكارت رجع
     var sy=paid||(ch==='renew'&&bkD?'محجوزله جلسة '+alFmtDay(bkD):'')||(ch==='think'&&x.fu?'اتحجزله «متابعه» '+alFmtDay(x.fu):'');   // هيجدد = جلسة محجوزة · هيفكر = «متابعه» محجوزة
     var mgrT=function(){ if(ch==='stop'&&EVOUT_MGR[st0.evr]) add('mgr',{grp:['mgr'], key:today+'|mgr|evout|'+x.pid, icon:'↗️', name:x.name, phone:x.phone, br:x.branch,
@@ -15332,6 +15366,7 @@ function planRender(){
       }
       var od=PLAN_OPEN_DONE[gk], hb=planHowBar(gk,A), hf=PLAN_HOW_F[gk]||'';
       if(hf){ var fh=function(t){ return planHow(t)===hf; }; open=open.filter(fh); done=done.filter(fh); snz=snz.filter(fh); if(done.length) od=true; }
+      if(g==='evout'||g==='evoutc'||g==='evoutold'){ try{ cfBar=planRnPanel()+cfBar; }catch(e){ console.log('rnPanel',e); } }   // 🔁 نفس مربعات التجديد اللي في الملخص
       return head+'<div style="padding:0 6px 8px 0;border-right:2px solid var(--brd);margin:0 8px 10px 0">'+planRuleHTML(g)+hb+cfBar+(g==='aud'?planAudAmgHTML():'')+
         (open.length?open.map(planRow).join(''):(hf?'':'<div style="font-size:.64rem;color:var(--g);padding:6px 2px">✅ خلصت كل الأسامي هنا</div>'))+
         (done.length?'<div onclick="PLAN_OPEN_DONE[\''+gk+'\']=!PLAN_OPEN_DONE[\''+gk+'\'];planRender()" style="font-size:.62rem;color:var(--mute);cursor:pointer;padding:4px 2px">'+(od?'▾':'▸')+' اتعمل ('+done.length+')</div>'+(od?done.map(planRow).join(''):''):'')+

@@ -12890,7 +12890,13 @@ function sumUrgent(T,all,D,today){
   var h='<div style="background:var(--card);border:2px solid '+(vis.length?'var(--r)':'var(--g)')+';border-radius:14px;padding:10px 12px;margin-top:6px">'+
     '<div style="font-weight:900;font-size:.85rem;color:'+(vis.length?'var(--r)':'var(--g)')+'">'+(vis.length?'🔴 محتاج قرارك النهارده ('+vis.length+')':'✅ مفيش حاجة جديدة محتاجاك النهارده')+'</div>'+
     vis.map(function(k){ return row(k,false); }).join('')+
-    fold('mgr','👔','ملحوظة مستنياك (من الفريق)',mg,'#a78bfa')+
+    (mg.length?'<div onclick="SUM_UOPEN.mgr=!SUM_UOPEN.mgr;sumRender()" style="cursor:pointer;padding:8px 0 2px;border-top:1px solid var(--brd);font-size:.66rem;font-weight:800;color:#a78bfa">👔 '+mg.length+' ملحوظة مستنياك (من الفريق) '+(SUM_UOPEN.mgr?'▴':'▾')+'</div>'+
+      (SUM_UOPEN.mgr?'<div style="font-size:.56rem;color:var(--mute);padding:2px 0 4px">حاجات محتاجة رأيك: أغلبها ملاحظات اتكتبت على مواعيد آخر 3 أيام وفيها كلمة زي (شكوى · فلوس · الدكتور · ألم · عملية …) — الكلمة متعلّم عليها بالأصفر</div>'+
+        mg.map(function(t){ var L=(t.lines||[]).filter(Boolean);
+          return '<div style="padding:6px 0;border-top:1px dashed var(--brd);font-size:.62rem;line-height:1.7"><b>'+(t.icon||'👔')+' '+planPtLink(t.name||'',t.pid||planPidOfKey(t.key))+'</b>'+(two?' <span style="font-size:.56rem;color:var(--mute)">'+(t.br==='FIX ZONE'?'الدقي':'الهرم')+'</span>':'')+
+            (t.kind?'<div style="font-size:.58rem;color:var(--mute)">'+t.kind+'</div>':'')+
+            (L[0]?'<div style="font-size:.64rem">'+L[0]+'</div>':'')+(L.length>1?L.slice(1).map(function(x){ return '<div style="font-size:.58rem">'+x+'</div>'; }).join(''):'')+
+            (t.what?'<div style="font-size:.58rem;color:var(--g)">✅ '+t.what+'</div>':'')+'</div>'; }).join(''):''):'')+
     fold('old','⏪','حاجة مهمة من أيام فاتت لسه مفتوحة',old,'var(--r)')+
     fold('late','⏰','مهمة عادية من امبارح أو قبله لسه مفتوحة',late,'#f59e0b',true)+
     (hid.length?'<div onclick="SUM_SEEN_SHOW=!SUM_SEEN_SHOW;sumRender()" style="cursor:pointer;padding:6px 0 0;font-size:.6rem;color:var(--mute)">👁 '+hid.length+' شوفتهم (لسه مفتوحين عند الفريق) '+(SUM_SEEN_SHOW?'▴':'▾')+'</div>'+(SUM_SEEN_SHOW?hid.map(function(k){ return row(k,true); }).join(''):''):'')+

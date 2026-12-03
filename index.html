@@ -12816,6 +12816,14 @@ var SUM_HOT={kashfrisk:'🆕 مريض جديد بيضيع', kashf:'🩺 كشف �
   streak:'🔁 بيلغي ورا بعض', sudden:'⚡ اعتذار مفاجئ تاني مرة (خصم)'};
 function sumSeenGet(){ try{ var o=JSON.parse(localStorage.getItem('sumSeen')||'{}'), d=(ALERTS_DATA||{}).today||''; return o.d===d?o:{d:d,k:{}}; }catch(e){ return {d:'',k:{}}; } }
 function sumSeen(k,v){ var o=sumSeenGet(); if(v) o.k[k]=1; else delete o.k[k]; try{ localStorage.setItem('sumSeen',JSON.stringify(o)); }catch(e){} sumRender(); }
+function sumAddD(d,n){ var x=new Date(d+'T12:00:00Z'); x.setUTCDate(x.getUTCDate()+n); return x.toISOString().slice(0,10); }
+/* آخر يوم اتعمل فيه حاجة في مهمة نوعها g للمريض ده (اتقفلت / رفض / ملحوظة) + أول يوم ظهرت فيه — من حالة الخطة المحفوظة */
+function sumLastAct(g,pid){ var last='', first='', note='', rx=new RegExp('^(\\d{4}-\\d\\d-\\d\\d)\\|'+g+'\\|'+pid+'$');
+  if(!pid) return {last:'',first:'',note:''};
+  Object.keys(PLAN_ST).forEach(function(k){ var m=k.match(rx); if(!m) return; var d=m[1], o=PLAN_ST[k]||{}; if(!first||d<first) first=d;
+    if(o.s==='done'||o.s==='ref'||o.s==='auto'||String(o.note||'').trim()){ var dd=String(o.ts||o.nts||'').slice(0,10)||d; if(dd>last){ last=dd; note=o.reason||o.note||o.what||''; } } });
+  try{ var A=(typeof AL_NOTES!=='undefined'&&AL_NOTES)||{}; Object.keys(A).forEach(function(id){ var a=A[id]; if(a&&a.pid===pid&&String(a.text||'').trim()){ var d=String(a.at||'').slice(0,10); if(d>last){ last=d; note=a.text; } } }); }catch(e){}
+  return {last:last, first:first, note:note}; }
 function sumUrgent(T,all,D,today){
   var hr=planCairoH(new Date().toISOString()), MOR={}; (T.morning||[]).forEach(function(t){ MOR[t.key]=1; });
   var openT=all.filter(function(t){ var s0=planState(t); return s0!=='done'&&s0!=='snz'; });
@@ -12824,7 +12832,18 @@ function sumUrgent(T,all,D,today){
   var P={}, old=[], late=[], mg=[];
   openT.forEach(function(t){ var g=(t.grp||[])[0];
     if(g==='mgr'){ mg.push(t); return; }
-    if(hot(t)&&!t.past&&!t.carry&&NEXTDAY[g]) return;   // النهارده لسه في وقتها
+    if(hot(t)&&NEXTDAY[g]){   // 🔁 بيلغي ورا بعض: يظهر بس لو امبارح (أو قبلها) ما اتعملش فيه حاجة — حتى لو اتعمل فيه حاجة قبل كده وسكت من كام يوم
+      var pid0=t.pid||planPidOfKey(t.key), la=sumLastAct(g,pid0), y1=sumAddD(today,-1);
+      var ms0=((t._src||{}).misses||[]).map(function(m){ return String(m.date||'').slice(0,10); }).filter(Boolean).sort(), st0=(t._src||{}).streak||2;
+      var f0=ms0.length>=2?ms0[Math.max(0,ms0.length-st0+1)]:'';   // اليوم اللي بقى فيه بيلغي مرتين ورا بعض
+      if(f0&&(!la.first||f0<la.first)) la.first=f0;
+      if(t.past||t.carry) return;   // نسخة يوم فات: المهمة بتاعة النهارده هي اللي بتتحسب
+      if(la.last&&la.last>=y1) return;   // اتعمل فيه حاجة امبارح أو النهارده
+      if(!la.last&&(!la.first||la.first>=today)) return;   // أول يوم يظهر — لسه في وقته
+      var k1=pid0||t.name||t.key, z1=P[k1]=P[k1]||{name:t.name, pid:pid0||'', br:t.br, why:{}, own:{}, det:[]};
+      z1.why[SUM_HOT[g]]=1; var o1=planOwner(t,g); if(o1) z1.own[o1]=1;
+      z1.det.push(la.last?'آخر حاجة اتعملت فيه من '+Math.round((Date.parse(today)-Date.parse(la.last))/864e5)+' يوم'+(la.note?' («'+alEsc(String(la.note).slice(0,50))+'»)':'')+' ومن ساعتها مفيش':'ما اتعملش فيه أي حاجة من أول ما ظهر '+alEsc(alFmtDay(la.first)));
+      return; }
     if(hot(t)&&!t.past&&!t.carry){ var k=t.pid||planPidOfKey(t.key)||t.name||t.key, z=P[k]=P[k]||{name:t.name, pid:t.pid||planPidOfKey(t.key)||'', br:t.br, why:{}, own:{}, det:[]};
       z.why[SUM_HOT[g]]=1; var o=planOwner(t,g); if(o) z.own[o]=1; if(g==='kashfrisk'&&t.lines&&t.lines[1]) z.det.push(t.lines[1]); return; }
     if(hot(t)){ old.push(t); return; }

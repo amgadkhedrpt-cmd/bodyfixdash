@@ -142,8 +142,6 @@ async def run(gql_call, page, cookie, headers, appts):
                 if hashlib.sha256(p.encode()).hexdigest() == TARGET:
                     t = base + dt.timedelta(seconds=r[1])
                     hits.append((t.strftime("%d/%m %H:%M:%S"), ln, r[2], r[3] if len(r) > 3 else None, len(raw)))
-                elif len(raw) >= 7 and hashlib.sha256(("1008823" + raw[-3:]).encode()).hexdigest() == TARGET and raw[-7:-3] != "8823":
-                    pass
     print(f"   📞 مكالمات الرقم ده: {len(hits)}")
     for h in sorted(hits): print("     ", h)
     days = sorted({k[1] for k in cover if k[1] and k[1] >= "2026-11-18"})

@@ -12820,14 +12820,13 @@ function sumUrgent(T,all,D,today){
   var hr=planCairoH(new Date().toISOString()), MOR={}; (T.morning||[]).forEach(function(t){ MOR[t.key]=1; });
   var openT=all.filter(function(t){ var s0=planState(t); return s0!=='done'&&s0!=='snz'; });
   var hot=function(t){ var g=(t.grp||[])[0]; if(!SUM_HOT[g]||g==='mgr') return false; if(g==='sudden') return /خصم/.test(t.kind||''); return true; };
-  var due=function(t){ return MOR[t.key]?hr>=14:hr>=21; };   // مهام الصبح بعد 2 · الباقي بعد 9
   var P={}, old=[], late=[], mg=[];
   openT.forEach(function(t){ var g=(t.grp||[])[0];
     if(g==='mgr'){ mg.push(t); return; }
     if(hot(t)&&!t.past&&!t.carry){ var k=t.pid||planPidOfKey(t.key)||t.name||t.key, z=P[k]=P[k]||{name:t.name, pid:t.pid||planPidOfKey(t.key)||'', br:t.br, why:{}, own:{}, det:[]};
       z.why[SUM_HOT[g]]=1; var o=planOwner(t,g); if(o) z.own[o]=1; if(g==='kashfrisk'&&t.lines&&t.lines[1]) z.det.push(t.lines[1]); return; }
     if(hot(t)){ old.push(t); return; }
-    if((t.past||t.carry||due(t))&&g!=='mcallup') late.push(t); });
+    if((t.past||t.carry)&&g!=='mcallup') late.push(t); });   // المهمة العادية بتظهر تاني يوم بس (لو اليوم عدّى وما اتقفلتش)
   var seen=sumSeenGet().k, keys=Object.keys(P), vis=keys.filter(function(k){ return !seen[k]; }), hid=keys.filter(function(k){ return seen[k]; });
   var two=planBR().length>1;
   var row=function(k,isSeen){ var z=P[k], kq=String(k).replace(/'/g,'');
@@ -12851,7 +12850,7 @@ function sumUrgent(T,all,D,today){
     vis.map(function(k){ return row(k,false); }).join('')+
     fold('mgr','👔','ملحوظة مستنياك (من الفريق)',mg,'#a78bfa')+
     fold('old','⏪','حاجة مهمة من أيام فاتت لسه مفتوحة',old,'var(--r)')+
-    fold('late','⏰','مهمة عادية عدّى ميعادها ولسه مفتوحة',late,'#f59e0b',true)+
+    fold('late','⏰','مهمة عادية من امبارح أو قبله لسه مفتوحة',late,'#f59e0b',true)+
     (hid.length?'<div onclick="SUM_SEEN_SHOW=!SUM_SEEN_SHOW;sumRender()" style="cursor:pointer;padding:6px 0 0;font-size:.6rem;color:var(--mute)">👁 '+hid.length+' شوفتهم (لسه مفتوحين عند الفريق) '+(SUM_SEEN_SHOW?'▴':'▾')+'</div>'+(SUM_SEEN_SHOW?hid.map(function(k){ return row(k,true); }).join(''):''):'')+
     '</div>';
   // 👥 سطر السكرتاريه
@@ -13152,6 +13151,7 @@ function planAddName(n, bkey){
   planSaveRaw('PLANCFG|names|'+bkey, JSON.stringify(L));
 }
 function planOpen(){
+  PLAN_FU_OPEN=false; PLAN_FUT_OPEN=false;   // 📞 المتابعات ونتيجتها: مقفولين كل ما الصفحة تتفتح
   planShiftsLoad(); planRender(); [6000,15000,30000].forEach(function(ms){ setTimeout(function(){ var t=document.getElementById('tab-plan'); if(t&&t.classList.contains('active')) planRender(); },ms); });
   if(!PLAN_LOADED) planLoad();
   if(typeof AUD_DATA!=='undefined'&&!AUD_DATA&&typeof audAutoLoad==='function'){ audAutoLoad(); var t=setInterval(function(){ if(AUD_DATA){ clearInterval(t); planRender(); } },1500); setTimeout(function(){clearInterval(t);},30000); }
@@ -14695,7 +14695,7 @@ function planSummarySave(){
 }
 
 /* 📈 نتيجة المتابعة (أرقام بس — مش مهام): اللي اتتابعوا آخر 14 يوم · حجزوا · جم فعلاً · مين كانت مسئولة عن المتابعة ومين حجز */
-var PLAN_MC_F='', PLAN_MC_H='', PLAN_EO_F='', PLAN_CALL_F='', PLAN_FU_OPEN=false, PLAN_FU_F='', PLAN_CONF_F='', PLAN_FU_P='today', PLAN_FUT_F='';
+var PLAN_MC_F='', PLAN_MC_H='', PLAN_EO_F='', PLAN_CALL_F='', PLAN_FU_OPEN=false, PLAN_FUT_OPEN=false, PLAN_FU_F='', PLAN_CONF_F='', PLAN_FU_P='today', PLAN_FUT_F='';
 /* 📅 متابعات النهارده: كل متابعة عليها النهارده — اتعمل فيها إيه على Medicolize */
 function planFuToday(){
   var D=ALERTS_DATA; if(!D) return '';
@@ -14706,11 +14706,11 @@ function planFuToday(){
   var stOf=function(x){ return x.result?'booked':x.done?'done':((x.note||'').trim()||att(x))?'half':'none'; };
   var C={booked:0,done:0,half:0,none:0}; CT.forEach(function(x){ C[stOf(x)]++; });
   var closed=C.booked+C.done;
-  var ch=function(f,txt,col){ var on=PLAN_FU_OPEN&&PLAN_FUT_F===f; return '<span onclick="event.stopPropagation();PLAN_FU_OPEN=true;PLAN_FUT_F=\''+f+'\';planRender()" style="cursor:pointer;font-size:.62rem;padding:3px 9px;border-radius:9px;border:1px solid '+(on?col:'var(--brd)')+';color:'+col+'">'+txt+'</span>'; };
+  var ch=function(f,txt,col){ var on=PLAN_FUT_OPEN&&PLAN_FUT_F===f; return '<span onclick="event.stopPropagation();PLAN_FUT_OPEN=true;PLAN_FUT_F=\''+f+'\';planRender()" style="cursor:pointer;font-size:.62rem;padding:3px 9px;border-radius:9px;border:1px solid '+(on?col:'var(--brd)')+';color:'+col+'">'+txt+'</span>'; };
   var h=ch('','متابعات النهارده <b>'+CT.length+'</b> · اتقفل <b>'+closed+'</b> ('+(CT.length?Math.round(closed*100/CT.length):0)+'%)','var(--txt)')+
         ch('booked','📅 حجزوا <b>'+C.booked+'</b>','var(--g)')+ch('done','✅ اتعملت صح <b>'+C.done+'</b>','#10b981')+
         ch('half','⚠️ فيه مشكلة <b>'+C.half+'</b>','var(--am)')+ch('none','⬜ ما اتعملش خالص <b>'+C.none+'</b>','var(--r)');
-  if(!PLAN_FU_OPEN) return {chips:h, body:''};
+  if(!PLAN_FUT_OPEN) return {chips:h, body:''};
   var L=CT.filter(function(x){ return !PLAN_FUT_F||stOf(x)===PLAN_FUT_F; }).sort(function(a,b){ var o={none:0,half:1,done:2,booked:3}; return o[stOf(a)]-o[stOf(b)]||String(a.time).localeCompare(String(b.time)); });
   var lab={booked:['📅 حجز','var(--g)'],done:['✅ اتعملت صح','#10b981'],half:['⚠️ فيه مشكلة','var(--am)'],none:['⬜ ما اتعملش خالص','var(--r)']};
   var body='<div style="margin-top:6px">'+L.map(function(x){ var k=stOf(x), lb=lab[k];
@@ -14737,7 +14737,7 @@ function planFuPanel(){
   var cmT=cm.filter(function(x){ return String(x.ret_date).slice(0,10)===td; }).length;
   var h='<div style="background:var(--card);border:1px solid var(--brd);border-radius:12px;padding:10px 12px;margin-bottom:12px">'+
     '<div style="display:flex;gap:6px;margin-bottom:6px">'+[['today','📅 النهارده'],['14','آخر 14 يوم']].map(function(z){ var on=PLAN_FU_P===z[0]; return '<span onclick="PLAN_FU_P=\''+z[0]+'\';planRender()" style="cursor:pointer;font-size:.62rem;font-weight:800;padding:3px 10px;border-radius:9px;border:1px solid '+(on?'#38bdf8':'var(--brd)')+';background:'+(on?'#38bdf8':'transparent')+';color:'+(on?'#06121f':'var(--txt)')+'">'+z[1]+'</span>'; }).join('')+'</div>'+
-    (PLAN_FU_P==='today'?(function(){ var ft=planFuToday(); return '<div onclick="PLAN_FU_OPEN=!PLAN_FU_OPEN;planRender()" style="display:flex;gap:10px;align-items:center;cursor:pointer;flex-wrap:wrap"><b style="font-size:.72rem;flex:1">📞 متابعات النهارده — اتعمل فيها إيه</b>'+ft.chips+'<span style="font-size:.6rem;color:var(--mute)">'+(PLAN_FU_OPEN?'▾':'◂')+'</span></div>'+ft.body+'</div>'; })():'')+
+    (PLAN_FU_P==='today'?(function(){ var ft=planFuToday(); return '<div onclick="PLAN_FUT_OPEN=!PLAN_FUT_OPEN;planRender()" style="display:flex;gap:10px;align-items:center;cursor:pointer;flex-wrap:wrap"><b style="font-size:.72rem;flex:1">📞 متابعات النهارده — اتعمل فيها إيه</b>'+ft.chips+'<span style="font-size:.6rem;color:var(--mute)">'+(PLAN_FUT_OPEN?'▾':'◂')+'</span></div>'+ft.body+'</div>'; })():'')+
     '<div onclick="PLAN_FU_OPEN=!PLAN_FU_OPEN;planRender()" style="display:flex;gap:10px;align-items:center;cursor:pointer;flex-wrap:wrap"><b style="font-size:.72rem;flex:1">📈 نتيجة المتابعة — آخر '+(F.window||14)+' يوم</b>'+
       (function(ch){ return ch('','اتتابعوا <b>'+pool.length+'</b> · رجعوا <b>'+R.length+'</b>','var(--txt)')+
         ch('booked','📅 حجزوا ولسه ما جوش <b>'+bk.length+'</b> ('+pc(bk.length)+')','var(--am)')+

@@ -14261,7 +14261,8 @@ function planOwner0(t,g){
 var MC={calls:null,lines:{},upl:[],at:0,busy:false,names:null};
 function mcLoad(force){
   if(MC.busy&&MC.p) return MC.p; if(!force&&Date.now()-MC.at<5*60000) return Promise.resolve(); MC.busy=true; MC.at=Date.now();
-  return MC.p=Promise.all([CS.load(CS.months(2)),CS.lines(),CS.logs(CS.months(1)).catch(function(e){ MC.err2=String(e&&e.message||e); return []; })])
+  var nM=Math.max(2,(function(){ var n=new Date(); return (n.getUTCFullYear()-2026)*12+n.getUTCMonth()-9+1; })());   // كل السجل من أول أكتوبر 2026 — المكالمة الفايتة ما تختفيش لما الشهر يتقلب
+  return MC.p=Promise.all([CS.load(CS.months(nM)),CS.lines(),CS.logs(CS.months(1)).catch(function(e){ MC.err2=String(e&&e.message||e); return []; })])
     .then(function(r){ MC.calls=r[0]; MC.lines=r[1]||{}; MC.upl=r[2]||[]; MC.busy=false; MC.err=''; MC.ep=null; planRender(); })
     .catch(function(e){ MC.busy=false; MC.at=0; MC.err=String(e&&e.message||e); });
 }
@@ -14303,12 +14304,15 @@ function mcBooked(e){ var B=(ALERTS_DATA&&ALERTS_DATA.booked_ph)||[], p10=String
     if(w>=e.t0&&(!best||w<best.w)) best={w:w, d:cfDay(w), st:b[2]}; }
   return best; }
 /* 📤 محاولات الرجوع للرقم (من سجل المكالمات — أي خط): في اليوم الواحد لازم 3 مكالمات بينهم 30 دقيقة على الأقل (مش ورا بعض) */
-var MC_GAP=30*60e3, MC_PER_DAY=2, MC_DAYS=3;   // محاولتين متفرقتين في اليوم (نص ساعة بينهم) وما ردش = النهارده اتحسب وترجع بكره · 3 أيام كده = تتشال من المتابعة (قاعدة د. أمجد 2/12)
+var MC_GAP=30*60e3, MC_PER_DAY=2, MC_DAYS=3, MC_TOT=4;   // أو 4 محاولات في أيام مختلفة (أي عدد في اليوم) وما ردش = تتشال برضه (د. أمجد 3/12)   // محاولتين متفرقتين في اليوم (نص ساعة بينهم) وما ردش = النهارده اتحسب وترجع بكره · 3 أيام كده (أو 4 محاولات في أيام مختلفة) = تتشال من المتابعة (قاعدة د. أمجد 2/12)
 function mcTries(e,today){ var by={};
   (MC.calls||[]).forEach(function(c){ if(c.ph===e.ph&&c.ty==='out'&&c.t>=e.t0&&(e.tC==null||c.t<e.tC)) (by[cfDay(c.t)]=by[cfDay(c.t)]||[]).push(c.t); });
   var cnt={}, full=[], tt={}; Object.keys(by).sort().forEach(function(d){ var L=by[d].sort(function(a,b){ return a-b; }), n=0, last=-1e15;
     L.forEach(function(t){ if(t-last>=MC_GAP){ n++; last=t; (tt[d]=tt[d]||[]).push(t); } }); cnt[d]=n; if(n>=MC_PER_DAY) full.push(d); });
-  return {cnt:cnt, full:full, tt:tt, today:cnt[today]||0, gone:full.length>=MC_DAYS&&full[MC_DAYS-1]<today, end:full.length>=MC_DAYS&&full[MC_DAYS-1]===today}; }
+  var all=[]; Object.keys(tt).sort().forEach(function(d){ tt[d].forEach(function(t){ all.push([d,t]); }); });
+  var nd=Object.keys(tt).length, d4=all.length>=MC_TOT&&nd>=2?all[MC_TOT-1][0]:'';
+  var g3=full.length>=MC_DAYS?full[MC_DAYS-1]:'', fin=[g3,d4].filter(Boolean).sort()[0]||'';
+  return {cnt:cnt, full:full, tt:tt, n:all.length, nd:nd, today:cnt[today]||0, gone:!!fin&&fin<today, end:!!fin&&fin===today, by4:!!fin&&fin===d4&&fin!==g3}; }
 function mcOpenFor(ln,today){ var L=mcMissFor(ln,today).filter(function(e){ var tr=mcTries(e,today); return e.tC==null&&!e._came&&!e._bk&&!tr.gone&&!tr.end&&tr.today<MC_PER_DAY; });
   return {n:L.length, nw:L.filter(function(e){ return !mcName(e.ph); }).length}; }
 function mcOpenHTML(ln,today){ var o=mcOpenFor(ln,today); return o.n?'<span style="color:var(--r);font-weight:700">📵 محتاج يترجعلهم '+o.n+' رقم'+(o.nw?' ('+o.nw+' منهم أرقام جديدة)':'')+' — تحت في «مكالمات فايتة — رجّعيلها»</span>':'<span style="color:var(--g)">📵 مفيش أرقام فايتة مستنية حد يرجعلها ✅</span>'; }
@@ -14356,12 +14360,12 @@ function mcTasks(today,act){
             :e._came?'<span style="color:var(--g)">✅ جه العيادة</span>'
             :'<span style="color:var(--r)">❌ لسه ما ردش'+(tr.today?' — النهارده: '+tryL:'')+(tr.full.length?' · أيام اتعمل فيها محاولتين: '+tr.full.length+' من '+MC_DAYS:'')+'</span>';
           out.push({grp:['mcall'], _t0:e.t0, _h:new Date(e.t0).getUTCHours(), _old:cfDay(e.t0)<today, key:'mcall|'+ln+'|'+e.ph+'|'+cfDay(e.t0), icon:'📵', kind:'اتصل وما اترد عليهوش — رجّعيله'+(nm?'':' · <b style="color:#f59e0b">رقم مش متسجل (ممكن مريض جديد)</b>'), name:nm||ph, phone:ph, br:br, line:ln,
-            sys:real?(e._bk?'اتحجزله ميعاد':e.tC==null?'جه العيادة':e.how==='we'?'رجعناله واتكلمنا':'هو اتصل تاني واتكلمنا'):tr.end?'مش بيرد — '+MC_DAYS+' أيام × '+MC_PER_DAY+' محاولات':done?'📞 '+MC_PER_DAY+' محاولات النهارده وما ردش — بترجع بكره':'',
-            what:real?(e._bk?'📅 اتحجزله ميعاد '+alFmtDay(e._bk.st.slice(0,10))+' '+planT(e._bk.st):e.tC==null?'🏥 جه العيادة النهارده':(e.how==='we'?'📤 رجعناله ':'📥 اتصل تاني ')+cfFmt(e.tC)):tr.end?('🔒 اتقفلت: '+tr.full.length+' أيام فيها '+MC_PER_DAY+' محاولات وما ردش'):done?('📞 حاولنا '+tr.today+' مرات النهارده (متباعدين) — محاولة يوم '+tr.full.length+' من '+MC_DAYS):'',
+            sys:real?(e._bk?'اتحجزله ميعاد':e.tC==null?'جه العيادة':e.how==='we'?'رجعناله واتكلمنا':'هو اتصل تاني واتكلمنا'):tr.end?(tr.by4?'مش بيرد — '+tr.n+' محاولات في '+tr.nd+' أيام':'مش بيرد — '+MC_DAYS+' أيام × '+MC_PER_DAY+' محاولات'):done?'📞 '+MC_PER_DAY+' محاولات النهارده وما ردش — بترجع بكره':'',
+            what:real?(e._bk?'📅 اتحجزله ميعاد '+alFmtDay(e._bk.st.slice(0,10))+' '+planT(e._bk.st):e.tC==null?'🏥 جه العيادة النهارده':(e.how==='we'?'📤 رجعناله ':'📥 اتصل تاني ')+cfFmt(e.tC)):tr.end?(tr.by4?'🔒 اتقفلت: '+tr.n+' محاولات في '+tr.nd+' أيام مختلفة وما ردش':'🔒 اتقفلت: '+tr.full.length+' أيام فيها '+MC_PER_DAY+' محاولات وما ردش'):done?('📞 حاولنا '+tr.today+' مرات النهارده (متباعدين) — محاولة يوم '+tr.full.length+' من '+MC_DAYS):'',
             lines:[(badC?'<b style="color:var(--r)">⚠️ اتقفلت قبل كده «'+alEsc(mst.s==='ref'?'رفض':'اتعملت')+((mst.reason||mst.note)?': '+String(mst.reason||mst.note).slice(0,60):'')+'»'+(mst.by?' ('+alEsc(mst.by)+')':'')+' من غير ما يرد في سجل المكالمات — لسه محدش كلمه، رجّعيله</b>':''), logL, '📵 اتصل '+e.nI+' مرة · أول مرة '+cfFmt(e.t0)+(e.nI>1?' · آخر مرة '+cfFmt(e.last):'')+' · خط '+alEsc(ln)+(age>=1&&!done?' · <b style="color:'+(age>=3?'var(--r)':'#f59e0b')+'">من '+age+' يوم</b>':''),
                    !done?'<span style="color:#f59e0b">📤 النهارده: <b>'+tr.today+' من '+MC_PER_DAY+'</b> محاولات (بين المحاولة والتانية نص ساعة على الأقل)</span>':'',
                    mcOutHist(e),
-                   done?'':'<span style="color:var(--mute);font-size:.58rem">بتتقفل من السيستم بس: ✅ مكالمة اتردت في السجل (بوقتها ومدتها) · ✅ ميعاد اتحجز على Medicolize بعد المكالمة · ✅ جه العيادة · 📞 محاولتين النهارده بينهم نص ساعة وما ردش = النهارده خلص وترجع بكره · 3 أيام كده = تتشال من المتابعة · «رفض» و«واتساب» والملحوظة ما بيقفلوهاش</span>']});
+                   done?'':'<span style="color:var(--mute);font-size:.58rem">بتتقفل من السيستم بس: ✅ مكالمة اتردت في السجل (بوقتها ومدتها) · ✅ ميعاد اتحجز على Medicolize بعد المكالمة · ✅ جه العيادة · 📞 محاولتين النهارده بينهم نص ساعة وما ردش = النهارده خلص وترجع بكره · 3 أيام كده (أو 4 محاولات في أيام مختلفة) = تتشال من المتابعة · «رفض» و«واتساب» والملحوظة ما بيقفلوهاش</span>']});
         });
     });
   });
@@ -14840,7 +14844,7 @@ var PLAN_DONE_RULE={leave:'🤖 يتنقل ميعاده لدكتور تاني أ
   aud:'🤖 الغلط يتصلّح على Medicolize (الخطوة تتقفل / الموعد يتصلّح) · ✋ «راجعته — مفيش خطأ» في «اختلاف في الخدمة» بس · أخطاء د. أمجد لوحدها ومش محسوبة',
   sudden:'🤖 اسم الموعد يتغيّر لـ«الغاء مفاجئ» على Medicolize + من تاني مرة: خطوة Completed النهارده (خصم الجلسة) · ولو الخصم مش ممكن: ✋ «لا يوجد باقة للخصم» أو «تم التنبيه — المرة الجاية خصم» (مرة واحدة للمريض) · أو ✋ «🙅 مش مفاجئ» بسبب مكتوب (بيقفلها على طول) · مفيش تأجيل ولا رفض',
   nopkg:'🤖 تتفتحله باقة أو تتحجزله إعادة تقييم على Medicolize · أو 🚫 رفض بسبب', nopkgnext:'🤖 تتفتحله باقة أو تتحجزله إعادة تقييم على Medicolize · أو 🚫 رفض بسبب',
-  mcall:'🤖 بتتقفل من السيستم بس: مكالمة اتردت في السجل (بوقتها ومدتها) · ميعاد اتحجز على Medicolize بعد المكالمة · جه العيادة · 📞 محاولتين بينهم نص ساعة وما ردش = ترجع بكره · 3 أيام كده = تتشال من المتابعة', mcallup:'🤖 يترفع ملف سجل المكالمات (الصبح · وبعد التسليم)'};
+  mcall:'🤖 بتتقفل من السيستم بس: مكالمة اتردت في السجل (بوقتها ومدتها) · ميعاد اتحجز على Medicolize بعد المكالمة · جه العيادة · 📞 محاولتين بينهم نص ساعة وما ردش = ترجع بكره · 3 أيام كده (أو 4 محاولات في أيام مختلفة) = تتشال من المتابعة', mcallup:'🤖 يترفع ملف سجل المكالمات (الصبح · وبعد التسليم)'};
 function planRuleHTML(g){ var r=PLAN_DONE_RULE[g]||PLAN_AUTO_G[g]; if(!r) return '';
   return '<div style="font-size:.6rem;margin:6px 0 4px;padding:5px 9px;border-radius:7px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.25);line-height:1.7">✅ <b>بتتحسب اتعملت لما:</b> '+alEsc(r).replace(/🤖/g,'<b>🤖</b>')+(/🤖/.test(r)?'<div style="color:var(--mute)">⚡ خلّصتي على Medicolize ومستنية تتقفل؟ دوسي «⚡ تحديث فوري» اللي فوق بدل ما تستني السحب الجاي</div>':'')+'</div>'; }
 /* ⬜ ليه المهمة لسه مفتوحة — بيتكتب على كل مهمة مش متقفلة (لو المهمة نفسها ما فيهاش «ناقص …») */

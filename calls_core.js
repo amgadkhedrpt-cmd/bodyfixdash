@@ -91,7 +91,8 @@ const CS={
   // كل المكالمات المحفوظة في الشهور دي
   // الترتيب زي باقي المخزن (days/<يوم>/rows/<id>): مجموعة = calls/<شهر>/days · واحد تحت = <الخط>~<اليوم>
   async load(months){const docs=[].concat(...await Promise.all(months.map(m=>CS.list('calls/'+m+'/days'))));const out=[];
-    docs.forEach(x=>{const d=CS.dd(x);(d.r||[]).forEach(r=>out.push(CS.unpack(r,d.d,d.ln)))});return out},
+    const seen=new Set();let dup=0;   // نفس المكالمة متسجلة مرتين (نفس الخط/الرقم/الدقيقة/النوع/المدة) → بنحسبها مرة واحدة (المخزن نفسه ما بيتغيرش)
+    docs.forEach(x=>{const d=CS.dd(x);(d.r||[]).forEach(r=>{const c=CS.unpack(r,d.d,d.ln),k=d.ln+'|'+cfK(c);if(seen.has(k)){dup++;return}seen.add(k);out.push(c)})});CS.dupN=dup;return out},
   async logs(months){const docs=[].concat(...await Promise.all(months.map(m=>CS.list('calls/'+m+'/up'))));return docs.map(x=>CS.dd(x)).sort((a,b)=>(b.at||0)-(a.at||0))},
   // مين ماسك الموبايل (من د. أمجد): am = لحد الساعة sw · pm = بعدها — اللي اتغيّر من جدول الخطوط بيكسب
   // الهرم: 010 و011 مع الشيفت الصباحي لحد 3 العصر، وبعدها 010 مريم (عيادة 1) · 011 إنجي (عيادة 2) — الدقي: الصباحي لحد 5 والمسائي من 5 لـ 11

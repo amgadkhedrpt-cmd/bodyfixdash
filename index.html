@@ -12822,22 +12822,25 @@ function sumLastAct(g,pid){ var last='', first='', note='', rx=new RegExp('^(\\d
   if(!pid) return {last:'',first:'',note:''};
   Object.keys(PLAN_ST).forEach(function(k){ var m=k.match(rx); if(!m) return; var d=m[1], o=PLAN_ST[k]||{}; if(!first||d<first) first=d;
     if(o.s==='done'||o.s==='ref'||o.s==='auto'||String(o.note||'').trim()){ var dd=String(o.ts||o.nts||'').slice(0,10)||d; if(dd>last){ last=dd; note=o.reason||o.note||o.what||''; } } });
+  Object.keys(PLAN_ST).forEach(function(k){ if(k.indexOf('past|')!==0) return; var d=k.split('|')[1]; if(first&&d>=first) return;   // نسخ الأيام اللي فاتت: أول يوم ظهرت فيه المهمة
+    if(((PLAN_ST[k]||{}).L||[]).some(function(x){ return x.g===g&&(x.p===pid||String(x.k||'').indexOf(pid)>=0); })) first=d; });
   try{ var A=(typeof AL_NOTES!=='undefined'&&AL_NOTES)||{}; Object.keys(A).forEach(function(id){ var a=A[id]; if(a&&a.pid===pid&&String(a.text||'').trim()){ var d=String(a.at||'').slice(0,10); if(d>last){ last=d; note=a.text; } } }); }catch(e){}
   return {last:last, first:first, note:note}; }
 function sumUrgent(T,all,D,today){
   var hr=planCairoH(new Date().toISOString()), MOR={}; (T.morning||[]).forEach(function(t){ MOR[t.key]=1; });
   var openT=all.filter(function(t){ var s0=planState(t); return s0!=='done'&&s0!=='snz'; });
   var hot=function(t){ var g=(t.grp||[])[0]; if(!SUM_HOT[g]||g==='mgr') return false; if(g==='sudden') return /خصم/.test(t.kind||''); return true; };
-  var NEXTDAY={streak:1};   // بتظهر للمدير بس لو اليوم بتاعها عدّى وما اتعملتش (تاني يوم)
+  var NEXTDAY={streak:1, drop:1, kashf:1, kashf0:1};   // بتظهر للمدير بس لو اليوم بتاعها عدّى وما اتعملتش (تاني يوم)
   var P={}, old=[], late=[], mg=[];
+  var TODAYG={}; all.forEach(function(t){ if(!t.past&&!t.carry) TODAYG[(t.grp||[])[0]+'|'+(t.pid||planPidOfKey(t.key))]=1; });
   openT.forEach(function(t){ var g=(t.grp||[])[0];
     if(g==='mgr'){ mg.push(t); return; }
-    if(hot(t)&&NEXTDAY[g]){   // 🔁 بيلغي ورا بعض: يظهر بس لو امبارح (أو قبلها) ما اتعملش فيه حاجة — حتى لو اتعمل فيه حاجة قبل كده وسكت من كام يوم
+    if(hot(t)&&NEXTDAY[g]){   // 🔁 بيلغي ورا بعض · 🚶 وقف بدري · 🩺 كشف وما حجزش: يظهر بس لو امبارح (أو قبلها) ما اتعملش فيه حاجة — حتى لو اتعمل فيه حاجة قبل كده وسكت من كام يوم
       var pid0=t.pid||planPidOfKey(t.key), la=sumLastAct(g,pid0), y1=sumAddD(today,-1);
       var ms0=((t._src||{}).misses||[]).map(function(m){ return String(m.date||'').slice(0,10); }).filter(Boolean).sort(), st0=(t._src||{}).streak||2;
       var f0=ms0.length>=2?ms0[Math.max(0,ms0.length-st0+1)]:'';   // اليوم اللي بقى فيه بيلغي مرتين ورا بعض
       if(f0&&(!la.first||f0<la.first)) la.first=f0;
-      if(t.past||t.carry) return;   // نسخة يوم فات: المهمة بتاعة النهارده هي اللي بتتحسب
+      if((t.past||t.carry)&&TODAYG[g+'|'+pid0]) return;   // نسخة يوم فات والمهمة موجودة النهارده كمان: بتاعة النهارده هي اللي بتتحسب
       if(la.last&&la.last>=y1) return;   // اتعمل فيه حاجة امبارح أو النهارده
       if(!la.last&&(!la.first||la.first>=today)) return;   // أول يوم يظهر — لسه في وقته
       var k1=pid0||t.name||t.key, z1=P[k1]=P[k1]||{name:t.name, pid:pid0||'', br:t.br, why:{}, own:{}, det:[]};

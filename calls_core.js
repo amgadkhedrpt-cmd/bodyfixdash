@@ -111,6 +111,11 @@ const CS={
     const docs=[].concat(...await Promise.all(ms.map(m=>CS.list('calls/'+m+'/days'))));
     const old={},oldU=new Map();docs.forEach(x=>{const d=CS.dd(x);if(d.ln!==ln)return;(old[d.d]=old[d.d]||[]).push(...(d.r||[]).map(r=>CS.unpack(r,d.d,ln)))});
     for(const d in old)old[d].forEach(c=>{if(c.u)oldU.set(c.u,{d,c})});
+    // 🛑 الملف اترفع على الخط الغلط؟ (1) أغلب مكالماته متسجلة بالظبط على خط تاني (2) شكل اسم الملف بتاع خط تاني
+    if(!(meta&&meta.force)){const oth={};docs.forEach(x=>{const d=CS.dd(x);if(!d.ln||d.ln===ln)return;const S=oth[d.ln]=oth[d.ln]||new Set();(d.r||[]).forEach(r=>{const c=CS.unpack(r,d.d,d.ln);S.add(c.ph+'|'+c.t+'|'+c.ty+'|'+c.dur)})});
+      for(const L2 in oth){const n=calls.filter(c=>oth[L2].has(c.ph+'|'+c.t+'|'+c.ty+'|'+c.dur)).length;if(n>=10&&n>=calls.length*0.5){const e=new Error('الملف ده شكله بتاع خط '+L2+' مش '+ln+' — '+n+' من '+calls.length+' مكالمة فيه متسجلة على خط '+L2+' بالظبط');e.code='WRONGLINE';e.ln2=L2;throw e}}
+      const st=CS.fstyle(meta&&meta.file);if(st){let ups=[];try{ups=await CS.logs(CS.months(2))}catch(e){}const mj=CS.styleMaj(ups);
+        if(mj[ln]&&mj[ln]!==st){const L2=Object.keys(mj).find(l=>l!==ln&&mj[l]===st);if(L2){const e=new Error('اسم الملف ده شكل ملفات خط '+L2+' مش خط '+ln);e.code='WRONGNAME';e.ln2=L2;throw e}}}}
     const d1=cfDay(mn),d2=cfDay(mx);let add=0,dup=0,fix=0;const gone=[],items=[],dirty=new Set(),M={};for(const d in old)M[d]=old[d].slice();
     // 1) مكالمات ليها رقم ثابت (UniqueID): موجودة بنفس البيانات = مكرر · موجودة ببيانات مختلفة (وقت/نوع اتقرا غلط قبل كده) = تتصلح
     const rest=[];calls.forEach(c=>{if(!c.u){rest.push(c);return}const o=oldU.get(c.u);
@@ -131,5 +136,14 @@ const CS={
     for(let i=0;i<items.length;i+=15)await CS.call({action:'batch',items:items.slice(i,i+15).map(x=>({path:x.path,data:x.data}))});
     // نتأكد إن اللي اتحفظ بيتقري تاني
     let back=-1;try{back=(await CS.list('calls/'+cfDay(mx).slice(0,7)+'/days')).length}catch(e){}
-    return {add,dup,fix,gone,back}}
+    return {add,dup,fix,gone,back}},
+  // شكل اسم الملف: موبايل بيطلّع «report_All…» (إنجليزي) وموبايل «report_الكل…» (عربي)
+  fstyle(n){n=String(n||'');return /الكل/.test(n)?'ar':/report_all|_all_/i.test(n)?'en':''},
+  styleMaj(ups){const c={};(ups||[]).forEach(u=>{const st=CS.fstyle(u.file);if(!st||!u.ln)return;const o=c[u.ln]=c[u.ln]||{ar:0,en:0};o[st]++});
+    const mj={};for(const l in c){const o=c[l];if(o.ar+o.en>=3&&Math.max(o.ar,o.en)>=(o.ar+o.en)*0.7)mj[l]=o.ar>o.en?'ar':'en'}return mj},
+  // ملف خط اترفع غلط على خط تاني قبل كده: المكالمة اللي متسجلة على الخطين بالظبط جوه مدة الملف ده → بتتحسب على خطها الصح بس (المخزن ما بيتغيرش)
+  fixCross(calls,ups){const mj=CS.styleMaj(ups),bad=[];(ups||[]).forEach(u=>{const st=CS.fstyle(u.file);if(!st||!u.ln||!mj[u.ln]||mj[u.ln]===st||!u.mn||!u.mx)return;
+      if(Object.keys(mj).some(l=>l!==u.ln&&mj[l]===st))bad.push(u)});
+    if(!bad.length)return calls;const K=new Map();calls.forEach(c=>{const k=c.ph+'|'+c.t+'|'+c.ty+'|'+c.dur;(K.get(k)||K.set(k,new Set()).get(k)).add(c.ln)});
+    let n=0;const out=calls.filter(c=>{if(!bad.some(u=>u.ln===c.ln&&c.t>=u.mn&&c.t<=u.mx))return true;if(K.get(c.ph+'|'+c.t+'|'+c.ty+'|'+c.dur).size<2)return true;n++;return false});CS.crossN=n;return out}
 };

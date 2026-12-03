@@ -17,7 +17,7 @@ const cfDB=(mode,fn)=>new Promise((res,rej)=>{let q;try{q=indexedDB.open('bodyfi
 const cfMM=()=>{let a=null,b=null;for(const c of CF.calls){if(a==null||c.t<a)a=c.t;if(b==null||c.t>b)b=c.t}CF.minT=a;CF.maxT=b;CF.idx=null;CF.spMap=null;CF.st=null;CF.rch=null};
 async function cfSave(){try{await cfDB('readwrite',s=>CF.calls.length||CF.files.length?s.put({v:1,calls:CF.calls,files:CF.files,map:CF.map,at:Date.now()},'log'):s.delete('log'));CF.saved=true}catch(e){console.warn(e);CF.saved=false}}
 CF.lines={};
-async function cfCloudLoad(){CF.calls=await CS.load(CS.months(4));CF.upl=await CS.logs(CS.months(2)).catch(()=>[]);CF.lines=await CS.lines();CF.cloud=true;CF.saved=false;cfMM()}
+async function cfCloudLoad(){CF.upl=await CS.logs(CS.months(4)).catch(()=>[]);CF.calls=CS.fixCross(await CS.load(CS.months(4)),CF.upl);CF.lines=await CS.lines();CF.cloud=true;CF.saved=false;cfMM()}
 CF.ready=(async()=>{try{if(CS.cfg()){await cfCloudLoad();try{const d=await cfDB('readonly',s=>s.get('log'));CF.local=d&&d.calls&&d.calls.length?d:null}catch(e){}}
     else{const d=await cfDB('readonly',s=>s.get('log'));if(d&&d.calls&&d.calls.length&&!CF.calls.length){CF.calls=d.calls;CF.files=d.files||[];CF.map=d.map||null;CF.saved=true;cfMM()}}}
   catch(e){console.warn(e);CF.cloudErr=e.message||String(e)}if(typeof S!=='undefined'&&(S.tab==='conf'||S.tab==='calls')&&typeof D!=='undefined'&&D)render()})();

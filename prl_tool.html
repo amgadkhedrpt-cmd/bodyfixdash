@@ -1647,8 +1647,19 @@ function ready() {
     rq = null; if (!S.loaded.cfg || !S.loaded.mon || !S.loaded.snap) return;
     if (!S.cfg) { $('#sync').textContent = 'محتاج إعداد'; S.tab = 'setup'; render(); return }
     const months = monthList(); if (!S.ym || !months.includes(S.ym)) { const withData = Object.keys(S.mon).sort().reverse()[0]; S.ym = withData || months[1] || months[0]; subSrc() }
-    fillMonth(); $('#sync').textContent = 'متحدّث'; S.P = null; render();
+    fillMonth(); $('#sync').textContent = 'متحدّث'; S.P = null; render(); autoPayTo();
   });
+}
+// 💳 طلبات «تحويل راتب» من الفورم مباشرة (من غير ما حد يرفع ملف): مرة واحدة كل ما الصفحة تتفتح — بتغيّر طريقة التحويل والرقم بس، مفيش مبالغ
+let payToDone = false;
+async function autoPayTo() {
+  if (payToDone || !S.cfg || S.canWrite === false) return; payToDone = true;
+  try {
+    const P = window.parent, get = P && P.prlGetJ, url = 'https://script.google.com/macros/s/AKfycbzy1UbUmQmVOLnrgP69vALV_RH8VlejQ5Npo9a9xS1u9Hhz5oRiPKF7GIgSVYAxCp_m/exec'; if (!get) return;
+    const d = await get(url, { action: 'getAll' }); const R = ((d && d.requests) || []).filter(r => /تحويل/.test(String(r._type || ''))); if (!R.length) return;
+    const keys = [...new Set(R.flatMap(r => Object.keys(r).filter(k => k[0] !== '_')))];
+    await syncPayTo({ 'تحويل راتب': [keys, ...R.map(r => keys.map(k => r[k] ?? ''))] }); S.P = null; render();
+  } catch (e) { console.warn('payTo auto', e); payToDone = false }
 }
 function monthList() { const now = new Date(); const cur = now.getFullYear() + '-' + pad(now.getMonth() + 1); const ks = new Set([...Object.keys(S.mon), addM(cur, -1), cur]); return [...ks].filter(k => /^\d{4}-\d{2}$/.test(k)).sort().reverse() }
 function fillMonth() { $('#monSel').innerHTML = monthList().map(k => `<option value="${k}" ${k === S.ym ? 'selected' : ''}>${ml(k)}${S.mon[k] && S.mon[k].status === 'closed' ? ' ✓' : ''}</option>`).join('') }
@@ -3427,8 +3438,8 @@ function payToFromSheet(sheets) {
 }
 async function syncPayTo(sheets) {
   const L = payToFromSheet(sheets); if (!L.length) return; const ch = [];
-  const emps = S.cfg.employees.map(e => { const t = L.find(x => x.emp === e.name); if (!t) return e; const o = e.payTo || {}; if (o.acct === t.acct && o.method === t.method) return e; if (o.date && t.date && t.date < o.date) return e;
-    ch.push(`${e.name}: ${t.method} ${t.acct}${o.acct ? ` (كان ${o.acct})` : ''}`); return { ...e, payTo: { method: t.method, acct: t.acct, date: t.date, note: `من فورم تحويل الراتب باسم "${t.from}"` } } });
+  const emps = S.cfg.employees.map(e => { const t = L.find(x => x.emp === e.name); if (!t) return e; const o = e.payTo || {}; if (o.acct === t.acct && o.method === t.method && e.instapay) return e; if (o.date && t.date && t.date < o.date) return e;   // اللي عامل طلب تحويل بيقبض تحويل (د. أمجد 2/12)
+    ch.push(`${e.name}: ${t.method} ${t.acct}${o.acct ? ` (كان ${o.acct})` : ''}`); return { ...e, instapay: true, payTo: { method: t.method, acct: t.acct, date: t.date, note: `من فورم تحويل الراتب باسم "${t.from}"` } } });
   if (!ch.length) return; if (await W(S.db.doc('cfg/main').set({ ...S.cfg, employees: emps }), 'اتحفظ')) { S.cfg.employees = emps; logChange('بيانات تحويل المرتب (من فورم الموارد البشرية)', '', ch.join(' · '), S.ym); toast(`بيانات تحويل جديدة: ${ch.join('، ')}`) }
 }
 // who is paid by InstaPay is a standing employee setting (cfg), so it carries to next months

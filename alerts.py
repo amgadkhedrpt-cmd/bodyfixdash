@@ -664,6 +664,43 @@ def build_alerts(appointments, now=None, packages=None):
         })
     kashf_pending.sort(key=lambda x: x["kashf_date"], reverse=True)
 
+    # ── 🆕 مريض جديد بيضيع: كشف (اتعمل) في آخر 30 يوم وما حضرش ولا جلسة بعده — تنبيه للمدير + مهمة لمسئولة المتابعات ──
+    #   nofu  = عدّى أكتر من 3 أيام ومفيش متابعة ولا ميعاد جاي
+    #   final = اتقفل «منقطع نهائي» قبل 3 متابعات ومن غير سبب مكتوب
+    #   far   = أقرب حاجة محجوزة (متابعة أو جلسة) بعد أكتر من 7 أيام
+    _NOISE = _re.compile(r"مش\s*بي?ت?رد|مبيردش|ما\s*بيردش|مش\s*بترد|مغلق|مقفول|منقطع\s*نهائ[يى]|متابع[هة]|[\d:/.\-_،,()]+|ص|م|am|pm", _re.I)
+    def _has_reason(n):
+        return len(_re.sub(r"\s+", "", _NOISE.sub(" ", n or ""))) >= 4
+    kashf_risk = []
+    by_pid = {}
+    for appts in patients_all.values():
+        if appts:
+            by_pid[appts[0]["pid"]] = appts
+    for x in kashf_pending:
+        if x["kashf_status"] != "Completed" or x["sessions_after"] or not (1 <= x["days_since"] <= 30):
+            continue
+        appts = by_pid.get(x["pid"]) or []
+        k0 = x["kashf_date"]
+        aft = sorted([a for a in appts if a["start"].isoformat() > k0 and a["status"] not in ("canceled", "cancelled", "note")], key=lambda a: a["start"])
+        fus = [a for a in aft if _fu_kind(a["type"])]
+        fut = [a for a in aft if a["start"].date() >= today and a["status"] not in NOT_FUTURE
+               and (_fu_kind(a["type"]) in ("fu", "inq") or _is_tx(a["type"]))]
+        finals = [a for a in fus if _fu_kind(a["type"]) == "final" and a["start"].date() <= today]
+        why, det = "", ""
+        if finals:
+            f0 = finals[0]
+            nfu = sum(1 for a in fus if _fu_kind(a["type"]) in ("fu", "inq") and a["start"] < f0["start"] and a["start"].date() <= today)
+            if nfu < 3 and not fut and not any(_has_reason(a.get("note")) for a in fus if a["start"] <= f0["start"]):
+                why, det = "final", f"اتقفل منقطع نهائي يوم {f0['start'].strftime('%d/%m')} بعد {nfu} متابعه بس ومن غير سبب"
+        elif not fut and not fus and x["days_since"] > 3:
+            why, det = "nofu", f"عدّى {x['days_since']} يوم ومحدش تابعه — لا متابعة ولا ميعاد"
+        elif fut and (fut[0]["start"].date() - today).days > 7:
+            n0 = fut[0]
+            why, det = "far", f"أقرب حاجة محجوزة «{n0['type']}» يوم {n0['start'].strftime('%d/%m')} (بعد {(n0['start'].date() - today).days} يوم)" + (f" — 📝 {(n0.get('note') or '')[:60]}" if (n0.get("note") or "").strip() else "")
+        if why:
+            kashf_risk.append({"name": x["name"], "phone": x["phone"], "pid": x["pid"], "doctor": x["doctor"], "branch": x["branch"],
+                               "kashf_date": k0, "days_since": x["days_since"], "pkg_size": x.get("pkg_size") or 0, "why": why, "detail": det})
+
     # ── المتابعات ──
     fu_from = today - timedelta(days=FU_WINDOW)
     fu_return, fu_calls, fu_order, fu_pool = [], [], [], []
@@ -2332,6 +2369,7 @@ def build_alerts(appointments, now=None, packages=None):
         "svc_gap": svc_gap,
         "noinv": _noinv(today),
         "kashf_pending": kashf_pending,
+        "kashf_risk": kashf_risk,
         "followups": followups,
         "sudden": sudden,
         "milestones": milestones,

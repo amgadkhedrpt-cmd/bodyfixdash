@@ -10435,13 +10435,13 @@ function alCacheGet(k,cb){ alCacheIDB(function(db){ if(!db) return cb(null); try
 function alCachePut(k,v){ alCacheIDB(function(db){ if(!db) return; try{ db.transaction('kv','readwrite').objectStore('kv').put(v,k); }catch(e){} }); }
 var AL_FROM_CACHE=false;
 function alertsLoad(){
-  if(!ALERTS_DATA&&!alertsLoad._c){ alertsLoad._c=1; alCacheGet('alerts',function(d){ if(d&&!ALERTS_DATA){ ALERTS_DATA=d; AL_FROM_CACHE=true; try{ alertsRender(); }catch(e){} try{ planRender(); }catch(e){} } }); }
+  if(!ALERTS_DATA&&!alertsLoad._c){ alertsLoad._c=1; alCacheGet('alerts',function(d){ if(d&&!ALERTS_DATA){ ALERTS_DATA=d; AL_FROM_CACHE=true; if(typeof MC!=='undefined') MC.ep=null; try{ alertsRender(); }catch(e){} try{ planRender(); }catch(e){} } }); }
   var bases=(typeof MED_URLS!=='undefined'?MED_URLS:[]).map(function(u){ return u.summary.replace(/summary\.json$/,'alerts.json'); });
   (function tryAt(i){
     if(i>=bases.length){ alertsRender(); return; }
     bfFetch(bases[i])
       .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.text(); })
-      .then(function(tx){ var hh=bfHash(tx); if(ALERTS_DATA&&!AL_FROM_CACHE&&hh===alertsLoad._h) return; var d=JSON.parse(tx); alertsLoad._h=hh; ALERTS_DATA=d; AL_FROM_CACHE=false; alCachePut('alerts',d); alertsRender(); try{ planRender(); }catch(e){} })
+      .then(function(tx){ var hh=bfHash(tx); if(ALERTS_DATA&&!AL_FROM_CACHE&&hh===alertsLoad._h) return; var d=JSON.parse(tx); alertsLoad._h=hh; ALERTS_DATA=d; AL_FROM_CACHE=false; if(typeof MC!=='undefined') MC.ep=null; alCachePut('alerts',d); alertsRender(); try{ planRender(); }catch(e){} })
       .catch(function(){ tryAt(i+1); });
   })(0);
 }
@@ -14264,7 +14264,16 @@ function mcName(ph){ return mcPt(ph).n; }
 /* جه العيادة بعد المكالمة الفايتة؟ يوم بعدها = أيوه · نفس اليوم = بس لو ساعة الزيارة بعد ساعة المكالمة (ربع ساعة سماح) · الساعة مش معروفة = بنعتبره جه */
 function mcCame(pt,t0){ var d=cfDay(t0); if(!pt.last||pt.last<d) return false; if(pt.last>d||!pt.lt) return true; return Date.parse(d+'T'+pt.lt+':00Z')>=t0-15*60e3; }
 /* لو بدأت بمكالمة مننا ما اتردتش وبعدين هو اتصل وفاتنا → المكالمة الفايتة دي تتحسب (من أول مرة فاتتنا) */
-function mcEp(){ if(!MC.ep&&MC.calls) MC.ep=cfEpisodes(MC.calls).E.map(function(e){ return e.s==='out'&&e.tM!=null?Object.assign({},e,{s:'miss',t0:e.tM,ln:e.lnM}):e; }); return MC.ep; }
+function mcEp(){ if(!MC.ep&&MC.calls){ MC.ep=cfEpisodes(MC.calls).E.map(function(e){ return e.s==='out'&&e.tM!=null?Object.assign({},e,{s:'miss',t0:e.tM,ln:e.lnM}):e; });
+    // 📞 نفس المريض بأرقامه التانية (الأساسي + Secondary no من Medicolize): لو اتكلمنا معاه من أي رقم فيهم بعد المكالمة الفايتة → اتقفلت
+    var PD=(ALERTS_DATA&&ALERTS_DATA.ph_dir)||{}, byPid={}, talk={};
+    Object.keys(PD).forEach(function(p){ (PD[p][3]||[]).forEach(function(id){ (byPid[id]=byPid[id]||[]).push(p); }); });
+    (MC.calls||[]).forEach(function(c){ if(cfTalk(c)) (talk[c.ph]=talk[c.ph]||[]).push(c); });
+    MC.ep.forEach(function(e){ if(e.s!=='miss'||e.tC!=null) return; var sib={};
+      ((PD[e.ph]||[])[3]||[]).forEach(function(id){ (byPid[id]||[]).forEach(function(p){ if(p!==e.ph) sib[p]=1; }); });
+      var best=null; Object.keys(sib).forEach(function(p){ (talk[p]||[]).forEach(function(c){ if(c.t>=e.t0&&(!best||c.t<best.t)) best=c; }); });
+      if(best){ e.tC=best.t; e.dC=best.dur||0; e.how=best.ty==='out'?'we':'he'; e.lnC=best.ln; e._alt=best.ph; } }); }
+  return MC.ep; }
 function mcCairoDay(ms){ return new Date(ms).toLocaleDateString('sv-SE',{timeZone:'Africa/Cairo'}); }
 /* الأرقام اللي فاتتنا على الخط ده ولسه ما حصلش كلام (ولا جه العيادة) — نفس اللي بيطلع مهام «📵» */
 function mcMissFor(ln,today){ mcEp(); if(!MC.ep) return [];
@@ -14326,7 +14335,7 @@ function mcTasks(today,act){
           var badC=!real&&(mst.s==='ref'||mst.s==='done');   // اتقفلت بإيد السكرتيرة (رفض / اتكلمنا / واتساب) ومفيش مكالمة اتردت في السجل
           if(badC) (MC.bad=MC.bad||{})[mk]={by:mst.by||'',ts:mst.ts||'',why:mst.reason||mst.note||'',ph:ph,nm:nm,br:br};
           var dur=function(d){ d=Math.round(d||0); return Math.floor(d/60)+':'+String(d%60).padStart(2,'0'); };
-          var tryL=(tr.tt[today]||[]).map(hm).join(' و'), logL=e.tC!=null?'<span style="color:var(--g)">✅ اتكلمنا '+(e.how==='we'?'(احنا رجعناله)':'(هو اتصل)')+' — '+alEsc(cfFmt(e.tC))+' · المدة '+dur(e.dC)+' دقيقة</span>'
+          var tryL=(tr.tt[today]||[]).map(hm).join(' و'), logL=e.tC!=null?'<span style="color:var(--g)">✅ اتكلمنا '+(e.how==='we'?'(احنا رجعناله)':'(هو اتصل)')+(e._alt?' على رقمه التاني '+alEsc(cfPh0(e._alt)):'')+' — '+alEsc(cfFmt(e.tC))+' · المدة '+dur(e.dC)+' دقيقة</span>'
             :e._bk?'<span style="color:var(--g)">✅ اتحجزله ميعاد على Medicolize بعد المكالمة الفايتة</span>'
             :e._came?'<span style="color:var(--g)">✅ جه العيادة</span>'
             :'<span style="color:var(--r)">❌ لسه ما ردش'+(tr.today?' — النهارده: '+tryL:'')+(tr.full.length?' · أيام اتعمل فيها محاولتين: '+tr.full.length+' من '+MC_DAYS:'')+'</span>';

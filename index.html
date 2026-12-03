@@ -13783,7 +13783,7 @@ function planTasks(useAll){
       '<button onclick="planSudX(\''+pa+'\',\''+today+'\',\'nopkg\',\''+nmq+'\',\''+phq+'\')" style="background:rgba(59,130,246,.15);border:1px solid var(--brd);color:var(--txt);border-radius:7px;padding:4px 10px;font-family:Cairo,sans-serif;font-size:.6rem;font-weight:700;cursor:pointer">'+SXL.nopkg+'</button>'+
       (warnPrev.length?'<span style="font-size:.6rem;color:var(--r);align-self:center">⚠️ اتنبّه قبل كده يوم '+alEsc(alFmtDay(warnPrev[warnPrev.length-1]))+' — المرة دي لازم الخصم</span>':
        '<button onclick="planSudX(\''+pa+'\',\''+today+'\',\'warn\',\''+nmq+'\',\''+phq+'\')" style="background:rgba(245,158,11,.15);border:1px solid var(--brd);color:var(--txt);border-radius:7px;padding:4px 10px;font-family:Cairo,sans-serif;font-size:.6rem;font-weight:700;cursor:pointer">'+SXL.warn+'</button>')+'</div>'):'';
-    add('office',{grp:['sudden'], sys:done?(ns?'✋ مش مفاجئ — '+(ns.why||''):sx&&!ded?'اسم الموعد اتغير + ✋ '+SXL[sx.t]:'كل الخطوات اتعملت'):'', what:done?('اسم الموعد اتغير لـ الغاء مفاجئ على Medicolize'+(second?(ded?' + اتخصمت الجلسة':sx?' · '+SXL[sx.t]+' ('+(sx.by||'')+')':''):'')):'', key:k, icon:'⚡',
+    add('office',{grp:['sudden'], sys:done?(ns?'✋ مش مفاجئ — '+(ns.why||''):sx&&!ded?'اسم الموعد اتغير + ✋ '+SXL[sx.t]:'كل الخطوات اتعملت'):'', what:done?(ns?'✋ مش مفاجئ — '+(ns.why||'')+' ('+(ns.by||'')+')':'اسم الموعد اتغير لـ الغاء مفاجئ على Medicolize'+(second?(ded?' + اتخصمت الجلسة':sx?' · '+SXL[sx.t]+' ('+(sx.by||'')+')':''):'')):'', key:k, icon:'⚡',
       sys0:sx?1:0, kind:(x.kind==='noshow'?'No Show':'اعتذار مفاجئ')+' النهارده — '+(second?'<b style="color:var(--r)">مرة '+(n+1)+' (خصم جلسة)</b>':'<b>أول مرة</b>'),
       name:x.name, phone:x.phone, br:brOf(x),
       lines:[alEsc(x.type)+' '+alEsc(planT(x.date))+' مع '+alEsc(doc(x.doctor))+(n?' · مرات قبل كده: '+x.prior_sudden.map(alFmtDay).join('، '):''),
@@ -13893,10 +13893,20 @@ function planTasks(useAll){
       if(x.g==='call'&&x.p&&(((D.plan||{}).fu_last||{})[x.p]||'')>d) return;   // 📞 بعدها متابعة اتعملت أو اتحجزت → اتحلت (والعلامة القديمة «ترتيب غلط» تتشال)
       add(x.s||'rec',{grp:[x.g], pg:x.g, pown:x.o, past:d, key:'past|'+d+'|'+x.k, icon:(PLAN_GT[x.g]||['⏪'])[0], name:x.n, pid:x.p||'', phone:x.ph||'', br:x.b,
         kind:alEsc(x.kd||(PLAN_GT[x.g]||['',''])[1])+' <span style="background:rgba(245,158,11,.18);color:#f59e0b;border-radius:6px;padding:0 6px;font-size:.58rem">⏪ من '+alEsc(alFmtDay(d))+'</span>',
-        lines:x.l?[alEsc(x.l)]:[]}); }); }); });
+        lines:(x.l?[alEsc(x.l)]:[]).concat(x.g==='sudden'&&x.p?[planSudPastBtns(x,d)]:[])}); }); }); });
   }catch(e){ console.log('past',e); }
   return T;
 }
+/* ⚡ مهمة اعتذار مفاجئ من يوم فات: نفس زراير اليوم نفسه (مش مفاجئ / لا يوجد باقة / تم التنبيه) — بتتسجل على يوم الموعد */
+function planSudPastBtns(x,d){
+  var z=(D_PLAN_SUD()||[]).filter(function(q){ return q.pid===x.p&&String(q.date||'').slice(0,10)===d; })[0]||{};
+  var second=(z.prior_sudden||[]).length>=1, pa=String(x.p).replace(/'/g,''), nmq=alEsc(x.n||'').replace(/'/g,''), phq=String(x.ph||'').replace(/'/g,'');
+  var B=function(t,lbl,bg){ return '<button onclick="planSudX(\''+pa+'\',\''+d+'\',\''+t+'\',\''+nmq+'\',\''+phq+'\')" style="background:'+bg+';border:1px solid var(--brd);color:var(--txt);border-radius:7px;padding:4px 10px;font-family:Cairo,sans-serif;font-size:.6rem;font-weight:700;cursor:pointer">'+lbl+'</button>'; };
+  return '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px" onclick="event.stopPropagation()">'+
+    '<span style="font-size:.6rem;color:var(--mute);align-self:center">'+(z.converted?'✅ الاسم اتغير على Medicolize':'⬜ اسم الموعد لسه ما اتغيرش لـ«الغاء مفاجئ» على Medicolize')+(second?' · مرة تانية = خصم':'')+'</span>'+
+    B('notsud','🙅 مش مفاجئ (بسبب)','rgba(16,185,129,.12)')+(second?B('nopkg','📭 لا يوجد باقة للخصم','rgba(59,130,246,.15)')+B('warn','⚠️ تم التنبيه — المرة الجاية خصم','rgba(245,158,11,.15)'):'')+'</div>';
+}
+function D_PLAN_SUD(){ try{ return (typeof ALERTS_DATA!=='undefined'&&ALERTS_DATA&&ALERTS_DATA.sudden)||[]; }catch(e){ return []; } }
 /* ⏪ المهام اللي فاتت: آخر 7 أيام قبل النهارده */
 var PLAN_MGR_NAME='د. أمجد';   // 👔 تنبيهات للمدير بس (مش على السكرتارية ومش في نسبتهم)
 var PLAN_SUMS={}, PLAN_PAST_LAST={}, PLAN_PAST_AT=0, PLAN_DAY='', PLAN_DAYBAR='';

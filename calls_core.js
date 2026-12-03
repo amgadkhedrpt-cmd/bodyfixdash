@@ -66,8 +66,8 @@ async function cfReadFile(file,prevMap,loadX){let rows;
   return cfParse(rows,prevMap)}
 // «مرة ما اتكلمناش»: بتبدأ بمكالمة من غير كلام (فاتتنا / اتصلنا وما ردش) وبتخلص عند أول مكالمة اتكلمنا فيها (أي اتجاه، أي خط)
 const cfTalk=c=>c.dur>0&&c.ty!=='miss';
-function cfEpisodes(calls){const by={},E=[];calls.forEach(c=>(by[c.ph]=by[c.ph]||[]).push(c));
-  for(const ph in by){const L=by[ph].sort((a,b)=>a.t-b.t);let e=null,lt=null;
+function cfEpisodes(calls){const by={},E=[];calls.forEach(c=>(by[c.ph]=by[c.ph]||[]).push(c));   // نفس الدقيقة: الفايتة قبل المكالمة اللي اتردت
+  for(const ph in by){const L=by[ph].sort((a,b)=>a.t-b.t||cfTalk(a)-cfTalk(b));let e=null,lt=null;
     for(const c of L){if(cfTalk(c)){lt=c.t;if(e){e.tC=c.t;e.dC=c.dur||0;e.how=c.ty==='out'?'we':'he';e.lnC=c.ln;E.push(e);e=null}continue}
       if(!e)e={ph,t0:c.t,s:c.ty==='out'?'out':'miss',ln:c.ln,nO:0,nI:0,pT:lt};
       if(c.ty==='out'){e.nO++;if(e.tA==null&&e.s==='miss')e.tA=c.t}else e.nI++;e.last=c.t}

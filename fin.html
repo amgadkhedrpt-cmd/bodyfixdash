@@ -545,6 +545,8 @@ function render(){
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tab));
   {const cb=document.querySelector('#tabs button[data-t="'+S.tab+'"]');$('#navCur').textContent=cb?cb.textContent:'الملخص';document.body.classList.toggle('prl-mode',S.tab==='prl')}
   for(const k in CH){CH[k].destroy();delete CH[k]}
+  // القسم لسه ملفه ما وصلش: بدل ما يعرض الملخص مكانه (لخبطة) بيقول إنه بيحمّل، ويفتح لوحده أول ما يوصل
+  if(!VIEWS[S.tab]&&document.querySelector('#tabs button[data-t="'+S.tab+'"]')){$('#main').innerHTML=window.FIN_JS_DONE?'<div class="card">⚠️ القسم ده ما اتحمّلش — اعمل ريفرش للصفحة. لو فضل كده صوّر الشاشة وابعتها.</div>':'<div class="card">⏳ القسم ده لسه بيحمّل… هيفتح لوحده أول ما يخلص.</div>';return}
   const [v,c]=VIEWS[S.tab]||VIEWS.sum;
   try{$('#main').innerHTML=v();if(c)c()}catch(e){console.error(e);$('#main').innerHTML=`<div class="card">حصل خطأ في العرض: ${esc(e.message)}</div>`}
 }
@@ -576,10 +578,10 @@ document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const c=curK(),f
     el.innerHTML='⚠️ في جزء من الصفحة ما اشتغلش — صوّر السطر ده وابعته: '+L.map(([f,m])=>'<b dir="ltr">'+f+'</b> ('+String(m).replace(/</g,'&lt;').slice(0,160)+')').join(' · ')};
   window.addEventListener('error',e=>{const f=String(e.filename||'').split('/').pop().split('?')[0];if(f&&files.includes(f)){bad[f]=e.message||'error';show()}},true);
   const load=(f,tries)=>new Promise(res=>{const sc=document.createElement('script');sc.async=false;sc.src=f+'?v='+v+(tries?'&r='+tries:'');
-    sc.onload=()=>{if(bad[f]==='ما اتحمّلش')delete bad[f];show();res()};
+    sc.onload=()=>{if(bad[f]==='ما اتحمّلش')delete bad[f];show();try{if(D&&VIEWS[S.tab]&&/لسه بيحمّل|ما اتحمّلش/.test($('#main').textContent.slice(0,80)))render()}catch(x){}res()};
     sc.onerror=()=>{try{sc.remove()}catch(x){}if(tries<1)setTimeout(()=>load(f,tries+1).then(res),1500);else{bad[f]='ما اتحمّلش';show();res()}};document.body.appendChild(sc)});
   // كلهم بيتنزلوا مع بعض (async=false = بيشتغلوا بنفس الترتيب) بدل واحد ورا التاني
-  const js0=performance.now();Promise.all(files.map(f=>load(f,0))).then(()=>{FIN_T.js=performance.now()-js0;if(D)render();finTm()})})();
+  const js0=performance.now();Promise.all(files.map(f=>load(f,0))).then(()=>{FIN_T.js=performance.now()-js0;window.FIN_JS_DONE=1;if(D)render();finTm()})})();
 </script>
 </body>
 </html>

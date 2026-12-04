@@ -170,19 +170,27 @@ async function openWith(key,j){
 // ⏱ وقت كل خطوة (عشان لو الصفحة بطّأت نعرف فين بالظبط)
 const FIN_T={t0:performance.now()};
 function finTm(){const el=$('#finTm');if(!el)return;const s=x=>x==null?'…':(x/1000).toFixed(1)+' ث',T=FIN_T;
-  el.textContent='⏱ التحميل '+s(T.dl)+(T.src?' ('+T.src+')':'')+' · فك التشفير '+s(T.dec)+' · الأقسام '+s(T.js)}
-// 📥 بيطلب الملف من المكانين في نفس الوقت (GitHub raw + نسخة الموقع) وياخد أول واحد يوصل كامل.
-// لو الاتنين ما خلصوش في 30 ثانية → يلغي ويجرّب تاني مرة.
+  el.textContent='⏱ التحميل '+s(T.dl)+(T.src?' ('+T.src+')':'')+' · فك التشفير '+s(T.dec)+' · الأقسام '+s(T.js);
+  let w=$('#finMiss');if(T.miss&&T.miss.length){if(!w){w=document.createElement('div');w.id='finMiss';w.style.cssText='background:#7f1d1d;color:#fff;font:13px/1.6 system-ui;padding:6px 10px;border-radius:8px;margin-top:4px';el.after(w)}
+    w.textContent='⚠️ '+(T.miss.includes('fin.enc')?'بيانات الشهور اللي فاتت':'بيانات الشهر ده')+' ما وصلتش (النت بطيء) — الأرقام ناقصة. اعمل ريفرش.'}else if(w)w.remove()}
+// 📥 بيطلب الملف من GitHub الأول. لو ما خلصش في 8 ثواني (أو وقع) بيبدأ كمان من نسخة الموقع، وياخد اللي يخلص الأول.
+// مفيش حد أقصى طول ما التحميل ماشي — بيلغي بس لو وقف خالص 20 ثانية من غير ولا بايت. ولو الاتنين وقعوا بيعيد مرة.
+function fetchOne(u,ac){return new Promise((res,rej)=>{let st;const kick=()=>{clearTimeout(st);st=setTimeout(()=>{try{ac.abort()}catch(e){}rej(new Error('stall'))},20000)};kick();
+  fetch(u,{cache:'no-cache',signal:ac.signal}).then(async r=>{if(!r.ok)throw new Error('http '+r.status);kick();
+    const rd=r.body&&r.body.getReader?r.body.getReader():null,ch=[];
+    if(rd){for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);kick()}}else ch.push(await r.arrayBuffer());
+    clearTimeout(st);const j=JSON.parse(await new Blob(ch).text());if(!j||!j.data)throw new Error('bad');res(j)}).catch(e=>{clearTimeout(st);rej(e)})})}
 async function fetchEnc(name){
-  const src=[['raw','https://raw.githubusercontent.com/amgadkhedrpt-cmd/bodyfixdash/main/data/'+name],['site','data/'+name+'?v='+Date.now()]];
+  const src=[['GitHub','https://raw.githubusercontent.com/amgadkhedrpt-cmd/bodyfixdash/main/data/'+name],['الموقع','data/'+name+'?v='+Date.now()]];
   for(let tr=0;tr<2;tr++){
-    const ac=src.map(()=>new AbortController());let tm;
-    const one=([k,u],i)=>fetch(u,{cache:'no-cache',signal:ac[i].signal}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(j=>{if(!j||!j.data)throw new Error('bad');return [k,j]});
-    try{
-      const [k,j]=await Promise.race([Promise.any(src.map(one)),new Promise((_,rej)=>{tm=setTimeout(()=>rej(new Error('timeout')),30000)})]);
-      clearTimeout(tm);ac.forEach(a=>{try{a.abort()}catch(e){}});
-      if(name==='fin.enc')FIN_T.src=k==='raw'?'GitHub':'الموقع';return j;
-    }catch(e){clearTimeout(tm);ac.forEach(a=>{try{a.abort()}catch(x){}});console.warn('fetchEnc',name,tr,e)}
+    const acs=[];let late;
+    try{const [k,j]=await new Promise((res,rej)=>{let started=0,failed=0,won=false;
+        const go=i=>{if(won||acs[i])return;const ac=acs[i]=new AbortController();started++;
+          fetchOne(src[i][1],ac).then(j=>{if(won)return;won=true;clearTimeout(late);acs.forEach(a=>{if(a&&a!==ac)try{a.abort()}catch(e){}});res([src[i][0],j])},
+            e=>{console.warn('fetchEnc',name,src[i][0],e&&e.message);failed++;if(i===0)go(1);if(!won&&failed>=started&&acs[1])rej(e)})};
+        go(0);late=setTimeout(()=>go(1),8000)});
+      if(name==='fin.enc')FIN_T.src=k;return j;
+    }catch(e){clearTimeout(late);acs.forEach(a=>{try{a&&a.abort()}catch(x){}})}
   }
   return null;
 }
@@ -197,7 +205,7 @@ function applyToday(out,T){const m=T.day.slice(0,7),dc={pay:'createdAt',apt:'sta
   out.todayAt=T.at;out.at=T.at}
 async function unlock(pw,saved){
   const say=t=>{const b=$('#unlockBtn');if(b&&pw)b.textContent=t};say('بيحمّل البيانات…');
-  FIN_T.t0=performance.now();const files=await Promise.all(['fin.enc','fin_c.enc'].map(fetchEnc));FIN_T.dl=performance.now()-FIN_T.t0;say('بيفك التشفير…');const t1=performance.now();
+  FIN_T.t0=performance.now();const files=await Promise.all(['fin.enc','fin_c.enc'].map(fetchEnc));FIN_T.miss=['fin.enc','fin_c.enc'].filter((n,i)=>!files[i]);FIN_T.dl=performance.now()-FIN_T.t0;say('بيفك التشفير…');const t1=performance.now();
   if(!files.some(Boolean))throw new Error('nofile');
   const keys={},parts=[];
   for(const j of files){if(!j)continue;let key;

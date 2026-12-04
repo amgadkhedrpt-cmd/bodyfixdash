@@ -91,7 +91,7 @@ details summary{cursor:pointer;font-weight:700}
 <div id="app" hidden>
 <header>
   <div class="logo"><b>BODY</b><b>FIX</b></div>
-  <div style="flex:1;min-width:160px"><div style="font-weight:800">📊 التحليلات المالية</div><div class="sub" id="asOf"></div></div>
+  <div style="flex:1;min-width:160px"><div style="font-weight:800">📊 التحليلات المالية</div><div class="sub" id="asOf"></div><div class="sub" id="finTm" style="font-size:11px;opacity:.7"></div></div>
   <div class="bar" style="margin:0">
     <select id="fBranch" aria-label="الفرع"><option value="haram">BODYFIX Center — الهرم</option><option value="dokki">FIX ZONE — الدقي</option><option value="both">الفرعين مع بعض</option></select>
     <label class="sub">من <input type="month" id="fFrom"></label>
@@ -167,9 +167,23 @@ async function openWith(key,j){
   const ds=new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'));
   return JSON.parse(await new Response(ds).text());
 }
+// ⏱ وقت كل خطوة (عشان لو الصفحة بطّأت نعرف فين بالظبط)
+const FIN_T={t0:performance.now()};
+function finTm(){const el=$('#finTm');if(!el)return;const s=x=>x==null?'…':(x/1000).toFixed(1)+' ث',T=FIN_T;
+  el.textContent='⏱ التحميل '+s(T.dl)+(T.src?' ('+T.src+')':'')+' · فك التشفير '+s(T.dec)+' · الأقسام '+s(T.js)}
+// 📥 بيطلب الملف من المكانين في نفس الوقت (GitHub raw + نسخة الموقع) وياخد أول واحد يوصل كامل.
+// لو الاتنين ما خلصوش في 30 ثانية → يلغي ويجرّب تاني مرة.
 async function fetchEnc(name){
-  const urls=['https://raw.githubusercontent.com/amgadkhedrpt-cmd/bodyfixdash/main/data/'+name,'data/'+name];
-  for(const u of urls){try{const r=await fetch(u,{cache:'no-cache'});if(r.ok)return await r.json()}catch(e){}}
+  const src=[['raw','https://raw.githubusercontent.com/amgadkhedrpt-cmd/bodyfixdash/main/data/'+name],['site','data/'+name+'?v='+Date.now()]];
+  for(let tr=0;tr<2;tr++){
+    const ac=src.map(()=>new AbortController());let tm;
+    const one=([k,u],i)=>fetch(u,{cache:'no-cache',signal:ac[i].signal}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(j=>{if(!j||!j.data)throw new Error('bad');return [k,j]});
+    try{
+      const [k,j]=await Promise.race([Promise.any(src.map(one)),new Promise((_,rej)=>{tm=setTimeout(()=>rej(new Error('timeout')),30000)})]);
+      clearTimeout(tm);ac.forEach(a=>{try{a.abort()}catch(e){}});
+      if(name==='fin.enc')FIN_T.src=k==='raw'?'GitHub':'الموقع';return j;
+    }catch(e){clearTimeout(tm);ac.forEach(a=>{try{a.abort()}catch(x){}});console.warn('fetchEnc',name,tr,e)}
+  }
   return null;
 }
 function merge(parts){const out={v:1,start:'2024-06',branches:{},kinds:{},at:''};
@@ -183,7 +197,7 @@ function applyToday(out,T){const m=T.day.slice(0,7),dc={pay:'createdAt',apt:'sta
   out.todayAt=T.at;out.at=T.at}
 async function unlock(pw,saved){
   const say=t=>{const b=$('#unlockBtn');if(b&&pw)b.textContent=t};say('بيحمّل البيانات…');
-  const files=await Promise.all(['fin.enc','fin_c.enc'].map(fetchEnc));say('بيفك التشفير…');
+  FIN_T.t0=performance.now();const files=await Promise.all(['fin.enc','fin_c.enc'].map(fetchEnc));FIN_T.dl=performance.now()-FIN_T.t0;say('بيفك التشفير…');const t1=performance.now();
   if(!files.some(Boolean))throw new Error('nofile');
   const keys={},parts=[];
   for(const j of files){if(!j)continue;let key;
@@ -193,7 +207,7 @@ async function unlock(pw,saved){
     parts.push(await openWith(key,j));
     keys[j.salt]=btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.exportKey('raw',key))))}
   if(pw&&$('#keep').checked){try{sessionStorage.setItem('fin_k',JSON.stringify(keys))}catch(e){}}
-  const out=merge(parts);
+  const out=merge(parts);FIN_T.dec=performance.now()-t1;
   // 🕒 ملف النهارده (بيتحدث كل نص ساعة): مدفوعات ومواعيد النهارده بس
   try{const tj=await fetchEnc('fin_today.enc');if(tj){let key;if(saved&&saved[tj.salt])key=await crypto.subtle.importKey('raw',b64(saved[tj.salt]),{name:'AES-GCM'},true,['decrypt']);else if(pw)key=await deriveKey(pw,b64(tj.salt),tj.iter||250000);
     if(key){const T=await openWith(key,tj);keys[tj.salt]=btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.exportKey('raw',key))));if(pw&&$('#keep').checked){try{sessionStorage.setItem('fin_k',JSON.stringify(keys))}catch(e){}}
@@ -540,7 +554,7 @@ function start(){
   const first=D.months[0]||RAW.start||'2024-06',last=curK();
   $('#asOf').textContent='آخر تحديث: '+(RAW.at?new Date(RAW.at).toLocaleString('ar-EG',{timeZone:'Africa/Cairo',dateStyle:'medium',timeStyle:'short'}):'—')+' · البيانات من '+ml(first);
   $('#fFrom').min=$('#fTo').min=first;$('#fFrom').max=$('#fTo').max=last;$('#fBranch').value=S.b;
-  S.from=first;S.to=last;$('#fFrom').value=first;$('#fTo').value=last;render();
+  S.from=first;S.to=last;$('#fFrom').value=first;$('#fTo').value=last;render();finTm();
 }
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;S.tab=b.dataset.t;try{localStorage.setItem('fin_tab',S.tab)}catch(x){}navOpen(false);render();window.scrollTo(0,0)});
 function navOpen(on){$('#tabs').classList.toggle('open',on);$('#navBtn').setAttribute('aria-expanded',on?'true':'false')}
@@ -561,10 +575,11 @@ document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const c=curK(),f
     if(!el){el=document.createElement('div');el.id='jsErr';el.style.cssText='position:fixed;bottom:0;left:0;right:0;z-index:9999;background:#7f1d1d;color:#fff;font:12px/1.6 system-ui;padding:6px 10px;direction:rtl';document.body.appendChild(el)}
     el.innerHTML='⚠️ في جزء من الصفحة ما اشتغلش — صوّر السطر ده وابعته: '+L.map(([f,m])=>'<b dir="ltr">'+f+'</b> ('+String(m).replace(/</g,'&lt;').slice(0,160)+')').join(' · ')};
   window.addEventListener('error',e=>{const f=String(e.filename||'').split('/').pop().split('?')[0];if(f&&files.includes(f)){bad[f]=e.message||'error';show()}},true);
-  const load=(f,tries)=>new Promise(res=>{const sc=document.createElement('script');sc.src=f+'?v='+v+(tries?'&r='+tries:'');
+  const load=(f,tries)=>new Promise(res=>{const sc=document.createElement('script');sc.async=false;sc.src=f+'?v='+v+(tries?'&r='+tries:'');
     sc.onload=()=>{if(bad[f]==='ما اتحمّلش')delete bad[f];show();res()};
     sc.onerror=()=>{try{sc.remove()}catch(x){}if(tries<1)setTimeout(()=>load(f,tries+1).then(res),1500);else{bad[f]='ما اتحمّلش';show();res()}};document.body.appendChild(sc)});
-  const next=()=>{if(i>=files.length){if(D)render();return}load(files[i++],0).then(next)};next()})();
+  // كلهم بيتنزلوا مع بعض (async=false = بيشتغلوا بنفس الترتيب) بدل واحد ورا التاني
+  const js0=performance.now();Promise.all(files.map(f=>load(f,0))).then(()=>{FIN_T.js=performance.now()-js0;if(D)render();finTm()})})();
 </script>
 </body>
 </html>

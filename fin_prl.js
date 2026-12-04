@@ -3,6 +3,16 @@
 // شيت الغيابات وطلبات الإجازات (من نفس السكريبتات بتاعة الداشبورد)، وأخطاء الكومبليت (اللقطة الليلية أو ملفات بترفعها).
 // الإعدادات والمرتبات بتتحفظ مشفّرة بنفس باسورد الصفحة في شيت التحصيل (مسار prl/…) — مش في شيت الطلبات عشان الداشبورد يفضل خفيف.
 // قفل الشهر: بيثبّت الأرقام والقواعد وبروفايل كل موظف وقتها؛ أي تعديل بعد كده في Medicolize ما بيأثرش لحد ما تفتحه بإيدك.
+
+// 🔑 أدوات التشفير بتاعة المرتبات جوه الملف ده نفسه — نفس اللي في fin_nut.js بالظبط (نفس الباسورد ونفس المفتاح)، علشان المرتبات تفتح حتى لو الملف التاني ما اتحمّلش
+const PRL_REQ='https://script.google.com/macros/s/AKfycbzy1UbUmQmVOLnrgP69vALV_RH8VlejQ5Npo9a9xS1u9Hhz5oRiPKF7GIgSVYAxCp_m/exec';
+const prlU8b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)};
+async function prlKdf(pw,salt){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b64(salt),iterations:250000},base,{name:'AES-GCM',length:256},true,['encrypt','decrypt'])}
+async function prlGz(str){const s=new Blob([new TextEncoder().encode(str)]).stream().pipeThrough(new CompressionStream('gzip'));return new Uint8Array(await new Response(s).arrayBuffer())}
+async function prlUngz(u){const s=new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'));return await new Response(s).text()}
+const prlToday=()=>new Date().toLocaleString('sv-SE',{timeZone:'Africa/Cairo'}).slice(0,10);
+
 'use strict';
 const PRL={st:'',busy:false,loaded:false,cfg:null,mons:{},ym:'',sub:'tool',P:null,Pym:'',dirty:false,emp:null,ext:{},pend:{},hist:null};
 const PRL_FROM='2026-10';
@@ -27,7 +37,7 @@ const prlDoc=j=>{let d=j&&j.doc;if(d&&d.data&&typeof d.data==='object'&&!('s' in
 async function prlGet(name){const m=prlDoc(await prlCall({action:'get',path:'prl/m/'+name}));if(!m||!m.n)return null;
   const parts=await Promise.all(Array.from({length:m.n},(_,i)=>prlCall({action:'get',path:`prl/c/${name}/${m.slot}/${i}`}).then(j=>(prlDoc(j)||{}).s||'')));
   const ct=parts.join('');if(ct.length!==m.len)throw new Error('partial '+name);
-  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(m.iv)},PRL.key,b64(ct));const js=await ungz(new Uint8Array(pt));(PRL.known=PRL.known||{})[name]=m.at;(PRL.fp=PRL.fp||{})[name]=prlFp(js);return Object.assign(JSON.parse(js),{_slot:m.slot,_at:m.at})}
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(m.iv)},PRL.key,b64(ct));const js=await prlUngz(new Uint8Array(pt));(PRL.known=PRL.known||{})[name]=m.at;(PRL.fp=PRL.fp||{})[name]=prlFp(js);return Object.assign(JSON.parse(js),{_slot:m.slot,_at:m.at})}
 function prlFp(t){let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return t.length+':'+h}
 // one save at a time: two overlapping saves of the same month once left the card from one and the pieces from the other (Nov, 1/12)
 function prlPut(name,obj,say){const run=()=>prlPut0(name,obj,say);const p=(PRL.saveQ||Promise.resolve()).then(run,run);PRL.saveQ=p.catch(()=>{});return p}
@@ -37,10 +47,10 @@ async function prlPut0(name,obj,say){if(!PRL.keyOk)throw new Error('المفتا
   // saved from somewhere else (Claude, another tab or device) after this page read it → don't write over it
   const mine=(PRL.known||{})[name]!==undefined?PRL.known[name]:obj._at;if(cur&&cur.n&&cur.at!==mine){const myFp=(PRL.fp||{})[name];let same=false;try{const sv=await prlGet(name);if(sv){delete sv._slot;delete sv._at}same=!!myFp&&PRL.fp[name]===myFp}catch(e){}if(!same){PRL.badDocs=[...new Set([...(PRL.badDocs||[]),name])];const tt=v=>{try{return new Date(v).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit',second:'2-digit'})}catch(e){return v}};alert('البيانات دي اتعدّلت من مكان تاني بعد ما فتحت الصفحة، فالحفظ اتمنع عشان ما يمسحش التعديل ده. اعمل تحديث للصفحة وبعدين عدّل.\n('+name+' · آخر حفظ على السيرفر '+tt(cur.at)+' · الصفحة كانت فاكرة '+tt(mine)+')');throw new Error('conflict: '+name)}PRL.known[name]=cur.at}
   const o=Object.assign({},obj);const slot=cur&&cur.slot==='A'?'B':'A';delete o._slot;delete o._at;
-  const iv=crypto.getRandomValues(new Uint8Array(12));const s=u8b64(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},PRL.key,await gz(JSON.stringify(o)))));
+  const iv=crypto.getRandomValues(new Uint8Array(12));const s=prlU8b64(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},PRL.key,await prlGz(JSON.stringify(o)))));
   const CH=40000,n=Math.max(1,Math.ceil(s.length/CH)),items=Array.from({length:n},(_,i)=>({path:`prl/c/${name}/${slot}/${i}`,data:{s:s.slice(i*CH,(i+1)*CH)}}));
   for(let i=0;i<items.length;i+=6){if(say)say(`بيحفظ… ${Math.min(i+6,items.length)}/${items.length}`);await prlCall({action:'batch',items:items.slice(i,i+6)})}
-  const at=new Date().toISOString();await prlCall({action:'batch',items:[{path:'prl/m/'+name,data:{v:1,slot,n,len:s.length,iv:u8b64(iv),at}}]});
+  const at=new Date().toISOString();await prlCall({action:'batch',items:[{path:'prl/m/'+name,data:{v:1,slot,n,len:s.length,iv:prlU8b64(iv),at}}]});
   // read it back: the card must be ours and the pieces must add up — otherwise say so now, not next time it's opened
   const chk=prlDoc(await prlCall({action:'get',path:'prl/m/'+name}))||{};const got=(await Promise.all(items.map(x=>prlCall({action:'get',path:x.path}).then(j=>((prlDoc(j)||{}).s||'').length)))).reduce((a,b)=>a+b,0);
   if(chk.at!==at||got!==s.length){PRL.badDocs=[...new Set([...(PRL.badDocs||[]),name])];alert('الحفظ ما اكتملش صح ('+name+'). ما تعدّلش حاجة تانية وكلّم Claude.');throw new Error('verify failed: '+name)}
@@ -57,15 +67,15 @@ async function prlKeyInit(pw,saved){PRL.keyBusy=true;PRL.keySt='';PRL.keyOk=fals
     if(!salt){   // never make a new salt while payroll data exists — that would lock it forever
       const im=prlDoc(await prlCall({action:'get',path:'prl/m/idx'}));
       if(im&&im.n){PRL.keySt='err:مفتاح المرتبات مش لاقيه في الشيت — ما تعدّلش حاجة وكلّم Claude';return}
-      if(!pw){PRL.keySt='lock';return}salt=u8b64(crypto.getRandomValues(new Uint8Array(16)));await prlCall({action:'batch',items:[{path:'prl/m/salt',data:{salt,at:new Date().toISOString()}}]})}
-    if(ss['prl:'+salt])PRL.key=await imp(ss['prl:'+salt]);else if(pw)PRL.key=await cfgKeyFrom(pw,salt);else{PRL.keySt='lock';return}
+      if(!pw){PRL.keySt='lock';return}salt=prlU8b64(crypto.getRandomValues(new Uint8Array(16)));await prlCall({action:'batch',items:[{path:'prl/m/salt',data:{salt,at:new Date().toISOString()}}]})}
+    if(ss['prl:'+salt])PRL.key=await imp(ss['prl:'+salt]);else if(pw)PRL.key=await prlKdf(pw,salt);else{PRL.keySt='lock';return}
     let ok=await prlKeyOk(PRL.key);
     if(ok==='bad'){   // the salt in the sheet got replaced: try keys this browser still remembers, and put the right salt back
       for(const [k,v] of Object.entries(ss)){if(!k.startsWith('prl:')||k==='prl:'+salt)continue;try{const kk=await imp(v);if(await prlKeyOk(kk)==='ok'){
         await prlCall({action:'batch',items:[{path:'prl/m/salt',data:{salt:k.slice(4),at:new Date().toISOString(),restored:true}}]});salt=k.slice(4);PRL.key=kk;ok='ok';break}}catch(e){}}}
     if(ok==='bad'){PRL.key=null;PRL.keySt='err:مفتاح المرتبات مش بيفتح البيانات — ما تعدّلش حاجة وكلّم Claude';return}
     PRL.keyOk=true;
-    try{const k=JSON.parse(sessionStorage.getItem('fin_k')||'null')||{};k['prl:'+salt]=u8b64(new Uint8Array(await crypto.subtle.exportKey('raw',PRL.key)));sessionStorage.setItem('fin_k',JSON.stringify(k))}catch(e){}
+    try{const k=JSON.parse(sessionStorage.getItem('fin_k')||'null')||{};k['prl:'+salt]=prlU8b64(new Uint8Array(await crypto.subtle.exportKey('raw',PRL.key)));sessionStorage.setItem('fin_k',JSON.stringify(k))}catch(e){}
     try{const L=JSON.parse(localStorage.getItem('prl_kb')||'{}');L[salt]=1;localStorage.setItem('prl_kb',JSON.stringify(L))}catch(e){}}
   catch(e){PRL.keySt='err:'+(e.message||e)}finally{PRL.keyBusy=false;if(S.tab==='prl')render()}}
 async function prlLoad(force){
@@ -303,7 +313,7 @@ function prlStreak(ym,emp){let n=0;for(let i=1;i<=2;i++){const M=PRL.mons[prlAdd
 
 // ---------------- view ----------------
 function prlMonths(){const c=curK();const ms=new Set(Object.keys(PRL.mons));for(let k=PRL_FROM;k<=c;k=prlAddM(k,1))ms.add(k);return [...ms].sort()}
-function prlDefYm(){const open=Object.keys(PRL.mons).filter(m=>PRL.mons[m].status!=='closed').sort();if(open.length)return open[0];const c=curK(),d=+todayC().slice(8,10);const k=d<=12?prlAddM(c,-1):c;return k<PRL_FROM?PRL_FROM:k}
+function prlDefYm(){const open=Object.keys(PRL.mons).filter(m=>PRL.mons[m].status!=='closed').sort();if(open.length)return open[0];const c=curK(),d=+prlToday().slice(8,10);const k=d<=12?prlAddM(c,-1):c;return k<PRL_FROM?PRL_FROM:k}
 function vPrl(){
   if(!PRL.loaded){prlLoad();const s=PRL.st;
     if(s==='lock')return `<div class="card"><h3>🧾 حساب المرتبات</h3><div class="note">محتاج الباسورد مرة واحدة: دوس 🔒 فوق (يقفل الصفحة) وافتحها تاني بالباسورد.</div></div>`;
@@ -444,7 +454,7 @@ async function prlSyncPayTo(R){const cfg=PRL.cfg;if(!cfg||!cfg.employees)return;
     (cfg.log=cfg.log||[]).push({at:new Date().toISOString(),emp,f:'تحويل الراتب',old:o.acct?(o.method+' …'+String(o.acct).slice(-3)):'',v:t.method+' …'+t.acct.slice(-3)})}
   if(ch.length){PRL.stale=true;await prlSaveCfg();try{toast&&toast('💳 طلبات تحويل الراتب اتسجلت: '+ch.join('، '))}catch(e){}}
   return ch}
-async function prlFetchReq(ym){let d=await prlGetJ(REQ_URL,{action:'getAll'});if(!(d&&d.requests&&d.requests.length))d=await prlGetJ(REQ_URL,{action:'getData'});const R=(d&&d.requests)||[];if(!R.length)throw new Error('مفيش طلبات');
+async function prlFetchReq(ym){let d=await prlGetJ(PRL_REQ,{action:'getAll'});if(!(d&&d.requests&&d.requests.length))d=await prlGetJ(PRL_REQ,{action:'getData'});const R=(d&&d.requests)||[];if(!R.length)throw new Error('مفيش طلبات');
   try{await prlSyncPayTo(R)}catch(e){console.warn('prl payTo',e)}
   const sheets={};const by={};for(const r of R){const ty=String(r._type||'');if(/تحويل/.test(ty))continue;const nm=/اذن|إذن/.test(ty)?'طلب إذن':/ترك/.test(ty)?'طلب ترك عمل':'طلب أجازة';(by[nm]=by[nm]||[]).push(r)}
   for(const [nm,L] of Object.entries(by)){const keys=[...new Set(L.flatMap(r=>Object.keys(r).filter(k=>k[0]!=='_')))];sheets[nm]=[keys,...L.map(r=>keys.map(k=>r[k]??''))]}
@@ -502,7 +512,7 @@ function cPrl(){const s=$('#prM');if(s)s.onchange=()=>{PRL.ym=s.value;PRL.emp=nu
   document.querySelectorAll('[data-al]').forEach(sl=>sl.onchange=()=>{if(!sl.value)return;const n=sl.dataset.al,v=sl.value==='__none'?'':sl.value;PRL.cfg.aliases=PRL.cfg.aliases||{};PRL.cfg.aliases[n]=v;(PRL.cfg.log=PRL.cfg.log||[]).push({at:new Date().toISOString(),emp:v||'—',f:'ربط اسم',old:n,v:v||'مش موظف'});PRL.stale=true;prlSaveCfg().then(()=>render())});
   const pn=$('#pnOk');if(pn)pn.onclick=()=>{const name=$('#pnN').value.trim();if(!name)return alert('اكتب الاسم');if((PRL.cfg.employees||[]).some(e=>e.name===name))return alert('الاسم ده موجود');
     const [hh,mm]=($('#pnT').value||'14:00').split(':').map(Number);const days=[...document.querySelectorAll('[data-pnd]')].filter(c=>c.checked).map(c=>+c.dataset.pnd);const H=+$('#pnH').value||8;
-    const e={active:true,name,job:$('#pnJ').value,basic:+$('#pnB').value||0,annual:0,shifts:+$('#pnS').value||13,shiftHours:H,extraHoursDaily:0,senior:false,branch:$('#pnBr').value.trim(),gradYear:0,joinDate:$('#pnD').value||todayC(),sched:{days,hours:H,start:hh*3600+mm*60}};
+    const e={active:true,name,job:$('#pnJ').value,basic:+$('#pnB').value||0,annual:0,shifts:+$('#pnS').value||13,shiftHours:H,extraHoursDaily:0,senior:false,branch:$('#pnBr').value.trim(),gradYear:0,joinDate:$('#pnD').value||prlToday(),sched:{days,hours:H,start:hh*3600+mm*60}};
     if($('#pnJ').value==='Secretary')e.sched.dynamic={cutoff:46800,starts:[39600,54000]};
     PRL.cfg.employees.push(e);(PRL.cfg.log=PRL.cfg.log||[]).push({at:new Date().toISOString(),emp:name,f:'موظف جديد',old:'',v:e.job+' · '+e.basic});PRL.stale=true;prlSaveCfg().then(()=>render())};
   const cs=$('#prCfgSave');if(cs)cs.onclick=e=>prlSaveCfg(e.currentTarget).then(()=>{PRL.cfgDirty=false;render()});
@@ -512,7 +522,7 @@ function cPrl(){const s=$('#prM');if(s)s.onchange=()=>{PRL.ym=s.value;PRL.emp=nu
       const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
       const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(E.salt),iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
       let pt;try{pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(E.iv)},k,b64(E.d))}catch(e){throw new Error('الباسورد المؤقت غلط')}
-      return JSON.parse(await ungz(new Uint8Array(pt)))})};
+      return JSON.parse(await prlUngz(new Uint8Array(pt)))})};
 }
 window.addEventListener('beforeunload',e=>{if(PRL.dirty||PRL.cfgDirty){e.preventDefault();e.returnValue=''}});
 {const st=document.createElement('style');st.textContent='.prl-drop{display:inline-block;padding:5px 12px;border:1px dashed var(--brd);border-radius:8px;cursor:pointer;margin:4px 0}';document.head.appendChild(st)}

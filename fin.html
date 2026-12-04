@@ -556,7 +556,15 @@ document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const c=curK(),f
 <script>
 // the section files always load fresh (GitHub Pages lets browsers keep old copies for 10 minutes)
 (function(){const v=Date.now(),files=['fin_nut.js','fin_center.js','fin_reco.js','fin_read.js','fin_cancel.js','fin_compare.js','fin_pay.js','fin_why.js','fin_kashf.js','calls_core.js','fin_conf.js','fin_growth.js','fin_occ.js','fin_price.js','fin_daily.js','fin_exams.js','fin_kpi.js','prl_engine.js','fin_prl.js'];let i=0;
-  const next=()=>{if(i>=files.length){if(D)render();return}const sc=document.createElement('script');sc.src=files[i++]+'?v='+v;sc.onload=next;sc.onerror=next;document.body.appendChild(sc)};next()})();
+  // ⚠️ لو ملف ما اتحمّلش أو فيه غلط: بيتجرّب تاني مرة + سطر أحمر صغير تحت بالاسم والسبب (عشان نعرف المشكلة من غير تخمين)
+  const bad={},show=()=>{let el=document.getElementById('jsErr');const L=Object.entries(bad);if(!L.length){if(el)el.remove();return}
+    if(!el){el=document.createElement('div');el.id='jsErr';el.style.cssText='position:fixed;bottom:0;left:0;right:0;z-index:9999;background:#7f1d1d;color:#fff;font:12px/1.6 system-ui;padding:6px 10px;direction:rtl';document.body.appendChild(el)}
+    el.innerHTML='⚠️ في جزء من الصفحة ما اشتغلش — صوّر السطر ده وابعته: '+L.map(([f,m])=>'<b dir="ltr">'+f+'</b> ('+String(m).replace(/</g,'&lt;').slice(0,160)+')').join(' · ')};
+  window.addEventListener('error',e=>{const f=String(e.filename||'').split('/').pop().split('?')[0];if(f&&files.includes(f)){bad[f]=e.message||'error';show()}},true);
+  const load=(f,tries)=>new Promise(res=>{const sc=document.createElement('script');sc.src=f+'?v='+v+(tries?'&r='+tries:'');
+    sc.onload=()=>{if(bad[f]==='ما اتحمّلش')delete bad[f];show();res()};
+    sc.onerror=()=>{try{sc.remove()}catch(x){}if(tries<1)setTimeout(()=>load(f,tries+1).then(res),1500);else{bad[f]='ما اتحمّلش';show();res()}};document.body.appendChild(sc)});
+  const next=()=>{if(i>=files.length){if(D)render();return}load(files[i++],0).then(next)};next()})();
 </script>
 </body>
 </html>

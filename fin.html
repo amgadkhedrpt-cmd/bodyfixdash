@@ -170,23 +170,24 @@ async function openWith(key,j){
 // ⏱ وقت كل خطوة (عشان لو الصفحة بطّأت نعرف فين بالظبط)
 const FIN_T={t0:performance.now()};
 function finTm(){const el=$('#finTm');if(!el)return;const s=x=>x==null?'…':(x/1000).toFixed(1)+' ث',T=FIN_T;
-  el.textContent='⏱ التحميل '+s(T.dl)+(T.src?' ('+T.src+')':'')+' · فك التشفير '+s(T.dec)+' · الأقسام '+s(T.js);
+  const fr=T.from||{},src=fr['fin.enc']==='cache'?(fr['fin_c.enc']==='cache'?'محفوظ على الموبايل':'المحفوظ + الجديد'):T.src;
+  el.textContent='⏱ التحميل '+s(T.dl)+(src?' ('+src+')':'')+(T.stale?' · ⚠️ نسخة قديمة محفوظة (النت مش واصل)':'')+' · فك التشفير '+s(T.dec)+' · الأقسام '+s(T.js);
   let w=$('#finMiss');if(T.miss&&T.miss.length){if(!w){w=document.createElement('div');w.id='finMiss';w.style.cssText='background:#7f1d1d;color:#fff;font:13px/1.6 system-ui;padding:6px 10px;border-radius:8px;margin-top:4px';el.after(w)}
     w.textContent='⚠️ '+(T.miss.includes('fin.enc')?'بيانات الشهور اللي فاتت':'بيانات الشهر ده')+' ما وصلتش (النت بطيء) — الأرقام ناقصة. اعمل ريفرش.'}else if(w)w.remove()}
 // 📥 بيطلب الملف من GitHub الأول. لو ما خلصش في 8 ثواني (أو وقع) بيبدأ كمان من نسخة الموقع، وياخد اللي يخلص الأول.
 // مفيش حد أقصى طول ما التحميل ماشي — بيلغي بس لو وقف خالص 20 ثانية من غير ولا بايت. ولو الاتنين وقعوا بيعيد مرة.
-function fetchOne(u,ac){return new Promise((res,rej)=>{let st;const kick=()=>{clearTimeout(st);st=setTimeout(()=>{try{ac.abort()}catch(e){}rej(new Error('stall'))},20000)};kick();
+function fetchOne(u,ac,chk){chk=chk||(j=>j&&j.data);return new Promise((res,rej)=>{let st;const kick=()=>{clearTimeout(st);st=setTimeout(()=>{try{ac.abort()}catch(e){}rej(new Error('stall'))},20000)};kick();
   fetch(u,{cache:'no-cache',signal:ac.signal}).then(async r=>{if(!r.ok)throw new Error('http '+r.status);kick();
     const rd=r.body&&r.body.getReader?r.body.getReader():null,ch=[];
     if(rd){for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);kick()}}else ch.push(await r.arrayBuffer());
-    clearTimeout(st);const j=JSON.parse(await new Blob(ch).text());if(!j||!j.data)throw new Error('bad');res(j)}).catch(e=>{clearTimeout(st);rej(e)})})}
-async function fetchEnc(name){
+    clearTimeout(st);const j=JSON.parse(await new Blob(ch).text());if(!chk(j))throw new Error('bad');res(j)}).catch(e=>{clearTimeout(st);rej(e)})})}
+async function fetchEnc(name,chk){
   const src=[['GitHub','https://raw.githubusercontent.com/amgadkhedrpt-cmd/bodyfixdash/main/data/'+name],['الموقع','data/'+name+'?v='+Date.now()]];
   for(let tr=0;tr<2;tr++){
     const acs=[];let late;
     try{const [k,j]=await new Promise((res,rej)=>{let started=0,failed=0,won=false;
         const go=i=>{if(won||acs[i])return;const ac=acs[i]=new AbortController();started++;
-          fetchOne(src[i][1],ac).then(j=>{if(won)return;won=true;clearTimeout(late);acs.forEach(a=>{if(a&&a!==ac)try{a.abort()}catch(e){}});res([src[i][0],j])},
+          fetchOne(src[i][1],ac,chk).then(j=>{if(won)return;won=true;clearTimeout(late);acs.forEach(a=>{if(a&&a!==ac)try{a.abort()}catch(e){}});res([src[i][0],j])},
             e=>{console.warn('fetchEnc',name,src[i][0],e&&e.message);failed++;if(i===0)go(1);if(!won&&failed>=started&&acs[1])rej(e)})};
         go(0);late=setTimeout(()=>go(1),8000)});
       if(name==='fin.enc')FIN_T.src=k;return j;
@@ -194,6 +195,18 @@ async function fetchEnc(name){
   }
   return null;
 }
+// 📱 نسخة محفوظة على الموبايل (زي شاشة المهام): الملفات المشفّرة نفسها (من غير الباسورد ما حدش يقدر يقراها).
+// fin_ver.json (صغير جداً) فيه «بصمة» كل ملف — لو زي اللي محفوظ بتفتح منه فوراً، ولو اتغير بتنزّله وتحفظه.
+function finIDB(){return new Promise(r=>{try{const q=indexedDB.open('finCache',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}})}
+async function idbGet(k){const db=await finIDB();if(!db)return null;return new Promise(r=>{try{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)}catch(e){r(null)}})}
+async function idbPut(k,v){const db=await finIDB();if(!db)return;try{db.transaction('kv','readwrite').objectStore('kv').put(v,k)}catch(e){}}
+async function encCached(name,V){
+  const c=await idbGet('enc:'+name);
+  if(c&&c.data&&V&&V[name]&&c.iv===V[name]){FIN_T.from=Object.assign(FIN_T.from||{},{[name]:'cache'});return c}
+  const j=await fetchEnc(name);
+  if(j){idbPut('enc:'+name,j);return j}
+  if(c&&c.data){FIN_T.stale=1;FIN_T.from=Object.assign(FIN_T.from||{},{[name]:'cache'});return c}   // النت واقع: آخر نسخة محفوظة أحسن من ولا حاجة
+  return null}
 function merge(parts){const out={v:1,start:'2024-06',branches:{},kinds:{},at:''};
   for(const o of parts){if(!o)continue;Object.assign(out.branches,o.branches||{});Object.assign(TYPE_MAP,o.types||{});Object.assign(EXP_T,o.exp_types||{});if(o.start)out.start=o.start;if((o.at||'')>out.at)out.at=o.at;
     for(const kd in o.kinds||{})for(const b in o.kinds[kd]){const t=((out.kinds[kd]=out.kinds[kd]||{})[b]=out.kinds[kd][b]||{});Object.assign(t,o.kinds[kd][b])}}
@@ -205,7 +218,7 @@ function applyToday(out,T){const m=T.day.slice(0,7),dc={pay:'createdAt',apt:'sta
   out.todayAt=T.at;out.at=T.at}
 async function unlock(pw,saved){
   const say=t=>{const b=$('#unlockBtn');if(b&&pw)b.textContent=t};say('بيحمّل البيانات…');
-  FIN_T.t0=performance.now();const files=await Promise.all(['fin.enc','fin_c.enc'].map(fetchEnc));FIN_T.miss=['fin.enc','fin_c.enc'].filter((n,i)=>!files[i]);FIN_T.dl=performance.now()-FIN_T.t0;say('بيفك التشفير…');const t1=performance.now();
+  FIN_T.t0=performance.now();const V=await Promise.race([fetchEnc('fin_ver.json',j=>j&&typeof j==='object'),new Promise(r=>setTimeout(()=>r(null),10000))]);const files=await Promise.all(['fin.enc','fin_c.enc'].map(n=>encCached(n,V)));FIN_T.miss=['fin.enc','fin_c.enc'].filter((n,i)=>!files[i]);FIN_T.dl=performance.now()-FIN_T.t0;say('بيفك التشفير…');const t1=performance.now();
   if(!files.some(Boolean))throw new Error('nofile');
   const keys={},parts=[];
   for(const j of files){if(!j)continue;let key;
@@ -580,16 +593,19 @@ document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const c=curK(),f
 <script>
 // the section files always load fresh (GitHub Pages lets browsers keep old copies for 10 minutes)
 (function(){const v=Date.now(),files=['fin_nut.js','fin_center.js','fin_reco.js','fin_read.js','fin_cancel.js','fin_compare.js','fin_pay.js','fin_why.js','fin_kashf.js','calls_core.js','fin_conf.js','fin_growth.js','fin_occ.js','fin_price.js','fin_daily.js','fin_exams.js','fin_kpi.js','prl_engine.js','fin_prl.js'];let i=0;
+  // 📱 «نسخة» كل ملف = بصمته على الموقع (ETag): لو ما اتغيرش الموبايل بيستخدم اللي عنده بدل ما ينزّله تاني
+  const VV={};window.finVer=f=>new Promise(r=>{const t=setTimeout(()=>r(String(v)),6000);fetch(f,{method:'HEAD',cache:'no-cache'}).then(x=>{clearTimeout(t);const e=x.ok&&(x.headers.get('etag')||x.headers.get('last-modified'));r(e?e.replace(/[^0-9a-zA-Z]/g,'').slice(-20):String(v))}).catch(()=>{clearTimeout(t);r(String(v))})});
+  finVer('prl_tool.html').then(x=>window.FIN_PRL_V=x);
   // ⚠️ لو ملف ما اتحمّلش أو فيه غلط: بيتجرّب تاني مرة + سطر أحمر صغير تحت بالاسم والسبب (عشان نعرف المشكلة من غير تخمين)
   const bad={},show=()=>{let el=document.getElementById('jsErr');const L=Object.entries(bad);if(!L.length){if(el)el.remove();return}
     if(!el){el=document.createElement('div');el.id='jsErr';el.style.cssText='position:fixed;bottom:0;left:0;right:0;z-index:9999;background:#7f1d1d;color:#fff;font:12px/1.6 system-ui;padding:6px 10px;direction:rtl';document.body.appendChild(el)}
     el.innerHTML='⚠️ في جزء من الصفحة ما اشتغلش — صوّر السطر ده وابعته: '+L.map(([f,m])=>'<b dir="ltr">'+f+'</b> ('+String(m).replace(/</g,'&lt;').slice(0,160)+')').join(' · ')};
   window.addEventListener('error',e=>{const f=String(e.filename||'').split('/').pop().split('?')[0];if(f&&files.includes(f)){bad[f]=e.message||'error';show()}},true);
-  const load=(f,tries)=>new Promise(res=>{const sc=document.createElement('script');sc.async=false;sc.src=f+'?v='+v+(tries?'&r='+tries:'');
+  const load=(f,tries)=>new Promise(res=>{const sc=document.createElement('script');sc.async=false;sc.src=f+'?v='+(VV[f]||v)+(tries?'&r='+tries:'');
     sc.onload=()=>{if(bad[f]==='ما اتحمّلش')delete bad[f];show();try{if(D&&VIEWS[S.tab]&&/لسه بيحمّل|ما اتحمّلش/.test($('#main').textContent.slice(0,80)))render()}catch(x){}res()};
     sc.onerror=()=>{try{sc.remove()}catch(x){}if(tries<1)setTimeout(()=>load(f,tries+1).then(res),1500);else{bad[f]='ما اتحمّلش';show();res()}};document.body.appendChild(sc)});
   // كلهم بيتنزلوا مع بعض (async=false = بيشتغلوا بنفس الترتيب) بدل واحد ورا التاني
-  const js0=performance.now();Promise.all(files.map(f=>load(f,0))).then(()=>{FIN_T.js=performance.now()-js0;window.FIN_JS_DONE=1;if(D)render();finTm()})})();
+  const js0=performance.now();Promise.all(files.map(f=>finVer(f).then(x=>VV[f]=x))).then(()=>Promise.all(files.map(f=>load(f,0)))).then(()=>{FIN_T.js=performance.now()-js0;window.FIN_JS_DONE=1;if(D)render();finTm()})})();
 </script>
 </body>
 </html>

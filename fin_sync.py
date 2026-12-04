@@ -995,4 +995,14 @@ if __name__ == "__main__":
         os.makedirs("data", exist_ok=True)
         with open(META, "w", encoding="utf-8") as f:
             json.dump(META_D, f, ensure_ascii=False, indent=1)
+        # 📌 ملف صغير بـ«بصمة» كل ملف مشفّر (الـ iv بيتغير مع كل كتابة) — صفحة الحسابات بتقارنه بالنسخة اللي على الموبايل وما تنزّلش الملف الكبير غير لو اتغير
+        try:
+            ver = {}
+            for fn in (ENC, ENC_C):
+                if os.path.exists(fn):
+                    ver[os.path.basename(fn)] = json.load(open(fn)).get("iv", "")
+            with open("data/fin_ver.json", "w") as f:
+                json.dump(ver, f)
+        except Exception as e:
+            print("fin_ver:", e)
         print(json.dumps({k: v for k, v in META_D.items() if k != "kinds"}, ensure_ascii=False)[:3000])

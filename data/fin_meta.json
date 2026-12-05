@@ -1,5 +1,5 @@
 {
- "at": "2026-12-03T21:14:18.757Z",
+ "at": "2026-12-05T10:13:07.906Z",
  "errors": [],
  "exp_types_from": "{me{company{expenseTypes}}}",
  "finance_links": [],
@@ -90,35 +90,26 @@
   ],
   "query": "query GET_ATTENDANCES($userId: ID, $id: ID, $orderBy: String!, $skip: Int!, $take: Int!, $rangeDate: [DateTime!]!, $branchId: ID, $filters: Filter) { attendances( userId: $userId id: $id orderBy: $orderBy skip: $skip take: $take rangeDate: $rangeDate branchId: $branchId filters: $filters ) { id createdIp updatedIp startUseragent endUseragent startImage endImage duration createdAt updatedAt details createdLocation updatedLocation startLatitude startLongitude startApproved endLatitude endLongitude endApproved approved branch { id name __typename } user { id name __typename } __typename } }"
  },
- "rsn_field": "cancelReason",
  "ub_field": "updatedBy",
  "ph2_field": "phoneNumber2",
- "ph2_n": 44,
+ "ph2_n": 39,
+ "rsn_field": "cancelReason",
  "conf_hist": {
   "from": "2026-10-25",
-  "events": 7774,
+  "events": 7790,
   "added": 0,
-  "named": 4291
+  "named": 4304
  },
  "conf": {
-  "confirmed_now": 115,
-  "new": 13,
-  "cx_changed": 0
+  "confirmed_now": 117,
+  "new": 14,
+  "cx_changed": 15
  },
  "payroll": {
   "pr_enc": 429,
   "pr_asst": 163,
   "pr_notes": 5,
-  "pr_ops": 7148
- },
- "docerr": {
-  "overrides": 6,
-  "override_error": null,
-  "appts": 3218,
-  "steps": 3201,
-  "day": "2026-12-03",
-  "open_now": 35,
-  "added": 0
+  "pr_ops": 2110
  },
  "kinds": {
   "pay": {
@@ -222,7 +213,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 3067,
+    "rows": 3068,
     "cols": [
      "type",
      "amount",
@@ -256,7 +247,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 283,
+    "rows": 286,
     "cols": [
      "type",
      "amount",
@@ -336,7 +327,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 134927,
+    "rows": 134936,
     "cols": [
      "start",
      "status",
@@ -366,7 +357,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 6940,
+    "rows": 6941,
     "cols": [
      "start",
      "status",
@@ -413,7 +404,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 3063,
+    "rows": 3064,
     "cols": [
      "name",
      "type",
@@ -456,7 +447,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 277,
+    "rows": 280,
     "cols": [
      "name",
      "type",
@@ -480,7 +471,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 8197,
+    "rows": 8200,
     "cols": [
      "duration",
      "createdAt",
@@ -499,7 +490,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 1465,
+    "rows": 1466,
     "cols": [
      "duration",
      "createdAt",
@@ -558,7 +549,7 @@
     "months": 3,
     "first": "2026-10",
     "last": "2026-12",
-    "rows": 5433,
+    "rows": 5447,
     "cols": [
      "aid",
      "start",
@@ -616,7 +607,7 @@
     "months": 2,
     "first": "2026-11",
     "last": "2026-12",
-    "rows": 622,
+    "rows": 637,
     "cols": [
      "aid",
      "start",
@@ -1194,23 +1185,10 @@
  },
  "hash": {
   "data/fin.enc": "fb447da07b5bfc12",
-  "data/fin_c.enc": "aae9b29a8e01e4b1"
+  "data/fin_c.enc": "fdcd71bffd3757a7"
  },
  "written": [
   "data/fin_c.enc"
  ],
- "secs": 157,
- "skipped_at": "2026-12-05T03:42:15.860Z",
- "today_hash": "74a76153fe88ca6b",
- "today_at": "2026-12-05T03:42:15.860Z",
- "today_n": {
-  "pay": {
-   "haram": 0,
-   "dokki": 0
-  },
-  "apt": {
-   "haram": 185,
-   "dokki": 38
-  }
- }
+ "secs": 107
 }

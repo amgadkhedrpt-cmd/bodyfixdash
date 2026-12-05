@@ -14377,7 +14377,7 @@ function mcTries(e,today){ var by={};
   var nd=Object.keys(tt).length, d4=all.length>=MC_TOT&&nd>=2?all[MC_TOT-1][0]:'';
   var g3=full.length>=MC_DAYS?full[MC_DAYS-1]:'', fin=[g3,d4].filter(Boolean).sort()[0]||'';
   return {cnt:cnt, full:full, tt:tt, n:all.length, nd:nd, today:cnt[today]||0, gone:!!fin&&fin<today, end:!!fin&&fin===today, by4:!!fin&&fin===d4&&fin!==g3}; }
-/* 🙅 مكالمة فايتة من رقم مش مريض (رقم غلط / مندوب / شركة): بتتقفل على طول، والرقم ده ما يرجعش تاني */
+/* 🙅 ملحوظة «مش مريض» (رقم غلط / مندوب / شركة) على رقم مكالمة فايتة — ما بتقفلش حاجة: القفل من سجل المكالمات بس */
 function mcNotPt(ph,nm){
   if(!PLAN_ME){ alert('اختاري اسمك الأول من خانة «السكرتيرة المسئولة» فوق'); return; }
   var k='mcnp|'+ph, o;
@@ -14388,7 +14388,7 @@ function mcNotPt(ph,nm){
   try{ localStorage.setItem('planSt',JSON.stringify(PLAN_ST)); }catch(e){}
   planRender();
 }
-function mcOpenFor(ln,today){ var L=mcMissFor(ln,today).filter(function(e){ var tr=mcTries(e,today); return e.tC==null&&!e._came&&!e._bk&&!(PLAN_ST['mcnp|'+e.ph]||{}).why&&!tr.gone&&!tr.end&&tr.today<MC_PER_DAY; });
+function mcOpenFor(ln,today){ var L=mcMissFor(ln,today).filter(function(e){ var tr=mcTries(e,today); return e.tC==null&&!e._came&&!e._bk&&!tr.gone&&!tr.end&&tr.today<MC_PER_DAY; });
   return {n:L.length, nw:L.filter(function(e){ return !mcName(e.ph); }).length}; }
 function mcOpenHTML(ln,today){ var o=mcOpenFor(ln,today); return o.n?'<span style="color:var(--r);font-weight:700">📵 محتاج يترجعلهم '+o.n+' رقم'+(o.nw?' ('+o.nw+' منهم أرقام جديدة)':'')+' — تحت في «مكالمات فايتة — رجّعيلها»</span>':'<span style="color:var(--g)">📵 مفيش أرقام فايتة مستنية حد يرجعلها ✅</span>'; }
 /* 📤 كل محاولاتنا نتصل بالرقم ده من بعد ما فاتنا (من سجل المكالمات — أي خط): التاريخ والساعة والخط وردّ ولا لأ */
@@ -14428,10 +14428,10 @@ function mcTasks(today,act){
       mcMissFor(ln,today)
         .sort(function(a,b){ return b.t0-a.t0; }).forEach(function(e){   // الأحدث الأول
           var tr=mcTries(e,today); if(e.tC==null&&!e._came&&tr.gone) return;   // 3 أيام × 3 محاولات وما ردش → اتقفلت قبل كده
-          var ph=cfPh0(e.ph), nm=mcName(e.ph), np=PLAN_ST['mcnp|'+e.ph]; if(np&&!np.why) np=null;   // 🙅 مش مريض (رقم غلط / مندوب / شركة) — بيتعلّم مرة على الرقم
-          var real=e.tC!=null||!!e._came||!!e._bk, done=real||!!np||tr.end||tr.today>=MC_PER_DAY, age=Math.round((Date.parse(today)-Date.parse(cfDay(e.t0)))/864e5);
+          var ph=cfPh0(e.ph), nm=mcName(e.ph), np=PLAN_ST['mcnp|'+e.ph]; if(np&&!np.why) np=null;   // 🙅 «مش مريض» = ملحوظة بس — ما بتقفلش المهمة (القفل من السجل بس)
+          var real=e.tC!=null||!!e._came||!!e._bk, done=real||tr.end||tr.today>=MC_PER_DAY, age=Math.round((Date.parse(today)-Date.parse(cfDay(e.t0)))/864e5);
           var mk='mcall|'+ln+'|'+e.ph+'|'+cfDay(e.t0), mst=PLAN_ST[mk]||{}, hm=function(t){ return new Date(t).toLocaleTimeString('ar-EG',{timeZone:'UTC',hour:'numeric',minute:'2-digit'}); };
-          var badC=!real&&!np&&(mst.s==='ref'||mst.s==='done');   // اتقفلت بإيد السكرتيرة (رفض / اتكلمنا / واتساب) ومفيش مكالمة اتردت في السجل
+          var badC=!real&&(mst.s==='ref'||mst.s==='done');   // اتقفلت بإيد السكرتيرة (رفض / اتكلمنا / واتساب) ومفيش مكالمة اتردت في السجل
           if(badC) (MC.bad=MC.bad||{})[mk]={by:mst.by||'',ts:mst.ts||'',why:mst.reason||mst.note||'',ph:ph,nm:nm,br:br};
           var dur=function(d){ d=Math.round(d||0); return Math.floor(d/60)+':'+String(d%60).padStart(2,'0'); };
           var tryL=(tr.tt[today]||[]).map(hm).join(' و'), logL=e.tC!=null?'<span style="color:var(--g)">✅ اتكلمنا '+(e.how==='we'?'(احنا رجعناله)':'(هو اتصل)')+(e._alt?' على رقمه التاني '+alEsc(cfPh0(e._alt)):'')+' — '+alEsc(cfFmt(e.tC))+' · المدة '+dur(e.dC)+' دقيقة</span>'
@@ -14439,10 +14439,10 @@ function mcTasks(today,act){
             :e._came?'<span style="color:var(--g)">✅ جه العيادة</span>'
             :'<span style="color:var(--r)">❌ لسه ما ردش'+(tr.today?' — النهارده: '+tryL:'')+(tr.full.length?' · أيام اتعمل فيها محاولتين: '+tr.full.length+' من '+MC_DAYS:'')+'</span>';
           out.push({grp:['mcall'], _t0:e.t0, _h:new Date(e.t0).getUTCHours(), _old:cfDay(e.t0)<today, key:'mcall|'+ln+'|'+e.ph+'|'+cfDay(e.t0), icon:'📵', kind:'اتصل وما اترد عليهوش — رجّعيله'+(nm?'':' · <b style="color:#f59e0b">رقم مش متسجل (ممكن مريض جديد)</b>'), name:nm||ph, phone:ph, br:br, line:ln,
-            sys:np&&!real?'🙅 مش مريض — '+np.why:real?(e._bk?'اتحجزله ميعاد':e.tC==null?'جه العيادة':e.how==='we'?'رجعناله واتكلمنا':'هو اتصل تاني واتكلمنا'):tr.end?(tr.by4?'مش بيرد — '+tr.n+' محاولات في '+tr.nd+' أيام':'مش بيرد — '+MC_DAYS+' أيام × '+MC_PER_DAY+' محاولات'):done?'📞 '+MC_PER_DAY+' محاولات النهارده وما ردش — بترجع بكره':'',
-            what:np&&!real?'🙅 مش مريض: «'+np.why+'» ('+(np.by||'')+' '+(np.at||'')+')':real?(e._bk?'📅 اتحجزله ميعاد '+alFmtDay(e._bk.st.slice(0,10))+' '+planT(e._bk.st):e.tC==null?'🏥 جه العيادة النهارده':(e.how==='we'?'📤 رجعناله ':'📥 اتصل تاني ')+cfFmt(e.tC)):tr.end?(tr.by4?'🔒 اتقفلت: '+tr.n+' محاولات في '+tr.nd+' أيام مختلفة وما ردش':'🔒 اتقفلت: '+tr.full.length+' أيام فيها '+MC_PER_DAY+' محاولات وما ردش'):done?('📞 حاولنا '+tr.today+' مرات النهارده (متباعدين) — محاولة يوم '+tr.full.length+' من '+MC_DAYS):'',
-            lines:[(!real?(np?'<span style="font-size:.62rem">🙅 مش مريض: <b>'+alEsc(np.why)+'</b> <span style="color:var(--mute)">— '+alEsc(np.by||'')+' '+alEsc(np.at||'')+'</span> <button onclick="event.stopPropagation();mcNotPt(\''+e.ph+'\',\'\')" style="background:transparent;border:1px solid var(--brd);color:var(--mute);border-radius:6px;font-size:.56rem;cursor:pointer">↩️ رجّعها</button></span>'
-                     :'<div onclick="event.stopPropagation()" style="margin:2px 0 4px"><button onclick="mcNotPt(\''+e.ph+'\',\''+alEsc(nm||ph).replace(/'/g,'')+'\')" style="background:rgba(16,185,129,.12);border:1px solid var(--brd);color:var(--txt);border-radius:7px;padding:4px 10px;font-family:Cairo,sans-serif;font-size:.6rem;font-weight:700;cursor:pointer">🙅 مش مريض (رقم غلط / مندوب / شركة)</button></div>'):''),(badC?'<b style="color:var(--r)">⚠️ اتقفلت قبل كده «'+alEsc(mst.s==='ref'?'رفض':'اتعملت')+((mst.reason||mst.note)?': '+String(mst.reason||mst.note).slice(0,60):'')+'»'+(mst.by?' ('+alEsc(mst.by)+')':'')+' من غير ما يرد في سجل المكالمات — لسه محدش كلمه، رجّعيله</b>':''), logL, '📵 اتصل '+e.nI+' مرة · أول مرة '+cfFmt(e.t0)+(e.nI>1?' · آخر مرة '+cfFmt(e.last):'')+' · خط '+alEsc(ln)+(age>=1&&!done?' · <b style="color:'+(age>=3?'var(--r)':'#f59e0b')+'">من '+age+' يوم</b>':''),
+            sys:real?(e._bk?'اتحجزله ميعاد':e.tC==null?'جه العيادة':e.how==='we'?'رجعناله واتكلمنا':'هو اتصل تاني واتكلمنا'):tr.end?(tr.by4?'مش بيرد — '+tr.n+' محاولات في '+tr.nd+' أيام':'مش بيرد — '+MC_DAYS+' أيام × '+MC_PER_DAY+' محاولات'):done?'📞 '+MC_PER_DAY+' محاولات النهارده وما ردش — بترجع بكره':'',
+            what:real?(e._bk?'📅 اتحجزله ميعاد '+alFmtDay(e._bk.st.slice(0,10))+' '+planT(e._bk.st):e.tC==null?'🏥 جه العيادة النهارده':(e.how==='we'?'📤 رجعناله ':'📥 اتصل تاني ')+cfFmt(e.tC)):tr.end?(tr.by4?'🔒 اتقفلت: '+tr.n+' محاولات في '+tr.nd+' أيام مختلفة وما ردش':'🔒 اتقفلت: '+tr.full.length+' أيام فيها '+MC_PER_DAY+' محاولات وما ردش'):done?('📞 حاولنا '+tr.today+' مرات النهارده (متباعدين) — محاولة يوم '+tr.full.length+' من '+MC_DAYS):'',
+            lines:[(!real?(np?'<span style="font-size:.62rem">🙅 '+alEsc(np.by||'')+' كاتبة إنه مش مريض: <b>'+alEsc(np.why)+'</b> <span style="color:var(--mute)">('+alEsc(np.at||'')+') — ملحوظة بس، المهمة بتتقفل من سجل المكالمات</span> <button onclick="event.stopPropagation();mcNotPt(\''+e.ph+'\',\'\')" style="background:transparent;border:1px solid var(--brd);color:var(--mute);border-radius:6px;font-size:.56rem;cursor:pointer">✖️ امسح الملحوظة</button></span>'
+                     :'<div onclick="event.stopPropagation()" style="margin:2px 0 4px"><button onclick="mcNotPt(\''+e.ph+'\',\''+alEsc(nm||ph).replace(/'/g,'')+'\')" style="background:rgba(16,185,129,.12);border:1px solid var(--brd);color:var(--txt);border-radius:7px;padding:4px 10px;font-family:Cairo,sans-serif;font-size:.6rem;font-weight:700;cursor:pointer">🙅 ملحوظة: مش مريض (رقم غلط / مندوب / شركة)</button></div>'):''),(badC?'<b style="color:var(--r)">⚠️ اتقفلت قبل كده «'+alEsc(mst.s==='ref'?'رفض':'اتعملت')+((mst.reason||mst.note)?': '+String(mst.reason||mst.note).slice(0,60):'')+'»'+(mst.by?' ('+alEsc(mst.by)+')':'')+' من غير ما يرد في سجل المكالمات — لسه محدش كلمه، رجّعيله</b>':''), logL, '📵 اتصل '+e.nI+' مرة · أول مرة '+cfFmt(e.t0)+(e.nI>1?' · آخر مرة '+cfFmt(e.last):'')+' · خط '+alEsc(ln)+(age>=1&&!done?' · <b style="color:'+(age>=3?'var(--r)':'#f59e0b')+'">من '+age+' يوم</b>':''),
                    !done?'<span style="color:#f59e0b">📤 النهارده: <b>'+tr.today+' من '+MC_PER_DAY+'</b> محاولات (بين المحاولة والتانية نص ساعة على الأقل)</span>':'',
                    mcOutHist(e),
                    (function(){ if(e.pT==null||cfDay(e.pT)!==cfDay(e.t0)) return '';   /* اتكلمنا معاه في نفس اليوم قبل المكالمة الفايتة */ var pc=(MC.calls||[]).filter(function(c){ return c.ph===e.ph&&c.t===e.pT&&cfTalk(c); })[0]||{};

@@ -1,5 +1,5 @@
 {
- "at": "2026-12-05T11:53:28.413Z",
+ "at": "2026-12-05T12:11:25.066Z",
  "errors": [],
  "exp_types_from": "{me{company{expenseTypes}}}",
  "finance_links": [],
@@ -90,10 +90,10 @@
   ],
   "query": "query GET_ATTENDANCES($userId: ID, $id: ID, $orderBy: String!, $skip: Int!, $take: Int!, $rangeDate: [DateTime!]!, $branchId: ID, $filters: Filter) { attendances( userId: $userId id: $id orderBy: $orderBy skip: $skip take: $take rangeDate: $rangeDate branchId: $branchId filters: $filters ) { id createdIp updatedIp startUseragent endUseragent startImage endImage duration createdAt updatedAt details createdLocation updatedLocation startLatitude startLongitude startApproved endLatitude endLongitude endApproved approved branch { id name __typename } user { id name __typename } __typename } }"
  },
+ "rsn_field": "cancelReason",
  "ub_field": "updatedBy",
  "ph2_field": "phoneNumber2",
  "ph2_n": 45,
- "rsn_field": "cancelReason",
  "conf_hist": {
   "from": "2026-10-25",
   "events": 7791,
@@ -101,7 +101,7 @@
   "named": 4312
  },
  "conf": {
-  "confirmed_now": 117,
+  "confirmed_now": 115,
   "new": 3,
   "cx_changed": 1
  },
@@ -109,7 +109,7 @@
   "pr_enc": 429,
   "pr_asst": 164,
   "pr_notes": 5,
-  "pr_ops": 2112
+  "pr_ops": 2117
  },
  "kinds": {
   "pay": {
@@ -327,7 +327,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 134964,
+    "rows": 134967,
     "cols": [
      "start",
      "status",
@@ -346,9 +346,9 @@
     "values": {
      "status": [
       "CANCELED",
-      "CHECKEDIN",
       "COMPLETED",
       "CONFIRMED",
+      "INPROGRESS",
       "NOSHOW",
       "NOTE",
       "OPEN",
@@ -472,7 +472,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 8205,
+    "rows": 8210,
     "cols": [
      "duration",
      "createdAt",
@@ -491,7 +491,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 1468,
+    "rows": 1470,
     "cols": [
      "duration",
      "createdAt",
@@ -550,7 +550,7 @@
     "months": 3,
     "first": "2026-10",
     "last": "2026-12",
-    "rows": 5460,
+    "rows": 5463,
     "cols": [
      "aid",
      "start",
@@ -608,7 +608,7 @@
     "months": 2,
     "first": "2026-11",
     "last": "2026-12",
-    "rows": 640,
+    "rows": 641,
     "cols": [
      "aid",
      "start",
@@ -932,7 +932,7 @@
     "months": 8,
     "first": "2026-05",
     "last": "2026-12",
-    "rows": 16167,
+    "rows": 16172,
     "cols": [
      "name",
      "end",
@@ -1186,10 +1186,10 @@
  },
  "hash": {
   "data/fin.enc": "fb447da07b5bfc12",
-  "data/fin_c.enc": "81b4b103d296ebc2"
+  "data/fin_c.enc": "d53e84d00744d61d"
  },
  "written": [
   "data/fin_c.enc"
  ],
- "secs": 136
+ "secs": 135
 }

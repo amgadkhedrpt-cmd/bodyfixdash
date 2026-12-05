@@ -13952,7 +13952,7 @@ function planTasks(useAll){
        '<button onclick="planSudX(\''+pa+'\',\''+today+'\',\'warn\',\''+nmq+'\',\''+phq+'\')" style="background:rgba(245,158,11,.15);border:1px solid var(--brd);color:var(--txt);border-radius:7px;padding:4px 10px;font-family:Cairo,sans-serif;font-size:.6rem;font-weight:700;cursor:pointer">'+SXL.warn+'</button>')+'</div>'):'';
     add('office',{grp:['sudden'], sys:done?(ns?'✋ مش مفاجئ — '+(ns.why||''):sx&&!ded?'اسم الموعد اتغير + ✋ '+SXL[sx.t]:'كل الخطوات اتعملت'):'', what:done?(ns?'✋ مش مفاجئ — '+(ns.why||'')+' ('+(ns.by||'')+')':'اسم الموعد اتغير لـ الغاء مفاجئ على Medicolize'+(second?(ded?' + اتخصمت الجلسة':sx?' · '+SXL[sx.t]+' ('+(sx.by||'')+')':''):'')):'', key:k, icon:'⚡',
       sys0:sx?1:0, kind:(x.kind==='noshow'?'No Show':'اعتذار مفاجئ')+' النهارده — '+(second?'<b style="color:var(--r)">مرة '+(n+1)+' (خصم جلسة)</b>':'<b>أول مرة</b>'),
-      name:x.name, phone:x.phone, br:brOf(x),
+      name:x.name, pid:x.pid, phone:x.phone, br:brOf(x),
       lines:[alEsc(x.type)+' '+alEsc(planT(x.date))+' مع '+alEsc(doc(x.doctor))+(n?' · مرات قبل كده: '+x.prior_sudden.map(alFmtDay).join('، '):''),
              x.note?'📝 '+alEsc(x.note):'',
              waBtn+(wa?' <span style="font-size:.58rem;color:var(--mute)">اتفتح '+alEsc(wa.by||'')+' '+alEsc(wa.at||'')+'</span>':''),
@@ -14044,6 +14044,7 @@ function planTasks(useAll){
     var nxN={}; (D.pt_index||[]).forEach(function(z){ if(z[5]&&String(z[5]).slice(0,10)>=today){ if(z[15]) nxP[z[15]]=1; if(z[0]) nxN[alPatNorm(z[0])]=1; } });   // بالاسم كمان: مهام زي «مثبّت ومالوش ميعاد» ما بيتحفظش فيها رقم المريض
     var clsP={};   // اتقفلت قبل النهارده في أي يوم → نفس المريض في نفس المهمة ما يرجعش من يوم تاني
     PD.forEach(function(d){ (planKix().past[d]||[]).forEach(function(k){ if(k.indexOf('past|'+d+'|')!==0) return; ((PLAN_ST[k]||{}).L||[]).forEach(function(x){
+      if(!x.p&&x.k) x.p=planPidOfKey(x.k);   // ⚡ مهام زي الاعتذار المفاجئ كانت بتتحفظ من غير رقم المريض → ما كانتش بتتقفل لوحدها ولا بيظهر زرار
       var st0=PLAN_ST[x.k], sp=PLAN_ST['past|'+d+'|'+x.k];
       if((st0&&(st0.s==='done'||st0.s==='ref')&&String(st0.ts||'').slice(0,10)<today)||(sp&&(sp.s==='done'||sp.s==='ref')&&String(sp.ts||'').slice(0,10)<today)) clsP[x.g+'|'+(x.p||x.n||'')]=1; }); }); });
     PD.forEach(function(d){ (planKix().past[d]||[]).forEach(function(k){ if(k.indexOf('past|'+d+'|')!==0) return; ((PLAN_ST[k]||{}).L||[]).forEach(function(x){

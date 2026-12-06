@@ -11916,18 +11916,31 @@ function alertsOpenSvcGap(fromNotes){
 
 /* ── جلسة رقم 3 / 6 / 9 / 12 النهارده ── */
 /* ⭐ مهم تشوفهم النهارده — كارت لوحده فوق في «نظرة عامة» (برّه المربعات):
-   القايمة من alerts.json (eval_pending): ميعاده النهارده و(عدّى 6 جلسات من غير إعادة تقييم أو كشف مع دكتور غير د. أمجد)
+   القايمة: alerts.json eval_pending (6+ جلسات من غير إعادة تقييم أو كشف مع دكتور غير د. أمجد) + renew_today (آخر جلسة في الباقة)
+   + اللي محجوزلهم «تقييم الجلسة الأخيرة» النهارده (الاسم من summary.json بنفس رقم الميعاد)
    والحالة لحظية من data/waiting_live.json (بيتحدث كل 10 دقايق) — المطابقة بـ sha256 لرقم المريض (الملف العام من غير أسامي ولا أرقام)
    🟢 جوه دلوقتي (وصل / بيتعالج) ← كل ساعة لوحدها (🔴 bad الأول ثم الأكتر جلسات) ← «اتحلت / فاتت» تحت (دخل لك · دخل للدكتور التاني · خلص من غير ما تشوفه · لغى · ما جاش)
    لو الحالة اللحظية مش متاحة: بيرجع للحساب بساعة الميعاد زي الأول */
 var AL_IMP_BR='', AL_IMP_H={}, AL_IMP_SHOWDONE=false;
 function alImpHash(){
-  if(!window.crypto||!crypto.subtle||typeof TextEncoder==='undefined'||!ALERTS_DATA||!ALERTS_DATA.eval_pending) return;
-  var need=[]; ALERTS_DATA.eval_pending.forEach(function(x){ var p=String(x.pid||''); if(p&&!(p in AL_IMP_H)){ AL_IMP_H[p]=null; need.push(p); } });
+  if(!window.crypto||!crypto.subtle||typeof TextEncoder==='undefined'||!ALERTS_DATA) return;
+  var need=[]; (ALERTS_DATA.eval_pending||[]).concat(ALERTS_DATA.renew_today||[]).forEach(function(x){ var p=String(x.pid||''); if(p&&!(p in AL_IMP_H)){ AL_IMP_H[p]=null; need.push(p); } });
   if(!need.length) return;
   Promise.all(need.map(function(p){ return crypto.subtle.digest('SHA-256',new TextEncoder().encode(p)).then(function(b){
     AL_IMP_H[p]=Array.prototype.map.call(new Uint8Array(b),function(v){ return ('0'+v.toString(16)).slice(-2); }).join('').slice(0,12); }); }))
     .then(alImpRefresh).catch(function(){});
+}
+/* أسامي مواعيد النهارده (summary.json) — «نظرة عامة» ما بتحمّلهوش لوحدها، فبنحمّله هنا مرة كل 10 دقايق */
+var AL_IMP_SMD={d:null,t:0};
+function alImpSM(){
+  if(typeof MED_SUMMARY!=='undefined'&&MED_SUMMARY&&MED_SUMMARY.today_appointments) return MED_SUMMARY;
+  if(Date.now()-AL_IMP_SMD.t>10*60000){ AL_IMP_SMD.t=Date.now();
+    var bases=(typeof MED_URLS!=='undefined'?MED_URLS:[]).map(function(u){ return u.summary; });
+    (function next(k){ if(k>=bases.length) return;
+      fetch(bases[k]+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ if(!r.ok) throw 0; return r.json(); })
+        .then(function(j){ if(j&&j.today_appointments){ AL_IMP_SMD.d=j; alImpRefresh(); } }).catch(function(){ next(k+1); }); })(0);
+  }
+  return AL_IMP_SMD.d;
 }
 function alImpLiveD(){
   var d=(typeof WL!=='undefined')?WL.d:null;
@@ -11938,34 +11951,88 @@ function alImpLiveD(){
 var AL_IMP_ST={'In Progress':['now','بيتعالج','#10b981'],'Checked In':['now','وصل','#0ea5e9'],'Confirmed':['wait','مؤكد','#3b82f6'],
   'Open':['wait','لسه ما اتأكدش','#f59e0b'],'Delayed':['wait','متأخر','#f59e0b'],'Waiting List':['wait','على الويتنج','#64748b'],
   'Completed':['done','⚠️ خلص من غير ما تشوفه','#ef4444'],'Canceled':['done','❌ لغى','#64748b'],'No Show':['done','🚫 ما جاش','#64748b']};
+var AL_IMP_FE=/تقييم الجلس[هة] الأخير[هة]/, AL_IMP_RE=/^\s*[اإ]عاد[هة] تقييم/, AL_IMP_AMG=/amgad|أمجد/i;
+/* الأنواع: n6 (6+ جلسات من غير إعادة تقييم) · ko (كشف مع دكتور غير د. أمجد) · last (آخر جلسة في الباقة النهارده — renew_today)
+   · fe (محجوزله «تقييم الجلسة الأخيرة» النهارده) · noeval = last ومالوش تقييم أخير ولا إعادة تقييم مع د. أمجد النهارده (بيطلع أول الساعة بالأحمر)
+   المريض بيطلع مرة واحدة بكل علاماته. مواعيد النهارده: لحظي من waiting_live.json (بالبصمة) وإلا من summary.json (بالاسم) */
 function alImpRows(){
-  if(!ALERTS_DATA||!ALERTS_DATA.eval_pending) return [];
+  if(!ALERTS_DATA) return [];
   alImpHash();
   var td=ALERTS_DATA.today||'', act={}; alActiveBranches().forEach(function(b){ act[b.key]=1; });
   var now=Date.now(), D=alImpLiveD();
+  var SMo=alImpSM(), SM=(SMo&&SMo.today_date===td)?(SMo.today_appointments||[]):[];
+  var smById={}; SM.forEach(function(a){ smById[a.id]=a; });
   var ok=function(a){ return a.status!=='Canceled'&&a.status!=='No Show'&&a.status!=='Note'&&a.status!=='Waiting List'; };
-  return ALERTS_DATA.eval_pending.filter(function(x){ return x.next&&String(x.next.time).slice(0,10)===td&&act[x.branch]&&(x.n6>=6||x.kashf_other); })
-    .map(function(x){
-      var st=new Date(x.next.time).getTime(), en=x.next.end?new Date(x.next.end).getTime():st+60*60000, o=Object.assign({_st:st,_doc:x.next.doctor},x);
-      var h=D&&AL_IMP_H[String(x.pid)];
-      if(D&&h){
-        o._live=true;
-        var L=D.appts.filter(function(a){ return a.p===h&&a.status!=='Note'; });
-        var amg=L.filter(function(a){ return /amgad|أمجد/i.test(a.doctor||'')&&ok(a); })[0];
-        var oth=x.kashf_other&&L.filter(function(a){ return a.doctor===x.kashf_other.doctor&&ok(a)&&a.status!=='Confirmed'&&a.status!=='Open'; })[0];
-        var m=L.filter(function(a){ return a.branch===x.branch&&!(amg&&a===amg); })
-               .sort(function(a,b){ return ((a.status==='Canceled'||a.status==='No Show')?1:0)-((b.status==='Canceled'||b.status==='No Show')?1:0)||
-                                           Math.abs(new Date(a.start)-st)-Math.abs(new Date(b.start)-st); })[0];
-        if(m){ o._st=new Date(m.start).getTime(); o._doc=m.doctor; }
-        if(amg){ o._g='done'; o._lbl='✅ دخل لك'; o._c='#10b981'; }
-        else if(oth){ o._g='done'; o._lbl='↩️ دخل للدكتور التاني'; o._c='#64748b'; }
-        else if(!m){ o._g='wait'; o._lbl='⚠️ مش في الجدول'; o._c='#f59e0b'; o._miss=true; }
-        else { var s=AL_IMP_ST[m.status]||['wait',m.status,'#64748b']; o._g=s[0]; o._lbl=s[1]; o._c=s[2]; }
-      } else {
-        o._g=now>=en?'done':now>=st?'now':'wait'; o._lbl=o._g==='now'?'ميعاده دلوقتي':o._g==='done'?'⏱️ ميعاده عدّى':''; o._c=o._g==='now'?'#10b981':'#64748b';
-      }
-      return o; })
-    .sort(function(a,b){ return a._st-b._st || (b.bad?1:0)-(a.bad?1:0) || (b.n6||0)-(a.n6||0); });
+  var R={}, ord=[];
+  var get=function(k,base){ if(!R[k]){ R[k]=Object.assign({_k:k,_t:{}},base); ord.push(k); } return R[k]; };
+  var keyOf=function(pid,name){ return pid?'p:'+pid:'n:'+alPatNorm(name); };
+  (ALERTS_DATA.eval_pending||[]).forEach(function(x){
+    if(!(x.next&&String(x.next.time).slice(0,10)===td&&act[x.branch]&&(x.n6>=6||x.kashf_other))) return;
+    var o=get(keyOf(x.pid,x.name),{name:x.name,pid:x.pid,branch:x.branch,_ref:x.next.time,_refEnd:x.next.end,_doc0:x.next.doctor});
+    o.n6=x.n6; o.kashf_other=x.kashf_other; o.bad=x.bad; if(x.n6>=6) o._t.n6=1; if(x.kashf_other) o._t.ko=1;
+  });
+  (ALERTS_DATA.renew_today||[]).forEach(function(x){
+    if(!(x.time&&String(x.time).slice(0,10)===td&&act[x.branch])) return;
+    var k=keyOf(x.pid,x.name); if(!R[k]){ var kn='n:'+alPatNorm(x.name); if(R[kn]) k=kn; }
+    var o=get(k,{name:x.name,pid:x.pid,branch:x.branch,_ref:x.time,_doc0:x.doctor}); o._t.last=1; o._size=x.size;
+  });
+  /* مواعيد النهارده لكل مريض */
+  var hk={}; ord.forEach(function(k){ var o=R[k]; if(o.pid&&AL_IMP_H[String(o.pid)]) hk[AL_IMP_H[String(o.pid)]]=k; });
+  var nk={}; ord.forEach(function(k){ nk[alPatNorm(R[k].name)]=k; });
+  var src=D?D.appts:SM;
+  src.forEach(function(a){
+    if(a.status==='Note') return;
+    var k=D?(a.p&&hk[a.p]):nk[alPatNorm(a.patient)];
+    if(!k&&AL_IMP_FE.test(a.type||'')&&act[a.branch]){            /* محجوزله تقييم أخير ومش في أي لستة تانية → سطر جديد */
+      var nm=D?((smById[a.id]||{}).patient||''):a.patient;
+      k=D?(a.p?'h:'+a.p:''):('n:'+alPatNorm(nm)); if(!k) return;
+      get(k,{name:nm||'مريض اتحجز بعد آخر تحديث',branch:a.branch,_ref:a.start});
+      if(D&&a.p) hk[a.p]=k; else nk[alPatNorm(nm)]=k;
+    }
+    if(k) (R[k]._L=R[k]._L||[]).push(a);
+  });
+  return ord.map(function(k){
+    var o=R[k], L=o._L||[], st=new Date(o._ref).getTime();
+    var fe=L.filter(function(a){ return AL_IMP_FE.test(a.type||''); }).sort(function(a,b){ return (ok(a)?0:1)-(ok(b)?0:1); })[0];
+    if(fe){ o._t.fe=1; o._fe=fe; }
+    var covered=L.some(function(a){ return ok(a)&&(AL_IMP_FE.test(a.type||'')||(AL_IMP_RE.test(a.type||'')&&AL_IMP_AMG.test(a.doctor||''))); });
+    var reAmg=!fe&&L.filter(function(a){ return ok(a)&&AL_IMP_RE.test(a.type||'')&&AL_IMP_AMG.test(a.doctor||''); })[0];
+    if(reAmg) o._re=reAmg;
+    if(o._t.last&&!covered) o._t.noeval=1;
+    o._st=st; o._doc=o._doc0||'';
+    var amg=L.filter(function(a){ return AL_IMP_AMG.test(a.doctor||'')&&ok(a); });
+    var amgIn=amg.filter(function(a){ return a.status==='In Progress'||a.status==='Completed'; })[0];
+    var amgWait=amg.filter(function(a){ return a.status==='Checked In'; })[0];
+    var amgNext=amg.filter(function(a){ return a.status==='Confirmed'||a.status==='Open'||a.status==='Delayed'; }).sort(function(a,b){ return new Date(a.start)-new Date(b.start); })[0];
+    var oth=o.kashf_other&&L.filter(function(a){ return a.doctor===o.kashf_other.doctor&&ok(a)&&a.status!=='Confirmed'&&a.status!=='Open'; })[0];
+    var m=L.filter(function(a){ return !AL_IMP_AMG.test(a.doctor||'')&&a.branch===o.branch&&!AL_IMP_FE.test(a.type||''); })
+           .sort(function(a,b){ return ((a.status==='Canceled'||a.status==='No Show')?1:0)-((b.status==='Canceled'||b.status==='No Show')?1:0)||
+                                       Math.abs(new Date(a.start)-st)-Math.abs(new Date(b.start)-st); })[0];
+    if(!m&&fe&&!AL_IMP_AMG.test(fe.doctor||'')) m=fe;   /* تقييم أخير مع دكتور تاني (زي الدقي) */
+    var set=function(g,l,c){ o._g=g; o._lbl=l; o._c=c; };
+    if(m){ o._st=new Date(m.start).getTime(); o._doc=m.doctor; }
+    if(D||SM.length) o._live=!!D;
+    if(!D){                                            /* من غير لحظي: بالحساب من ساعة الميعاد */
+      var en=o._refEnd?new Date(o._refEnd).getTime():o._st+60*60000;
+      if(!m&&fe){ o._st=new Date(fe.start).getTime(); o._doc=fe.doctor; en=o._st+30*60000; }
+      if(fe&&!ok(fe)&&!o._t.n6&&!o._t.ko&&!o._t.last) set('done','❌ التقييم الأخير اتلغى','#64748b');
+      else set(now>=en?'done':now>=o._st?'now':'wait', now>=en?'⏱️ ميعاده عدّى':now>=o._st?'ميعاده دلوقتي':'', now>=o._st&&now<en?'#10b981':'#64748b');
+      return o;
+    }
+    if(amgIn) set('done','✅ دخل لك','#10b981');
+    else if(amgWait){ set('now','🔔 مستنيك','#0ea5e9'); o._st=new Date(amgWait.start).getTime(); o._doc=amgWait.doctor; }
+    else if(oth&&!o._t.noeval&&!o._t.fe) set('done','↩️ دخل للدكتور التاني','#64748b');
+    else if(fe&&!ok(fe)&&!o._t.n6&&!o._t.ko&&!o._t.last) set('done','❌ التقييم الأخير اتلغى','#64748b');
+    else if(!m){
+      if(amgNext){ set('wait',(AL_IMP_ST[amgNext.status]||['',''])[1],(AL_IMP_ST[amgNext.status]||['','','#64748b'])[2]); o._st=new Date(amgNext.start).getTime(); o._doc=amgNext.doctor; }
+      else { set('wait','⚠️ مش في الجدول','#f59e0b'); o._miss=true; }
+    }
+    else if((m.status==='Completed'||m.status==='Canceled'||m.status==='No Show')&&amgNext){   /* جلسته خلصت/اتلغت بس لسه جاي لك */
+      set('wait',m.status==='Completed'?'خلص جلسته — جاي لك':(AL_IMP_ST[amgNext.status]||['',''])[1],'#3b82f6'); o._st=new Date(amgNext.start).getTime(); o._doc=amgNext.doctor;
+    }
+    else { var s=AL_IMP_ST[m.status]||['wait',m.status,'#64748b']; set(s[0],s[1],s[2]); }
+    return o;
+  });
 }
 function alImpHTML(){
   var all=alImpRows(); if(!all.length) return '';
@@ -11975,32 +12042,44 @@ function alImpHTML(){
     AL_IMP_BR=(brs.some(function(b){ return b.key===cb; })?cb:(brs[0]||{}).key)||'';
   }
   var L=all.filter(function(x){ return x.branch===AL_IMP_BR; });
-  var left=function(arr){ return arr.filter(function(x){ return x._g!=='done'; }).length; };
+  var open=function(arr){ return arr.filter(function(x){ return x._g!=='done'; }); };
   var D=alImpLiveD(), live=L.some(function(x){ return x._live; });
   var hm=function(t){ return new Date(t).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit',timeZone:'Africa/Cairo'}); };
-  var hr=function(t){ var d=new Date(t); return new Date(d.getTime()-((d.getUTCMinutes()*60+d.getUTCSeconds())*1000+d.getUTCMilliseconds())).getTime(); };
+  var hr=function(t){ var d=new Date(t); return d.getTime()-((d.getUTCMinutes()*60+d.getUTCSeconds())*1000+d.getUTCMilliseconds()); };
   var dn=function(d){ return alEsc(alDocAr(d)||d||''); };
   var chip=function(t,c){ return t?' <span style="background:'+c+';color:#fff;border-radius:6px;padding:0 6px;font-size:.56rem;font-weight:900;white-space:nowrap">'+alEsc(t)+'</span>':''; };
-  var why=function(x){ var w=[]; if(x.n6>=6) w.push('🩺 '+x.n6+' جلسات من غير إعادة تقييم');
-    if(x.kashf_other) w.push('كشف مع '+dn(x.kashf_other.doctor)+' يوم '+alEsc(alFmtDay(x.kashf_other.date))+' ولسه ما دخلش لك');
-    if(x._miss) w.push('الميعاد اتشال أو اتنقل'); return w.join(' · '); };
+  var tg=function(t,k){ var S={r:'background:rgba(239,68,68,.16);color:#fca5a5;border:1px solid rgba(239,68,68,.55)',p:'background:rgba(167,139,250,.16);color:#d8ccff;border:1px solid rgba(167,139,250,.55)',g:'background:rgba(255,255,255,.06);color:var(--txt)'};
+    return '<span style="display:inline-block;border-radius:6px;padding:0 6px;font-size:.56rem;font-weight:700;margin:3px 0 0 3px;'+S[k]+'">'+t+'</span>'; };
+  var tags=function(x){ var h='';
+    if(x._t.noeval) h+=tg('📦 آخر جلسة في الباقة — مالوش تقييم','r');
+    if(x._t.fe){ var f=x._fe, mine=AL_IMP_AMG.test(f.doctor||''), okf=f.status!=='Canceled'&&f.status!=='No Show';
+      h+=tg('🔚 تقييم أخير '+(mine?'معاك':'مع '+dn(f.doctor))+' '+hm(f.start)+(okf?'':' — اتلغى'),okf?'p':'g'); }
+    if(x._re) h+=tg('🔎 إعادة تقييم معاك '+hm(x._re.start),'p');
+    if(x._t.last&&!x._t.noeval) h+=tg('📦 آخر جلسة','g');
+    if(x._t.n6) h+=tg('🩺 '+x.n6+' جلسات من غير إعادة تقييم','g');
+    if(x._t.ko) h+=tg('كشف مع '+dn(x.kashf_other.doctor)+' يوم '+alEsc(alFmtDay(x.kashf_other.date)),'g');
+    if(x._miss) h+=tg('الميعاد اتشال أو اتنقل','g');
+    return h; };
   var row=function(x){
     return '<div style="display:flex;gap:6px;align-items:flex-start;padding:5px 0;border-bottom:1px solid var(--brd);font-size:.66rem">'+
-      '<div style="flex:1;min-width:0"><b>'+alEsc(x.name)+'</b>'+(x.bad?chip('🔴 bad','#ef4444'):'')+chip(x._lbl,x._c)+
-      '<div style="color:var(--mute);font-size:.6rem">'+why(x)+'</div></div>'+
+      '<div style="flex:1;min-width:0"><b>'+alEsc(x.name)+'</b>'+(x.bad?chip('🔴 bad','#ef4444'):'')+chip(x._lbl,x._c)+'<div>'+tags(x)+'</div></div>'+
       '<div style="text-align:left;white-space:nowrap;font-size:.62rem"><b>'+(x._g==='now'?'من ':'')+hm(x._st)+'</b><div style="color:var(--mute);font-size:.58rem">'+dn(x._doc)+'</div></div></div>'; };
-  var NOW=L.filter(function(x){ return x._g==='now'; }), W=L.filter(function(x){ return x._g==='wait'; }), DN=L.filter(function(x){ return x._g==='done'; });
-  W.sort(function(a,b){ return hr(a._st)-hr(b._st) || (b.bad?1:0)-(a.bad?1:0) || (b.n6||0)-(a.n6||0) || a._st-b._st; });
+  var pri=function(a,b){ return (b._t.noeval?1:0)-(a._t.noeval?1:0) || (b.bad?1:0)-(a.bad?1:0) || (b.n6||0)-(a.n6||0) || a._st-b._st; };
+  var NOW=L.filter(function(x){ return x._g==='now'; }).sort(pri), W=L.filter(function(x){ return x._g==='wait'; }), DN=L.filter(function(x){ return x._g==='done'; });
+  W.sort(function(a,b){ return hr(a._st)-hr(b._st) || pri(a,b); });
   var groups=[], gi={}; W.forEach(function(x){ var k=hr(x._st); if(!(k in gi)){ gi[k]=groups.length; groups.push({k:k,L:[]}); } groups[gi[k]].L.push(x); });
   var mx=Math.max.apply(null,groups.map(function(g){ return g.L.length; }).concat([0]));
-  var at=D?new Date(D.at):null;
+  var at=D?new Date(D.at):null, OP=open(L);
+  var cNo=OP.filter(function(x){ return x._t.noeval; }).length, cFe=OP.filter(function(x){ return x._t.fe&&x._fe.status!=='Canceled'&&x._fe.status!=='No Show'; }).length,
+      cOld=OP.filter(function(x){ return x._t.n6||x._t.ko; }).length;
   var h='<div style="display:flex;align-items:center;gap:8px"><span style="font-size:.95rem">⭐</span><span style="font-weight:900;font-size:.78rem;flex:1">مهم تشوفهم النهارده</span>'+
-    '<span style="background:#a78bfa;color:#fff;border-radius:10px;padding:1px 10px;font-size:.72rem;font-weight:900">'+left(all)+' فاضل</span></div>'+
-    '<div style="font-size:.56rem;color:var(--mute);margin:3px 0 8px">'+(live&&at?'<span style="color:var(--g);font-weight:700">● لحظي من Medicolize — '+hm(at)+'</span> · بيتحدث كل 10 دقايق':'<span style="color:var(--am)">⚠️ الحالة اللحظية مش متاحة دلوقتي — بالحساب من ساعة الميعاد</span>')+
-    ' · 6+ جلسات من غير تقييم أو كشف مع دكتور غيرك</div>';
+    '<span style="background:#a78bfa;color:#fff;border-radius:10px;padding:1px 10px;font-size:.72rem;font-weight:900">'+open(all).length+' فاضل</span></div>'+
+    '<div style="font-size:.56rem;color:var(--mute);margin:3px 0 8px">'+(live&&at?'<span style="color:var(--g);font-weight:700">● لحظي من Medicolize — '+hm(at)+'</span> · بيتحدث كل 10 دقايق':'<span style="color:var(--am)">⚠️ الحالة اللحظية مش متاحة دلوقتي — بالحساب من ساعة الميعاد</span>')+'</div>';
   if(brs.length>1) h+='<div style="display:flex;gap:8px;margin-bottom:8px">'+brs.map(function(b){ var on=b.key===AL_IMP_BR;
-      return '<div onclick="AL_IMP_BR=\''+b.key+'\';alImpRefresh()" style="flex:1;text-align:center;cursor:pointer;border:1px solid '+(on?'#a78bfa':'var(--brd)')+';background:'+(on?'rgba(167,139,250,.12)':'transparent')+';border-radius:9px;padding:5px">'+
-        '<div style="font-size:.62rem">🏥 '+b.label+'</div><div style="font-size:1.1rem;font-weight:900;color:'+b.color+'">'+left(all.filter(function(x){ return x.branch===b.key; }))+'</div></div>'; }).join('')+'</div>';
+      return '<div onclick="AL_IMP_BR=\''+b.key+'\';alImpRefresh()" style="flex:1;text-align:center;cursor:pointer;border:1px solid '+(on?'#a78bfa':'var(--brd)')+';background:'+(on?'rgba(167,139,250,.12)':'transparent')+';border-radius:9px;padding:4px">'+
+        '<span style="font-size:.62rem">🏥 '+b.label+'</span> <b style="font-size:1rem;color:'+b.color+'">'+open(all.filter(function(x){ return x.branch===b.key; })).length+'</b></div>'; }).join('')+'</div>';
+  var box=function(t,n,c,bc){ return '<div style="flex:1;text-align:center;border:1px solid '+bc+';border-radius:9px;padding:4px;font-size:.56rem;line-height:1.4">'+t+'<div style="font-size:1.05rem;font-weight:900;color:'+c+'">'+n+'</div></div>'; };
+  h+='<div style="display:flex;gap:6px;margin-bottom:8px">'+box('📦 آخر جلسة<br>مالهمش تقييم',cNo,'var(--r)','rgba(239,68,68,.55)')+box('🔚 تقييم أخير<br>محجوز',cFe,'#a78bfa','rgba(167,139,250,.55)')+box('🩺 6+ جلسات /<br>كشف مع غيرك',cOld,'var(--txt)','var(--brd)')+'</div>';
   h+=NOW.length?'<div style="background:rgba(16,185,129,.07);border:1px solid rgba(16,185,129,.4);border-radius:9px;padding:4px 8px;margin-bottom:4px">'+
       '<div style="font-weight:800;font-size:.66rem;color:var(--g);margin:3px 0">🟢 جوه دلوقتي — ادخلهم ('+NOW.length+')</div>'+NOW.map(row).join('')+'</div>'
     :'<div style="font-size:.6rem;color:var(--mute);margin-bottom:4px">🟢 محدش منهم جوه دلوقتي</div>';
@@ -12011,7 +12090,7 @@ function alImpHTML(){
     var warn=DN.filter(function(x){ return x._lbl&&x._lbl.indexOf('خلص من غير')>=0; }).length;
     h+='<div onclick="AL_IMP_SHOWDONE=!AL_IMP_SHOWDONE;alImpRefresh()" style="margin-top:8px;border-top:1px dashed var(--brd);padding-top:6px;font-size:.62rem;color:var(--mute);cursor:pointer">✔️ <b style="color:var(--txt)">اتحلت / فاتت ('+DN.length+')</b>'+
        (warn?' · <b style="color:var(--r)">⚠️ '+warn+' خلصوا من غير ما تشوفهم</b>':'')+' <span style="border:1px solid var(--brd);border-radius:7px;padding:0 7px">'+(AL_IMP_SHOWDONE?'اخفي ▴':'اضغط تشوفهم ▾')+'</span></div>'+
-       (AL_IMP_SHOWDONE?'<div style="opacity:.75">'+DN.map(row).join('')+'</div>':'');
+       (AL_IMP_SHOWDONE?'<div style="opacity:.75">'+DN.sort(function(a,b){ return a._st-b._st; }).map(row).join('')+'</div>':'');
   }
   return h;
 }

@@ -1,0 +1,51 @@
+name: Waiting + free doctors (live)
+# كل 10 دقايق في مواعيد الشغل: مواعيد النهارده بس من Medicolize (قراءة بس) → data/waiting_live.json → تنبيه فوق في الداشبورد
+on:
+  schedule:
+    - cron: '*/10 9-22 * * 0-4,6'   # 11 الصبح لـ 1 بالليل بتوقيت مصر (الشتا UTC+2) — الجمعة إجازة
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: waiting-live
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: "waiting_live.py\nscraper.py\ncollect_sync.py\ndata/waiting_live.json", sparse-checkout-cone-mode: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-playwright-${{ runner.os }}
+      - run: pip install -q playwright cryptography
+      - run: if command -v google-chrome >/dev/null 2>&1; then echo chrome; else python -m playwright install --with-deps chromium; fi
+      - name: Restore Medicolize session
+        uses: actions/cache/restore@v4
+        with:
+          path: .session
+          key: medicolize-session-${{ github.run_id }}
+          restore-keys: medicolize-session-
+      - name: Read today
+        env:
+          SHEET_URL: ''
+          SHEET_KEY: ''
+        run: python waiting_live.py
+      - name: Commit
+        run: |
+          [ -f data/waiting_live.json ] || exit 0
+          cp data/waiting_live.json "$RUNNER_TEMP/w.json"
+          git config user.name "github-actions[bot]"; git config user.email "github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3 4 5; do
+            git fetch -q --depth=1 origin main && git reset -q --hard FETCH_HEAD
+            cp "$RUNNER_TEMP/w.json" data/waiting_live.json
+            git add data/waiting_live.json
+            git diff --staged --quiet && exit 0
+            git commit -q -m "🔔 waiting live $(date -u '+%H:%M') UTC" && git push -q origin HEAD:main && exit 0
+            sleep $((i*7))
+          done
+          exit 1

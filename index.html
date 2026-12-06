@@ -310,6 +310,7 @@ padding:7px 11px;font-family:'Cairo',sans-serif;font-size:.74rem;color:var(--txt
 </header>
 <div id="bf-stale" style="display:none;margin:8px 16px 0;font-size:.72rem;font-weight:800;padding:9px 12px;border-radius:9px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.45);color:#fca5a5"></div>
 <div id="bf-sync-msg" style="display:none;margin:8px 16px 0;font-size:.7rem;font-weight:700;padding:7px 12px;border-radius:9px;background:rgba(6,182,212,.1);border:1px solid rgba(6,182,212,.3);color:var(--txt)"></div>
+<div id="wl-banner" style="display:none;margin:8px 16px 0;font-size:.7rem;padding:9px 12px;border-radius:9px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.45);color:var(--txt)"></div>
 
 <div class="tabs">
   <button class="tab active" onclick="sw('overview',this)">📊 نظرة عامة</button>
@@ -16824,6 +16825,75 @@ function bfFont(d){ var cur=120; try{ cur=+localStorage.getItem('bf_fs')||120; }
   var i=BF_FS.indexOf(cur); if(i<0) i=2; i=Math.max(0,Math.min(BF_FS.length-1,i+d)); var v=BF_FS[i];
   document.documentElement.style.fontSize=v+'%'; try{ localStorage.setItem('bf_fs',v); }catch(e){}
   try{ window.dispatchEvent(new Event('resize')); }catch(e){} }
+</script>
+<script>
+/* ══ 🔔 ويتنج + دكاترة فاضيين — شبه لحظي (data/waiting_live.json بيتحدث كل 10 دقايق من Medicolize) ══
+   القواعد: من غير «متابعه» / «متابعه انقطاع» · د. آلاء لوحدها (لا بتاخد ولا بتدي) · ويتنج راجل ↔ أي دكتور راجل فاضي، ويتنج ست ↔ أي دكتورة فاضية
+   · كل فرع لوحده (ويتنج الفرع ↔ فاضي نفس الفرع) · الفاضي بنفس حسبة كارت «مواعيد فاضية» (manaFreeSlots). */
+var WL={d:null};
+function wlLoad(){
+  var bases=(typeof MED_URLS!=='undefined'?MED_URLS:[]).map(function(u){ return u.summary.replace(/summary\.json$/,''); });
+  (function next(k){
+    if(k>=bases.length){ wlRender(); return; }
+    fetch(bases[k]+'data/waiting_live.json?t='+Date.now(),{cache:'no-store'}).then(function(r){ if(!r.ok) throw 0; return r.json(); })
+      .then(function(j){ if(j&&j.appts) WL.d=j; wlRender(); }).catch(function(){ next(k+1); });
+  })(0);
+}
+function wlIsAlaa(n){ return /alaa|harfoush|آلاء|الاء|ألاء/i.test(n||''); }
+function wlRender(){
+  var el=document.getElementById('wl-banner'); if(!el) return;
+  var d=WL.d, now=new Date();
+  var iso=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+  var age=d?(now-new Date(d.at))/60000:1e9;
+  if(!d||d.date!==iso||age>45||(CURRENT_BRANCH!=='haram'&&CURRENT_BRANCH!=='dokki')){ el.style.display='none'; return; }
+  if(typeof ATT_DATA==='undefined'||!Object.keys(ATT_DATA).length) return;   /* لسه الحضور ما اتحمّلش — الغايب ما يطلعش فاضي */
+  var br=CURRENT_BRANCH==='haram'?'BODYFIX Center':'FIX ZONE';
+  var nowH=now.getHours();
+  var nm=function(n){ return (typeof DOC_MAP!=='undefined'&&DOC_MAP[n])||n; };
+  var fmtH=function(h){ return (h%12||12)+(h>=12?'م':'ص'); };
+  var wait={M:[],F:[]};
+  d.appts.forEach(function(a){
+    if(a.status!=='Waiting List'||a.branch!==br||!a.g||a.g==='?') return;
+    if(a.doctor==='Follow up'||wlIsAlaa(a.doctor)) return;
+    var t=String(a.type||'').trim(); if(t==='متابعه'||t==='متابعه انقطاع'||t==='متابعة'||t==='متابعة انقطاع') return;
+    var st=new Date(a.start); if(st<now-30*60000) return;
+    wait[a.g].push({h:st.getHours(),m:st.getMinutes(),doc:nm(a.doctor)});
+  });
+  var free={M:[],F:[]};
+  if(wait.M.length||wait.F.length){
+    var old=MED_SUMMARY, res=[];
+    MED_SUMMARY=Object.assign({},old||{},{today_date:d.date,today_appointments:d.appts});
+    try{ res=manaFreeSlots({date:d.date,br:br})||[]; }catch(e){ res=[]; }
+    finally{ MED_SUMMARY=old; }
+    res.forEach(function(r){
+      if(wlIsAlaa(r.name)||wlIsAlaa(r.nameAr)) return;
+      if(/^غ/.test(String(r.attCode||''))) return;                 /* غايب النهارده */
+      if(!d.appts.some(function(a){ return a.doctor===r.name&&a.status!=='Waiting List'&&a.status!=='Canceled'; })) return;   /* مالوش ولا ميعاد النهارده = مش شغال (أو ساب) */
+      var hs=(r.filteredFreeHours||r.freeHours||[]).filter(function(h){ return h>nowH; }).sort(function(a,b){return a-b;});
+      if(!hs.length) return;
+      free[r.gender==='female'?'F':'M'].push({doc:r.nameAr||r.name,hs:hs});
+    });
+  }
+  var html='', any=false;
+  [['M','👨 رجالة','var(--male)','دكتور'],['F','👩 ستات','var(--fem)','دكتورة']].forEach(function(g){
+    var w=wait[g[0]], f=free[g[0]]; if(!w.length||!f.length) return; any=true;
+    w.sort(function(a,b){ return a.h-b.h||a.m-b.m; });
+    html+='<div style="margin-top:6px"><b style="color:'+g[2]+'">'+g[1]+' — ويتنج ('+w.length+'):</b> '+
+      w.map(function(x){ return '<bdi>'+fmtH(x.h)+(x.m?':'+String(x.m).padStart(2,'0'):'')+' عند <bdi>'+x.doc+'</bdi></bdi>'; }).join(' · ')+
+      '<br><span style="color:var(--g);font-weight:700">🔓 فاضي:</span> '+
+      f.map(function(x){ return '<bdi><bdi>'+x.doc+'</bdi> ('+x.hs.map(fmtH).join('، ')+')</bdi>'; }).join(' · ')+'</div>';
+  });
+  if(!any){ el.style.display='none'; return; }
+  var at=new Date(d.at);
+  el.innerHTML='<div style="font-weight:800;font-size:.74rem">🔔 فيه ويتنج وفيه دكاترة فاضيين — '+(CURRENT_BRANCH==='haram'?'الهرم':'الدقي')+
+    ' <span style="font-weight:400;font-size:.58rem;color:var(--mute)">(من Medicolize الساعة '+at.getHours()+':'+String(at.getMinutes()).padStart(2,'0')+')</span></div>'+html+
+    '<div style="font-size:.58rem;color:var(--mute);margin-top:5px">سكّني الويتنج في الفاضي: أي راجل مع أي دكتور فاضي، وأي ست مع أي دكتورة فاضية.</div>';
+  el.style.display='block';
+}
+setTimeout(wlLoad,4000);
+try{ var _wlSB=switchBranch; switchBranch=function(b){ _wlSB(b); wlRender(); }; }catch(e){}
+setInterval(wlLoad,2*60*1000);
+setInterval(wlRender,30*1000);
 </script>
 </body>
 </html>

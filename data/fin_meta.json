@@ -1,5 +1,5 @@
 {
- "at": "2026-12-06T15:24:04.144Z",
+ "at": "2026-12-06T16:27:12.497Z",
  "errors": [],
  "exp_types_from": "{me{company{expenseTypes}}}",
  "finance_links": [],
@@ -93,23 +93,23 @@
  "rsn_field": "cancelReason",
  "ub_field": "updatedBy",
  "ph2_field": "phoneNumber2",
- "ph2_n": 43,
+ "ph2_n": 35,
  "conf_hist": {
   "from": "2026-10-25",
-  "events": 8120,
-  "added": 0,
+  "events": 8134,
+  "added": 1,
   "named": 4476
  },
  "conf": {
-  "confirmed_now": 133,
-  "new": 1,
-  "cx_changed": 0
+  "confirmed_now": 108,
+  "new": 4,
+  "cx_changed": 4
  },
  "payroll": {
-  "pr_enc": 441,
+  "pr_enc": 443,
   "pr_asst": 164,
   "pr_notes": 5,
-  "pr_ops": 2233
+  "pr_ops": 2245
  },
  "kinds": {
   "pay": {
@@ -132,7 +132,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 21227,
+    "rows": 21233,
     "cols": [
      "type",
      "amount",
@@ -172,7 +172,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 1098,
+    "rows": 1099,
     "cols": [
      "type",
      "amount",
@@ -270,7 +270,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 18026,
+    "rows": 18030,
     "cols": [
      "id",
      "referenceId",
@@ -327,7 +327,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 135223,
+    "rows": 135319,
     "cols": [
      "start",
      "status",
@@ -346,8 +346,10 @@
     "values": {
      "status": [
       "CANCELED",
+      "CHECKEDIN",
       "COMPLETED",
       "CONFIRMED",
+      "DELAYED",
       "INPROGRESS",
       "NOSHOW",
       "NOTE",
@@ -550,7 +552,7 @@
     "months": 3,
     "first": "2026-10",
     "last": "2026-12",
-    "rows": 5685,
+    "rows": 5690,
     "cols": [
      "aid",
      "start",
@@ -608,7 +610,7 @@
     "months": 2,
     "first": "2026-11",
     "last": "2026-12",
-    "rows": 719,
+    "rows": 723,
     "cols": [
      "aid",
      "start",
@@ -716,7 +718,7 @@
     "months": 5,
     "first": "2026-08",
     "last": "2026-12",
-    "rows": 1394,
+    "rows": 1396,
     "cols": [
      "createdAt",
      "doctor",
@@ -932,7 +934,7 @@
     "months": 8,
     "first": "2026-05",
     "last": "2026-12",
-    "rows": 16291,
+    "rows": 16303,
     "cols": [
      "name",
      "end",
@@ -1155,10 +1157,10 @@
     "prod": 1
    },
    "2026-12": {
-    "fu": 27,
+    "fu": 30,
     "dev": 7,
+    "mezo": 3,
     "physio": 11,
-    "mezo": 1,
     "inj": 6,
     "exam": 2
    }
@@ -1186,10 +1188,10 @@
  },
  "hash": {
   "data/fin.enc": "42fb41ec9e50d116",
-  "data/fin_c.enc": "36740e6499b0efbe"
+  "data/fin_c.enc": "1c1bea07db73920a"
  },
  "written": [
   "data/fin_c.enc"
  ],
- "secs": 138
+ "secs": 146
 }

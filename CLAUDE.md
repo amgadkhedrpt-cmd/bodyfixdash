@@ -50,6 +50,9 @@
 - GitHub Pages: `amgadkhedrpt-cmd/bodyfixdash`. الداتا من Medicolize (GraphQL، قراءة بس) بـ workflow `sync.yml`:
   `scraper.py` → `alerts.py` (alerts.json) → `collect_sync.py` → `fin_sync.py` (متشفر) → `digest.py` (الإيميل الليلي).
 - cron بتاع GitHub ساعات بيتأخر أو بيفوّت → لو الداتا قديمة، ده غالباً السبب.
+- **المساعد (أسئلة المدير عن الداشبورد):** قبل أي إجابة اسحب آخر نسخة واكتب أول سطر «📅 الداتا من تحديث الساعة …». لو محتاج داتا أحدث من آخر sync → «سؤال سريع» لـ Medicolize (~35 ثانية، قراءة بس):
+  `python3 tools/prl_seal.py seal q.json q.enc` (مثال q.json: `{"id":"x","appts":{"date":"YYYY-MM-DD"}}` أو `{"gql":[{"q":"query…","v":{},"key":"…"}]}`) ← `gh api -X POST repos/amgadkhedrpt-cmd/bodyfixdash/actions/workflows/med_q.yml/dispatches -f ref=main -f "inputs[box]=$(cat q.enc)"` ← سطر `REPLY:` في لوج الـ run ← `prl_seal.py open`. الكود في `med_q.py` (أي mutation مرفوضة).
+- الحضور والإجازات والأذونات: شيت الحضور (`ATT_SCRIPT_URL?action=getAttendance`) + تطبيق الطلبات (`REQ_URL?action=getAll`) — من غير باسورد.
 - شيتات الدكاترة (التثبيتات) بتتقري من Apps Script (`BRANCHES`).
 - اختبار: لكل `<script>` في index.html اعمل `new Function(...)` بـ node؛ Python بـ `ast.parse`؛ الصفحة نفسها بـ Playwright محلي.
 - تجارب `alerts.build_alerts` محلياً بتعمل `.session/*_seen.json` — رجّعها وما تعملهاش commit.

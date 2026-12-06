@@ -1,5 +1,5 @@
 {
- "at": "2026-12-06T11:02:50.148Z",
+ "at": "2026-12-06T11:47:05.412Z",
  "errors": [],
  "exp_types_from": "{me{company{expenseTypes}}}",
  "finance_links": [],
@@ -93,23 +93,23 @@
  "rsn_field": "cancelReason",
  "ub_field": "updatedBy",
  "ph2_field": "phoneNumber2",
- "ph2_n": 60,
+ "ph2_n": 59,
  "conf_hist": {
   "from": "2026-10-25",
-  "events": 8067,
+  "events": 8071,
   "added": 0,
   "named": 4447
  },
  "conf": {
-  "confirmed_now": 158,
-  "new": 0,
+  "confirmed_now": 160,
+  "new": 6,
   "cx_changed": 1
  },
  "payroll": {
   "pr_enc": 439,
   "pr_asst": 164,
   "pr_notes": 5,
-  "pr_ops": 2188
+  "pr_ops": 2202
  },
  "kinds": {
   "pay": {
@@ -270,7 +270,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 18015,
+    "rows": 18023,
     "cols": [
      "id",
      "referenceId",
@@ -327,7 +327,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 135171,
+    "rows": 135175,
     "cols": [
      "start",
      "status",
@@ -346,8 +346,10 @@
     "values": {
      "status": [
       "CANCELED",
+      "CHECKEDIN",
       "COMPLETED",
       "CONFIRMED",
+      "INPROGRESS",
       "NOSHOW",
       "NOTE",
       "OPEN",
@@ -471,7 +473,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 8219,
+    "rows": 8221,
     "cols": [
      "duration",
      "createdAt",
@@ -523,7 +525,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 17015,
+    "rows": 17029,
     "cols": [
      "name",
      "end",
@@ -549,7 +551,7 @@
     "months": 3,
     "first": "2026-10",
     "last": "2026-12",
-    "rows": 5644,
+    "rows": 5650,
     "cols": [
      "aid",
      "start",
@@ -607,7 +609,7 @@
     "months": 2,
     "first": "2026-11",
     "last": "2026-12",
-    "rows": 701,
+    "rows": 702,
     "cols": [
      "aid",
      "start",
@@ -931,7 +933,7 @@
     "months": 8,
     "first": "2026-05",
     "last": "2026-12",
-    "rows": 16246,
+    "rows": 16260,
     "cols": [
      "name",
      "end",
@@ -1185,10 +1187,10 @@
  },
  "hash": {
   "data/fin.enc": "42fb41ec9e50d116",
-  "data/fin_c.enc": "020d8a78e7f5b867"
+  "data/fin_c.enc": "f77363aa6f66df31"
  },
  "written": [
   "data/fin_c.enc"
  ],
- "secs": 140
+ "secs": 142
 }

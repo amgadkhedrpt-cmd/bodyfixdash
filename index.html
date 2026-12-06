@@ -12060,7 +12060,7 @@ function alImpHTML(){
     if(x._re) h+=tg('🔎 إعادة تقييم معاك '+hm(x._re.start),'p');
     if(x._t.last&&!x._t.noeval) h+=tg('📦 آخر جلسة','g');
     if(x._t.n6) h+=tg('🩺 '+x.n6+' جلسات من غير إعادة تقييم','g');
-    if(x._t.ko) h+=tg('كشف مع '+dn(x.kashf_other.doctor)+' يوم '+alEsc(alFmtDay(x.kashf_other.date)),'g');
+    if(x._t.ko) h+=tg('كشف مع '+dn(x.kashf_other.doctor)+alKoBr(x.kashf_other,x.branch)+' يوم '+alEsc(alFmtDay(x.kashf_other.date)),'g');
     if(x._miss) h+=tg('الميعاد اتشال أو اتنقل','g');
     return h; };
   var row=function(x){
@@ -12099,6 +12099,8 @@ function alImpHTML(){
   }
   return h;
 }
+/* مكان الكشف لو في فرع غير اللي المريض بيتعالج فيه دلوقتي */
+function alKoBr(k,br){ return (k&&k.branch&&br&&k.branch!==br)?(k.branch==='FIX ZONE'?' في الدقي':' في الهرم'):''; }
 function alImpCard(){ var inner=alImpHTML(); if(!inner) return '';
   return '<div id="al-imp" onclick="alImpTog()" style="cursor:pointer;background:var(--card);border:1px solid rgba(167,139,250,.45);border-radius:12px;padding:12px 14px;margin-bottom:10px">'+inner+'</div>'; }
 function alImpRefresh(){ var e=document.getElementById('al-imp'); if(e){ var inner=alImpHTML(); if(inner) e.innerHTML=inner; } }
@@ -15734,7 +15736,7 @@ function alertsOpenEvalDue(fromNotes){
       '<div style="display:flex;align-items:center;gap:6px"><b style="font-size:.7rem;flex:1">'+planPtLink(x.name,x.pid||planPidByPh(x.phone))+alWho(x)+'</b>'+
       (x.kashf_other?'<span style="background:#7c3aed;color:#fff;border-radius:7px;padding:1px 9px;font-size:.62rem;font-weight:800">إعادة تقييم مع د. أمجد</span>':'')+
       (x.n>=6?'<span style="background:#ec4899;color:#fff;border-radius:7px;padding:1px 9px;font-size:.62rem;font-weight:800">جلسة '+x.n+' من غير تقييم</span>':'')+'</div>'+
-      (x.kashf_other?'<div style="font-size:.62rem;color:#7c3aed;font-weight:700;margin-top:3px">🩺 كشف مع '+alEsc(alDocAr(x.kashf_other.doctor)||x.kashf_other.doctor)+' يوم '+alEsc(alFmtDay(x.kashf_other.date))+' — لازم إعادة تقييم مع د. أمجد'+(x.kashf_other.after?' <span style="color:var(--r)">(حضر '+x.kashf_other.after+' مرة بعد الكشف من غيرها)</span>':' أول ما ييجي')+'</div>':'')+
+      (x.kashf_other?'<div style="font-size:.62rem;color:#7c3aed;font-weight:700;margin-top:3px">🩺 كشف مع '+alEsc(alDocAr(x.kashf_other.doctor)||x.kashf_other.doctor)+alKoBr(x.kashf_other,x.branch)+' يوم '+alEsc(alFmtDay(x.kashf_other.date))+' — لازم إعادة تقييم مع د. أمجد'+(x.kashf_other.after?' <span style="color:var(--r)">(حضر '+x.kashf_other.after+' مرة بعد الكشف من غيرها)</span>':' أول ما ييجي')+'</div>':'')+
       '<div style="font-size:.6rem;color:var(--mute);margin:3px 0 5px">جلسته '+(x.day==='today'?'<b style="color:var(--txt)">النهارده</b>':'<b style="color:var(--txt)">'+alEsc(alFmtDay(String(x.session).slice(0,10)))+'</b>')+' '+alEsc(hh)+' مع '+alEsc(alDocAr(x.doctor)||x.doctor)+
         '<div style="margin-top:3px">'+(x.last_eval?'آخر تقييم: '+alEsc(x.last_eval.type)+' '+alEsc(alFmtDay(x.last_eval.date))+' مع '+alEsc(alDocAr(x.last_eval.doctor)||x.last_eval.doctor):'<span style="color:var(--r);font-weight:700">ما دخلش أي تقييم في الكورس ده</span>')+'</div>'+
         (x.note?'<div style="margin-top:3px;color:var(--txt)">📝 '+alEsc(x.note)+'</div>':'')+'</div>'+

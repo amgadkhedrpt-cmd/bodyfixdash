@@ -11921,7 +11921,10 @@ function alertsOpenSvcGap(fromNotes){
    والحالة لحظية من data/waiting_live.json (بيتحدث كل 10 دقايق) — المطابقة بـ sha256 لرقم المريض (الملف العام من غير أسامي ولا أرقام)
    🟢 جوه دلوقتي (وصل / بيتعالج) ← كل ساعة لوحدها (🔴 bad الأول ثم الأكتر جلسات) ← «اتحلت / فاتت» تحت (دخل لك · دخل للدكتور التاني · خلص من غير ما تشوفه · لغى · ما جاش)
    لو الحالة اللحظية مش متاحة: بيرجع للحساب بساعة الميعاد زي الأول */
-var AL_IMP_BR='', AL_IMP_H={}, AL_IMP_SHOWDONE=false;
+var AL_IMP_BR='', AL_IMP_H={}, AL_IMP_SHOWDONE=false, AL_IMP_MIN=false;
+try{ AL_IMP_MIN=localStorage.getItem('alImpMin')==='1'; }catch(e){}
+/* الدوسة على الكارت بتقفله/تفتحه (بيتفتكر على الجهاز) — زراير الفرع و«اتحلت / فاتت» جوه ما بتقفلوش */
+function alImpTog(){ AL_IMP_MIN=!AL_IMP_MIN; try{ localStorage.setItem('alImpMin',AL_IMP_MIN?'1':''); }catch(e){} alImpRefresh(); }
 function alImpHash(){
   if(!window.crypto||!crypto.subtle||typeof TextEncoder==='undefined'||!ALERTS_DATA) return;
   var need=[]; (ALERTS_DATA.eval_pending||[]).concat(ALERTS_DATA.renew_today||[]).forEach(function(x){ var p=String(x.pid||''); if(p&&!(p in AL_IMP_H)){ AL_IMP_H[p]=null; need.push(p); } });
@@ -12073,10 +12076,12 @@ function alImpHTML(){
   var cNo=OP.filter(function(x){ return x._t.noeval; }).length, cFe=OP.filter(function(x){ return x._t.fe&&x._fe.status!=='Canceled'&&x._fe.status!=='No Show'; }).length,
       cOld=OP.filter(function(x){ return x._t.n6||x._t.ko; }).length;
   var h='<div style="display:flex;align-items:center;gap:8px"><span style="font-size:.95rem">⭐</span><span style="font-weight:900;font-size:.78rem;flex:1">مهم تشوفهم النهارده</span>'+
-    '<span style="background:#a78bfa;color:#fff;border-radius:10px;padding:1px 10px;font-size:.72rem;font-weight:900">'+open(all).length+' فاضل</span></div>'+
-    '<div style="font-size:.56rem;color:var(--mute);margin:3px 0 8px">'+(live&&at?'<span style="color:var(--g);font-weight:700">● لحظي من Medicolize — '+hm(at)+'</span> · بيتحدث كل 10 دقايق':'<span style="color:var(--am)">⚠️ الحالة اللحظية مش متاحة دلوقتي — بالحساب من ساعة الميعاد</span>')+'</div>';
+    '<span style="background:#a78bfa;color:#fff;border-radius:10px;padding:1px 10px;font-size:.72rem;font-weight:900">'+open(all).length+' فاضل</span><span style="font-size:.7rem;color:var(--mute)">'+(AL_IMP_MIN?'▾':'▴')+'</span></div>';
+  if(AL_IMP_MIN) return h+'<div style="font-size:.6rem;color:var(--mute);margin-top:4px">'+(NOW.length?'<b style="color:var(--g)">🟢 '+NOW.length+' جوه دلوقتي</b> · ':'')+
+    '<b style="color:var(--r)">📦 '+cNo+' آخر جلسة مالهمش تقييم</b> · 🔚 '+cFe+' تقييم أخير · 🩺 '+cOld+' · اضغط تفتحه</div>';
+  h+='<div style="font-size:.56rem;color:var(--mute);margin:3px 0 8px">'+(live&&at?'<span style="color:var(--g);font-weight:700">● لحظي من Medicolize — '+hm(at)+'</span> · بيتحدث كل 10 دقايق':'<span style="color:var(--am)">⚠️ الحالة اللحظية مش متاحة دلوقتي — بالحساب من ساعة الميعاد</span>')+'</div>';
   if(brs.length>1) h+='<div style="display:flex;gap:8px;margin-bottom:8px">'+brs.map(function(b){ var on=b.key===AL_IMP_BR;
-      return '<div onclick="AL_IMP_BR=\''+b.key+'\';alImpRefresh()" style="flex:1;text-align:center;cursor:pointer;border:1px solid '+(on?'#a78bfa':'var(--brd)')+';background:'+(on?'rgba(167,139,250,.12)':'transparent')+';border-radius:9px;padding:4px">'+
+      return '<div onclick="event.stopPropagation();AL_IMP_BR=\''+b.key+'\';alImpRefresh()" style="flex:1;text-align:center;cursor:pointer;border:1px solid '+(on?'#a78bfa':'var(--brd)')+';background:'+(on?'rgba(167,139,250,.12)':'transparent')+';border-radius:9px;padding:4px">'+
         '<span style="font-size:.62rem">🏥 '+b.label+'</span> <b style="font-size:1rem;color:'+b.color+'">'+open(all.filter(function(x){ return x.branch===b.key; })).length+'</b></div>'; }).join('')+'</div>';
   var box=function(t,n,c,bc){ return '<div style="flex:1;text-align:center;border:1px solid '+bc+';border-radius:9px;padding:4px;font-size:.56rem;line-height:1.4">'+t+'<div style="font-size:1.05rem;font-weight:900;color:'+c+'">'+n+'</div></div>'; };
   h+='<div style="display:flex;gap:6px;margin-bottom:8px">'+box('📦 آخر جلسة<br>مالهمش تقييم',cNo,'var(--r)','rgba(239,68,68,.55)')+box('🔚 تقييم أخير<br>محجوز',cFe,'#a78bfa','rgba(167,139,250,.55)')+box('🩺 6+ جلسات /<br>كشف مع غيرك',cOld,'var(--txt)','var(--brd)')+'</div>';
@@ -12088,14 +12093,14 @@ function alImpHTML(){
   });
   if(DN.length){
     var warn=DN.filter(function(x){ return x._lbl&&x._lbl.indexOf('خلص من غير')>=0; }).length;
-    h+='<div onclick="AL_IMP_SHOWDONE=!AL_IMP_SHOWDONE;alImpRefresh()" style="margin-top:8px;border-top:1px dashed var(--brd);padding-top:6px;font-size:.62rem;color:var(--mute);cursor:pointer">✔️ <b style="color:var(--txt)">اتحلت / فاتت ('+DN.length+')</b>'+
+    h+='<div onclick="event.stopPropagation();AL_IMP_SHOWDONE=!AL_IMP_SHOWDONE;alImpRefresh()" style="margin-top:8px;border-top:1px dashed var(--brd);padding-top:6px;font-size:.62rem;color:var(--mute);cursor:pointer">✔️ <b style="color:var(--txt)">اتحلت / فاتت ('+DN.length+')</b>'+
        (warn?' · <b style="color:var(--r)">⚠️ '+warn+' خلصوا من غير ما تشوفهم</b>':'')+' <span style="border:1px solid var(--brd);border-radius:7px;padding:0 7px">'+(AL_IMP_SHOWDONE?'اخفي ▴':'اضغط تشوفهم ▾')+'</span></div>'+
        (AL_IMP_SHOWDONE?'<div style="opacity:.75">'+DN.sort(function(a,b){ return a._st-b._st; }).map(row).join('')+'</div>':'');
   }
   return h;
 }
 function alImpCard(){ var inner=alImpHTML(); if(!inner) return '';
-  return '<div id="al-imp" style="background:var(--card);border:1px solid rgba(167,139,250,.45);border-radius:12px;padding:12px 14px;margin-bottom:10px">'+inner+'</div>'; }
+  return '<div id="al-imp" onclick="alImpTog()" style="cursor:pointer;background:var(--card);border:1px solid rgba(167,139,250,.45);border-radius:12px;padding:12px 14px;margin-bottom:10px">'+inner+'</div>'; }
 function alImpRefresh(){ var e=document.getElementById('al-imp'); if(e){ var inner=alImpHTML(); if(inner) e.innerHTML=inner; } }
 setInterval(alImpRefresh,60000);
 function alMilestones(){

@@ -1,0 +1,42 @@
+name: Medicolize quick question
+# سؤال صغير متشفّر من Claude → قراءة بس من Medicolize → الرد متشفّر (السجل من غير أسامي ولا أرقام)
+on:
+  workflow_dispatch:
+    inputs:
+      box:
+        description: 'encrypted question'
+        required: true
+concurrency:
+  group: med-q-${{ github.run_id }}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: "med_q.py\nprl_cmd.py\ncollect_sync.py", sparse-checkout-cone-mode: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-playwright-${{ runner.os }}
+      - run: pip install -q playwright cryptography
+      - run: if command -v google-chrome >/dev/null 2>&1; then echo chrome; else python -m playwright install --with-deps chromium; fi
+      - name: Restore Medicolize session
+        uses: actions/cache/restore@v4
+        with:
+          path: .session
+          key: medicolize-session-${{ github.run_id }}
+          restore-keys: medicolize-session-
+      - name: Ask
+        env:
+          MQ_BOX:          ${{ inputs.box }}
+          FIN_PASS:        ${{ secrets.FIN_PASS }}
+          MEDICOLIZE_USER: ${{ secrets.MEDICOLIZE_USER }}
+          MEDICOLIZE_PASS: ${{ secrets.MEDICOLIZE_PASS }}
+          GMAIL_USER:      ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASS:  ${{ secrets.GMAIL_APP_PASS }}
+          SHEET_KEY:       ${{ secrets.SHEET_KEY }}
+          SHEET_URL: https://script.google.com/macros/s/AKfycbzZGsDjI5dBNQi5YrD2nFQtlayUmhNmj0PO68nJeqPNL4qhYTqNk-YZJg5obR-gEAA/exec
+        run: python med_q.py

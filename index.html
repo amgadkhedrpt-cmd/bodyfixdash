@@ -11970,12 +11970,12 @@ function alImpRows(){
   var get=function(k,base){ if(!R[k]){ R[k]=Object.assign({_k:k,_t:{}},base); ord.push(k); } return R[k]; };
   var keyOf=function(pid,name){ return pid?'p:'+pid:'n:'+alPatNorm(name); };
   (ALERTS_DATA.eval_pending||[]).forEach(function(x){
-    if(!(x.next&&String(x.next.time).slice(0,10)===td&&act[x.branch]&&(x.n6>=6||x.kashf_other))) return;
+    if(!(x.next&&String(x.next.time).slice(0,10)===td&&(x.n6>=6||x.kashf_other))) return;   /* الفرع بيتحدد من ميعاد النهارده نفسه تحت */
     var o=get(keyOf(x.pid,x.name),{name:x.name,pid:x.pid,branch:x.branch,_ref:x.next.time,_refEnd:x.next.end,_doc0:x.next.doctor});
     o.n6=x.n6; o.kashf_other=x.kashf_other; o.bad=x.bad; if(x.n6>=6) o._t.n6=1; if(x.kashf_other) o._t.ko=1;
   });
   (ALERTS_DATA.renew_today||[]).forEach(function(x){
-    if(!(x.time&&String(x.time).slice(0,10)===td&&act[x.branch])) return;
+    if(!(x.time&&String(x.time).slice(0,10)===td)) return;
     var k=keyOf(x.pid,x.name); if(!R[k]){ var kn='n:'+alPatNorm(x.name); if(R[kn]) k=kn; }
     var o=get(k,{name:x.name,pid:x.pid,branch:x.branch,_ref:x.time,_doc0:x.doctor}); o._t.last=1; o._size=x.size;
   });
@@ -12008,12 +12008,12 @@ function alImpRows(){
     var amgWait=amg.filter(function(a){ return a.status==='Checked In'; })[0];
     var amgNext=amg.filter(function(a){ return a.status==='Confirmed'||a.status==='Open'||a.status==='Delayed'; }).sort(function(a,b){ return new Date(a.start)-new Date(b.start); })[0];
     var oth=o.kashf_other&&L.filter(function(a){ return a.doctor===o.kashf_other.doctor&&ok(a)&&a.status!=='Confirmed'&&a.status!=='Open'; })[0];
-    var m=L.filter(function(a){ return !AL_IMP_AMG.test(a.doctor||'')&&a.branch===o.branch&&!AL_IMP_FE.test(a.type||''); })
+    var m=L.filter(function(a){ return !AL_IMP_AMG.test(a.doctor||'')&&!AL_IMP_FE.test(a.type||''); })
            .sort(function(a,b){ return ((a.status==='Canceled'||a.status==='No Show')?1:0)-((b.status==='Canceled'||b.status==='No Show')?1:0)||
                                        Math.abs(new Date(a.start)-st)-Math.abs(new Date(b.start)-st); })[0];
     if(!m&&fe&&!AL_IMP_AMG.test(fe.doctor||'')) m=fe;   /* تقييم أخير مع دكتور تاني (زي الدقي) */
     var set=function(g,l,c){ o._g=g; o._lbl=l; o._c=c; };
-    if(m){ o._st=new Date(m.start).getTime(); o._doc=m.doctor; }
+    if(m){ o._st=new Date(m.start).getTime(); o._doc=m.doctor; if(m.branch) o.branch=m.branch; }   /* فرع ميعاد النهارده الفعلي (alerts ساعات بيحط فرع غلط — زي مريض الكاشف في الدقي) */
     if(D||SM.length) o._live=!!D;
     if(!D){                                            /* من غير لحظي: بالحساب من ساعة الميعاد */
       var en=o._refEnd?new Date(o._refEnd).getTime():o._st+60*60000;
@@ -12035,7 +12035,7 @@ function alImpRows(){
     }
     else { var s=AL_IMP_ST[m.status]||['wait',m.status,'#64748b']; set(s[0],s[1],s[2]); }
     return o;
-  });
+  }).filter(function(o){ return act[o.branch]; });
 }
 function alImpHTML(){
   var all=alImpRows(); if(!all.length) return '';

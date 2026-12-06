@@ -13693,6 +13693,9 @@ function planTasks(useAll){
   if(fixReady&&typeof alFixedIndex==='function'){
     var fidx=alFixedIndex();
     (D.kashf_pending||[]).filter(function(x){ return inb(x)&&(x.next_pt||x.sessions_after)&&x.days_since<=14; }).forEach(function(x){
+      /* شيّك بس لما شيت فرع المريض نفسه يكون اتحمّل — وإلا مرضى الفرع التاني يطلعوا «متثبتش» غلط */
+      var isDk=/fix\s*zone|dokki/i.test(String(x.branch||'')), brL=isDk?(typeof DR_DOKKI_STATIC!=='undefined'?DR_DOKKI_STATIC:[]):(typeof DR_HARAM_STATIC!=='undefined'?DR_HARAM_STATIC:[]);
+      if(!brL||!brL.length) return;
       var fx=alFindFixed(x.name, fidx), fixed=fx.length>0;
       if(fixed&&x.days_since>3) return;                       // اتثبت من بدري — مش مهمة النهارده
       add('office',{grp:['fix'], sys:fixed?'اتثبت في الشيت':'', what:fixed?('اتثبت عند '+fx[0].doctor+(fx[0].slot!=null?' الساعة '+alSlotTxt(fx[0].slot):'')):'', key:'fix|'+x.pid, icon:'📌', kind:'عمل كشف وحجز — '+(fixed?'اتثبت':'لسه متثبتش في شيت الدكاترة'), name:x.name, phone:x.phone, br:brOf(x),

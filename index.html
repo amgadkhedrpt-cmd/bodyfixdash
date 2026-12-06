@@ -13556,7 +13556,15 @@ function planTasks(useAll){
     var xb=x._br||x.branch; if(act.indexOf(xb)<0) return;
     if(stk&&stk.rows&&stk.rows.some(function(z){ return z.pid&&z.pid===x.pid; })) return;
     if(STOPP[x.pid]) return;
-    var rk=today+'|recur|'+x.pid, noted=hasNote(x,rk), conf=!!x.all_confirmed;
+    var rk=today+'|recur|'+x.pid, noted=hasNote(x,rk), conf=!!(x.future&&x.future[0]&&/confirm/i.test(x.future[0].status||''));
+    /* اتعامل معاه قبل كده (ملحوظة حقيقية مش «ما ردش») بعد آخر إلغاء → ما يرجعش غير لو لغى تاني */
+    var lm=String(((x.misses||[])[0]||{}).date||''), sfx='|recur|'+x.pid;
+    if(lm&&!noted&&!conf){
+      var oldH=Object.keys(PLAN_ST).some(function(k){ if(k.slice(-sfx.length)!==sfx) return false; var d=k.slice(0,10), st=PLAN_ST[k]||{};
+        return d>=lm&&d<today&&st.s!=='nr'&&st.s!=='undo'&&(st.s==='done'||st.s==='ref'||String(st.note||'').trim()); });
+      var an=(typeof AL_NOTES!=='undefined'&&AL_NOTES[alNoteId(x)])||{}, ad=String(an.at||'').slice(0,10);
+      if(oldH||((an.text||'').trim()&&ad>=lm&&ad<today)) return;
+    }
     var gone=stk&&stk.gone&&stk.gone.some(function(z){ return z.pid&&z.pid===x.pid; });
     if(gone){ add('morning',{_src:x, grp:['recur'], sys:'اتشال من الشيت', what:'اتشال من شيت التثبيت', key:rk, icon:'🔁', kind:'لغى '+x.lost+' مرات ورا بعض — اتشال من شيت التثبيت', name:x.name, phone:x.phone, br:xb, lines:[]}); return; }
     var ms=(x.misses||[]).slice(0,4).map(function(m){ return alFmtDay(m.date)+' ('+(/no ?show/i.test(m.status)?'ما جاش':'إلغاء')+')'; }).join(' · ');

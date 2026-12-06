@@ -1,8 +1,9 @@
 # 🔔 تنبيه «ويتنج + دكاترة فاضيين» شبه لحظي: كل 10 دقايق بيقرا مواعيد النهارده بس من Medicolize (قراءة بس)
 # وبيكتب data/waiting_live.json — من غير أسامي مرضى ولا تليفونات: دكتور · فرع · وقت · حالة · نوع، ونوع المريض (راجل/ست) للويتنج بس.
+# + "p" = أول 12 حرف من sha256 لرقم المريض (مش الرقم نفسه) → كارت «⭐ مهم تشوفهم النهارده» بيطابق بيه الحالة اللحظية.
 # الصفحة بتحسب الفاضي بنفس حسبة كارت «مواعيد فاضية» (شيت التثبيتات + الحضور).
 # بيستخدم الجلسة المحفوظة بس — لو محتاجة دخول من جديد بيقف (الـ sync الكبير هو اللي بيعمل الدخول وكود الإيميل).
-import os, sys, json, re, time
+import os, sys, json, re, time, hashlib
 from datetime import datetime, timedelta, timezone
 os.environ.setdefault("SHEET_URL", ""); os.environ.setdefault("SHEET_KEY", "")
 os.environ.setdefault("MZ_STATE", ".session/state.json")
@@ -12,7 +13,7 @@ from playwright.sync_api import sync_playwright
 OUT = "data/waiting_live.json"
 Q = ("query Q($orderBy:String!,$skip:Int!,$take:Int!,$rangeDate:[DateTime!]!,$filters:Filter)"
      "{createdAppointments(orderBy:$orderBy skip:$skip take:$take rangeDate:$rangeDate filters:$filters)"
-     "{id start end status type doctor{name} branch{name} patient{firstName}}}")
+     "{id start end status type doctor{name} branch{name} patient{id firstName}}}")
 ST = {"CHECKEDIN": "Checked In", "INPROGRESS": "In Progress", "COMPLETED": "Completed", "CONFIRMED": "Confirmed",
       "DELAYED": "Delayed", "OPEN": "Open", "WAITING": "Waiting List", "CANCELED": "Canceled", "CANCELLED": "Canceled",
       "NOSHOW": "No Show", "NOTE": "Note"}
@@ -98,6 +99,8 @@ def main():
         o = {"id": x["id"], "start": x["start"], "end": x["end"], "status": ST.get(x.get("status"), x.get("status")),
              "type": types.get(x.get("type"), x.get("type")), "doctor": (x.get("doctor") or {}).get("name", ""),
              "branch": (x.get("branch") or {}).get("name", "")}
+        pid = (x.get("patient") or {}).get("id")
+        if pid: o["p"] = hashlib.sha256(str(pid).encode()).hexdigest()[:12]
         if o["status"] == "Waiting List":
             o["g"] = gender((x.get("patient") or {}).get("firstName"))
         out["appts"].append(o)

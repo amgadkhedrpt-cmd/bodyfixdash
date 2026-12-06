@@ -13812,7 +13812,7 @@ function planTasks(useAll){
   // 📋 زيارة د. أمجد للدقي: كل مريض محتاج يتحجز معاه يوم الزيارة (تقييم / خلّص الباقة / وقف / كشف من غير حجز) — بتتقفل لما يتحجز معاه أو تتكتب ملحوظة
   var DV=planVisitDV(), dvGap=DV&&DV.date?Math.round((new Date(DV.date+'T12:00:00')-new Date(today+'T12:00:00'))/864e5):99;
   if(act.indexOf('FIX ZONE')>=0&&DV&&dvGap>=0&&dvGap<=3) (DV.items||[]).map(function(x){ return [planVisitTier(x,today),x]; }).sort(function(a,b){ return a[0]-b[0]; }).forEach(function(z){ var x=z[1], w=planVisitWhy(x), v=PLAN_VT[z[0]];
-    add('office',{grp:['visit'], key:'visit|'+DV.date+'|'+x.pid, icon:'📋', kind:'<b style="color:'+v[3]+'">'+v[0]+(z[0]<=1?' سهل':z[0]>=4?' صعب':'')+'</b> · احجزه مع د. أمجد يوم زيارة الدقي '+alEsc(alFmtDay(DV.date))+' — '+w.t, name:x.name, phone:x.phone||'', br:'FIX ZONE',
+    add('office',{grp:['visit'], vt:z[0], key:'visit|'+DV.date+'|'+x.pid, icon:'📋', kind:'<b style="color:'+v[3]+'">'+v[0]+(z[0]<=1?' سهل':z[0]>=4?' صعب':'')+'</b> · احجزه مع د. أمجد يوم زيارة الدقي '+alEsc(alFmtDay(DV.date))+' — '+w.t, name:x.name, phone:x.phone||'', br:'FIX ZONE',
       sys:x.amg?'اتحجز مع د. أمجد':'', what:x.amg?('📅 اتحجز مع د. أمجد '+alFmtDay(String(x.amg).slice(0,10))+' '+planT(x.amg)):'',
       lines:[w.l, ((x.sec||[]).indexOf('end')>=0?planVEndHow(x,DV.date):planVHow(x,DV.date))+(planVCarried(x.pid,DV.date)?' · <span style="color:#f59e0b">⏭ اتأجل من الزيارة اللي فاتت</span>':''), x.come?'📅 جاي يوم الزيارة '+alEsc(planT(x.come.t))+' مع '+alEsc(doc(x.come.dr))+' — احجزله مع د. أمجد في نفس اليوم':x.nx?'📅 ميعاده الجاي '+alEsc(alFmtDay(String(x.nx.t).slice(0,10)))+' '+alEsc(planT(x.nx.t))+' مع '+alEsc(doc(x.nx.dr)):'<span style="color:var(--r)">مالوش ميعاد جاي</span>', 'آخر حضور: '+planVLast(x,today)+' · '+v[0]+' '+v[1]]});
   });
@@ -15241,6 +15241,7 @@ function planRenderV2(all,mineT,ALLN){
   if(PLAN_V2TAB==='visit'){ PLAN_VISIT_OPEN=true; return h+planVisitCard(); }
   if(PLAN_V2TAB==='mgr'){ var m=''; try{ m+=planHoliUI(); }catch(e){} try{ m+=planMgrOnlyPanel(all); }catch(e){} try{ m+=planSudAlerts(); }catch(e){} try{ m+=planTeamPanel(); }catch(e){} try{ m+=planSecPanel(); }catch(e){} try{ m+=planFuPanel(); }catch(e){} return h+m; }
   // 👩‍💼 نسبة إنجاز كل سكرتيرة (سطر واحد) + شريط الإنجاز الكبير — باهتة لحد ما حالة المهام الجديدة توصل من الشيت (عشان محدش يتضايق من رقم قديم)
+  var VPIN=''; try{ VPIN=planVisitPin(all); }catch(e){ console.log('vpin',e); } h+=VPIN;
   var PFR=planFresh(), PFW=PFR?'':'<div style="font-size:.6rem;color:#f59e0b;margin-bottom:4px">⏳ النسب بتتحدث… (بتجيب آخر حالة للمهام من الشيت)</div>';
   h+=PFW; if(!PFR) h+='<div style="opacity:.4;filter:grayscale(1);pointer-events:none">';
   try{ var own=planOwnPerf(all);
@@ -15258,7 +15259,7 @@ function planRenderV2(all,mineT,ALLN){
   var HOT={conf:1,conftoday:1,debt:1,sudden:1,late:1,mcall:1,nopkg:1,confsp:1,mgr:1};
   var SECS=[['mgr','👔 محتاج المدير'],['morning','☀️ أول الشيفت'],['rec','🧾 عند الاستقبال'],['office','📋 شغل مكتب'],['evening','🌙 آخر اليوم']];
   SECS.forEach(function(sc){ var arr=L.filter(function(t){ return t.sec===sc[0]; }); if(!arr.length) return;
-    var G={}, order=[]; arr.forEach(function(t){ (t.grp&&t.grp.length?t.grp:['other']).forEach(function(g){ if(PLAN_VIEW&&planOwner(t,g)!==PLAN_VIEW) return; if(PQ&&!planQHit(t,g,PQ)) return; if(!G[g]){ G[g]={open:[],done:[],snz:[],all:[]}; order.push(g); } var s1=planState(t); G[g].all.push(t); (s1==='done'?G[g].done:s1==='snz'?G[g].snz:G[g].open).push(t); }); });
+    var G={}, order=[]; arr.forEach(function(t){ (t.grp&&t.grp.length?t.grp:['other']).forEach(function(g){ if(g==='visit'&&VPIN) return; if(PLAN_VIEW&&planOwner(t,g)!==PLAN_VIEW) return; if(PQ&&!planQHit(t,g,PQ)) return; if(!G[g]){ G[g]={open:[],done:[],snz:[],all:[]}; order.push(g); } var s1=planState(t); G[g].all.push(t); (s1==='done'?G[g].done:s1==='snz'?G[g].snz:G[g].open).push(t); }); });
     order=order.filter(function(g){ return planCatOk(g,G[g].open.length,G[g].open); }); PQN+=order.length;
     if(!order.length) return;
     order.sort(function(a,b){ var A=G[a],B=G[b]; return (!A.open.length)-(!B.open.length)||(HOT[b]?1:0)-(HOT[a]?1:0)||B.open.length-A.open.length; });
@@ -15282,6 +15283,22 @@ function planRenderV2(all,mineT,ALLN){
   if(!all.length) h+='<div style="padding:30px;text-align:center;color:var(--mute)">مفيش مهام النهارده 🎉</div>';
   else if(PLAN_VIEW&&!L.length) h+='<div style="padding:24px;text-align:center;color:var(--mute)">مفيش مهام متعيّنة على '+alEsc(PLAN_VIEW)+' النهارده <button onclick="planClearView()" style="margin-inline-start:8px;background:transparent;border:1px solid var(--brd);color:var(--txt);border-radius:8px;padding:4px 12px;font-family:Cairo,sans-serif">عرض كل المهام</button></div>';
   return h; }
+/* 📌 زيارة د. أمجد للدقي: كارت مثبّت فوق في «مهامي» (الشكل الجديد) — للي عليها الزيارة وللمدير */
+var PLAN_VPIN_ALL=false;
+function planVisitPin(all){
+  var V=(all||[]).filter(function(t){ return (t.grp||[])[0]==='visit'&&!t.past&&!t.carry; }); if(!V.length) return '';
+  var own=planOwner(V[0],'visit'); if(!(!PLAN_VIEW||PLAN_VIEW===own||PLAN_ME===own||fuIsMgr())) return '';
+  var op=V.filter(function(t){ var s1=planState(t); return s1!=='done'&&s1!=='snz'; }), dn=V.filter(function(t){ return planState(t)==='done'; }).length, tot=op.length+dn, pc=tot?Math.round(dn*100/tot):100;
+  var vd=String(V[0].key||'').split('|')[1]||'', tc=[0,0,0,0,0]; op.forEach(function(t){ if(t.vt!=null&&tc[t.vt]!=null) tc[t.vt]++; });
+  var chips=PLAN_VT.map(function(v,i){ return tc[i]?'<span style="font-size:.6rem;font-weight:700;border-radius:10px;padding:1px 8px;color:'+v[3]+';border:1px solid '+v[3]+'">'+v[0]+' '+alEsc(v[1])+' '+tc[i]+'</span>':''; }).join('');
+  var rows=(PLAN_VPIN_ALL?op:op.slice(0,3)).map(planRow).join('');
+  return '<div style="background:linear-gradient(180deg,rgba(124,58,237,.22),rgba(124,58,237,.08));border:2px solid #a78bfa;border-radius:14px;padding:10px 12px;margin-bottom:12px;box-shadow:0 0 0 4px rgba(167,139,250,.18),0 6px 18px rgba(124,58,237,.35)">'+
+    '<div style="display:flex;align-items:center;gap:8px"><span style="font-size:1.1rem">📋</span><b style="font-size:.8rem">زيارة د. أمجد للدقي — '+alEsc(alFmtDay(vd))+'</b><span style="margin-inline-start:auto;font-size:1.2rem;font-weight:900;color:'+(op.length?'#f59e0b':'var(--g)')+'">'+(op.length||'✅')+'</span></div>'+
+    '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px"><span style="font-size:.58rem;background:#7c3aed;color:#fff;border-radius:999px;padding:1px 8px">📌 مثبّتة فوق</span><span style="font-size:.6rem;color:var(--mute)">احجزيهم معاه يوم الزيارة · '+dn+' من '+tot+' اتعملوا'+(own?' · '+alEsc(own):'')+'</span></div>'+
+    '<div style="height:7px;background:var(--bg);border-radius:9px;overflow:hidden;margin:6px 0 8px"><i style="display:block;height:100%;width:'+pc+'%;background:var(--g)"></i></div>'+
+    (chips?'<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px">'+chips+'</div>':'')+rows+
+    (op.length>3?'<div onclick="PLAN_VPIN_ALL=!PLAN_VPIN_ALL;planRender()" style="cursor:pointer;font-size:.64rem;color:#a78bfa;text-align:center;padding-top:6px;font-weight:800">'+(PLAN_VPIN_ALL?'⬆️ اعرض أول 3 بس':'⬇️ عرض الـ'+op.length+' كلهم')+'</div>':'')+'</div>';
+}
 function planRender(){
   PLAN_CMAP=null;
   var box=document.getElementById('planBox'); if(!box) return;

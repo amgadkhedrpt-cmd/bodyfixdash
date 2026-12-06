@@ -13868,30 +13868,6 @@ function planTasks(useAll){
     add('office',{grp:['noinv'], key:'noinv|'+x.id, icon:'🧾', kind:'خدمة اتعملت من غير فاتورة — اعمليلها فاتورة', name:x.p, pid:x.pid, phone:String(x.ph||'').replace('+2_',''), br:x.b, time:x.time,
       sys:x.sys?'الفاتورة اتعملت':'', what:x.sys?('الفاتورة اتعملت'+(x.fixed?' '+alFmtDay(String(x.fixed).slice(0,10)):'')):'',
       lines:['<b>'+alEsc(x.s||'')+'</b> · '+alEsc(alFmtDay(x.d))+' مع '+alEsc(doc(x.dr))+(x.next?' · ميعاده الجاي: '+alEsc(alFmtDay(String(x.next).slice(0,10)))+(x.next_t?' ('+alEsc(x.next_t)+')':''):'')]}); });
-  // 🔄 مرضى دكتور غايب / ماشي → ثبّتيهم مع دكتور واحد (على انجي) · بتتقفل لوحدها لما يبقى محجوز مع دكتور واحد مش ماشي
-  try{ if(act.indexOf('BODYFIX Center')>=0&&typeof AUD_DATA!=='undefined'&&AUD_DATA){ PLAN_DRMOVE.forEach(function(M){
-    var LAST=M.last, SK=/follow up|amgad|harfoush/i, pt={}, nmP={};
-    (AUD_DATA.appts||[]).forEach(function(r){ if(r.b!=='BODYFIX Center') return; (pt[r.pid]=pt[r.pid]||[]).push(r); nmP[r.pid]=r.p; });
-    var d28=new Date(LAST+'T12:00:00'); d28.setDate(d28.getDate()-28); var f28=d28.toISOString().slice(0,10);
-    var IX={}; (D.pt_index||[]).forEach(function(r){ if(r[15]) IX[r[15]]=r; });
-    Object.keys(pt).forEach(function(pid){ var L=pt[pid].slice().sort(function(a,b){ return a.d<b.d?-1:1; });
-      var w=L.filter(function(r){ return r.dr===M.doc&&r.d>=f28&&r.d<=LAST; }); if(!(w.length>=2||(w.length&&w[w.length-1].d>=M.recent))) return;
-      var lastW=w[w.length-1].d, after=L.filter(function(r){ return r.d>LAST&&!SK.test(r.dr||'')&&!/تقي?يم|كشف/.test(r.s||''); });
-      var X=(D.pt_extra||{})[pid]||{}, up=(X.nx||[]).filter(function(n){ return !SK.test(n[2]||'')&&!/cancel|no ?show/i.test(n[3]||''); }).map(function(n){ return n[2]; });
-      var ix=IX[pid]; if(ix&&String(ix[5]||'').slice(0,10)===today&&ix[6]&&!SK.test(ix[6])) up.push(ix[6]);
-      var upS={}; up.forEach(function(d){ upS[d]=1; }); var upD=Object.keys(upS), afS={}; after.forEach(function(r){ afS[r.dr]=1; });
-      var allD={}; Object.keys(afS).concat(upD).forEach(function(d){ if(d!==M.doc) allD[d]=1; });
-      var leaving=function(d){ return (M.leaving||[]).indexOf(d)>=0; };
-      var cat=upS[M.doc]?'him':Object.keys(allD).length>=2?'bounce':(after.length||upD.length)?(upD.some(leaving)||(!upD.length&&Object.keys(afS).some(leaving))?'leave':upD.length?'ok':'noup'):(ix&&+ix[9]<+ix[8]?'mid':'fin');
-      if(cat==='ok') return;   // اتنقل لدكتور واحد ومحجوز — مفيش مطلوب
-      var fixed=upD.length===1&&!upS[M.doc]&&!leaving(upD[0]);
-      var CL={him:'محجوز مع '+M.label+' وهو مش موجود — انقليه لدكتور واحد ثابت', bounce:'بيتنقل بين الدكاترة — ثبّتيه مع دكتور واحد', leave:'اتنقل لدكتور ماشي ('+(M.leaving||[]).map(doc).join('، ')+') — ثبّتيه مع حد تاني', noup:'اتنقل بس مالوش ميعاد جاي — كلميه واحجزيله', mid:'وقف في نص الباقة من ساعة ما '+M.label+' مشي — كلميه', fin:'خلّص باقته وما جددش — كلميه للتجديد'};
-      var docList=function(o){ return Object.keys(o).map(function(d){ return alEsc(doc(d)); }).join('، ')||'—'; };
-      add('office',{grp:['drmove'], key:'drmove|'+M.doc+'|'+pid, icon:'🔄', kind:CL[cat], name:nmP[pid]||'', pid:pid, br:'BODYFIX Center',
-        sys:fixed?'اتثبت مع دكتور واحد':'', what:fixed?('محجوز مع '+doc(upD[0])):'',
-        lines:['آخر جلسة مع '+alEsc(M.label)+': '+alEsc(alFmtDay(lastW))+(ix?' · الباقة '+ix[9]+' من '+ix[8]:''),
-               'من ساعتها حضر مع: '+docList(afS)+' · محجوز مع: '+(upD.length?upD.map(function(d){ return alEsc(doc(d)); }).join('، '):'<b style="color:var(--r)">مفيش ميعاد جاي</b>')]});
-    }); }); } }catch(e){ console.log('drmove',e); }
   // 🏖️ دكتور أجازة (من شيت الغيابات: غ ط / غ ئ) → مرضاه المحجوزين يتنقلوا قبلها بيوم شغل واحد (عاجل) · الهرم: إنجي · الدقي: بسنت
   try{ if(typeof getDocAttStatus==='function'&&ATT_DATA&&Object.keys(ATT_DATA).length){
     var PS=D.pt_sched||[], IXL={}; (D.pt_index||[]).forEach(function(r){ if(r[15]) IXL[r[15]]=r; });
@@ -14124,6 +14100,13 @@ function planTasks(useAll){
         kind:alEsc(x.kd||(PLAN_GT[x.g]||['',''])[1])+' <span style="background:rgba(245,158,11,.18);color:#f59e0b;border-radius:6px;padding:0 6px;font-size:.58rem">⏪ من '+alEsc(alFmtDay(d))+'</span>',
         lines:(x.l?[alEsc(x.l)]:[]).concat(x.g==='sudden'&&x.p?[planSudPastBtns(x,d)]:[])}); }); }); });
   }catch(e){ console.log('past',e); }
+  // ✅ مهام بتختفي لما المشكلة تتحل على Medicolize (ظبط جدول التقييمات · مريض جديد بيضيع): اللي كانت ظاهرة النهارده واختفت → «اتعملت» لصاحبتها
+  try{ var VN=PLAN_ST['vanish|'+today], haveV={};
+    ['mgr','morning','rec','office','evening'].forEach(function(s2){ T[s2].forEach(function(t){ haveV[t.key]=1; }); });
+    ((VN&&VN.L)||[]).forEach(function(x){ if(haveV[x.k]||act.indexOf(x.b)<0||!T[x.s]) return; haveV[x.k]=1;
+      add(x.s,{grp:[x.g], key:x.k, sys:'اتحلت على Medicolize', what:'المشكلة اتحلت على Medicolize', icon:(PLAN_GT[x.g]||['✅'])[0], kind:alEsc(x.kd||''), name:x.n||'', pid:x.p||'', phone:x.ph||'', br:x.b, doctor:x.dr||'',
+        lines:['<span style="color:var(--g)">✅ المشكلة اتحلت على Medicolize واختفت</span>'+(x.l?' — '+alEsc(x.l):'')]}); });
+  }catch(e){ console.log('vanish',e); }
   // 👔 كروت المدير لنفس المريض (ملحوظة · منقطع من غير 3 مكالمات · ما حسش بتحسن …) → كارت واحد للمريض، و«✅» عليه بيقفلهم كلهم
   try{ var mFirst={}, mOut=[];
     T.mgr.forEach(function(t){ var g=(t.grp||[])[0], pid=t.pid||planPidOfKey(t.key), st=PLAN_ST[t.key]||{};
@@ -14149,8 +14132,8 @@ function D_PLAN_SUD(){ try{ return (typeof ALERTS_DATA!=='undefined'&&ALERTS_DAT
 /* ⏪ المهام اللي فاتت: آخر 7 أيام قبل النهارده */
 var PLAN_MGR_NAME='د. أمجد';   // 👔 تنبيهات للمدير بس (مش على السكرتارية ومش في نسبتهم)
 var PLAN_SUMS={}, PLAN_PAST_LAST={}, PLAN_PAST_AT=0, PLAN_DAY='', PLAN_DAYBAR='';
-var PLAN_PAST_G=['invrev','debtph','sudden','mgr','renew','renewnx','eval','evalamg','evalamgd','nopkg','nopkgnext','noinv','kashf','kashf0','call','drop','aud','stale','fix','svc','streak','recur','stop','idle','nonext','nonextrev','drmove','invfix'];
-var PLAN_PAST_NX={drop:1, fuin:1, nonext:1, nonextrev:1, kashf:1, kashf0:1, idle:1, call:1, drmove:1};   // بتتحل لوحدها لو اتحجزله ميعاد جاي
+var PLAN_PAST_G=['invrev','debtph','sudden','mgr','renew','renewnx','eval','evalamg','evalamgd','nopkg','nopkgnext','noinv','kashf','kashf0','call','drop','aud','stale','fix','svc','streak','recur','stop','idle','nonext','nonextrev','invfix'];
+var PLAN_PAST_NX={drop:1, fuin:1, nonext:1, nonextrev:1, kashf:1, kashf0:1, idle:1, call:1};   // بتتحل لوحدها لو اتحجزله ميعاد جاي
 function planPastDays(today,n){ var L=[]; for(var i=(n||7);i>=1;i--){ var x=new Date(today+'T12:00:00'); x.setDate(x.getDate()-i); L.push(x.toISOString().slice(0,10)); } return L; }
 /* بيحفظ اللي ما اتعملش النهارده (كل 10 دقايق لو اتغير) عشان يرجع بكره لنفس السكرتيرة */
 function planPastSave(){
@@ -14164,7 +14147,18 @@ function planPastSave(){
     if(!part.length&&!PLAN_ST[key]) continue; if(PLAN_PAST_LAST[key]===j) continue; PLAN_PAST_LAST[key]=j;
     if(part.length){ PLAN_ST[key]={d:td, L:part}; planSaveRaw('PLAN|'+key, JSON.stringify(PLAN_ST[key])); } else { delete PLAN_ST[key]; planSaveRaw('PLAN|'+key, ''); } }
   // تنضيف: أقدم من 8 أيام
-  var old=planPastDays(td,14)[0]; Object.keys(PLAN_ST).forEach(function(k){ if(k.indexOf('past|')===0&&k.split('|')[1]<old){ delete PLAN_ST[k]; planSaveRaw('PLAN|'+k,''); } });
+  var old=planPastDays(td,14)[0]; Object.keys(PLAN_ST).forEach(function(k){ if((k.indexOf('past|')===0||k.indexOf('vanish|')===0)&&k.split('|')[1]<old){ delete PLAN_ST[k]; planSaveRaw('PLAN|'+k,''); } });
+}
+/* ✅ بيسجّل المهام اللي بتختفي لما تتحل (ظبط جدول التقييمات · مريض جديد بيضيع) أول ما تظهر — عشان لما تختفي تتحسب «اتعملت» */
+var PLAN_VANISH_G={evfix:1, kashfrisk:1};
+function planVanishSave(all){
+  if(!PLAN_LOADED||!ALERTS_DATA) return; var td=ALERTS_DATA.today||'', key='vanish|'+td, cur=PLAN_ST[key]||{d:td, L:[]}, have={}, add=[];
+  (cur.L||[]).forEach(function(x){ have[x.k]=1; });
+  all.forEach(function(t){ var g=(t.grp||[])[0]; if(!PLAN_VANISH_G[g]||t.sys||t.past||t.carry||have[t.key]||String(t.key).indexOf(td+'|')!==0) return; have[t.key]=1;
+    add.push({k:t.key, g:g, s:t.sec, n:t.name||'', p:t.pid||'', ph:t.phone||'', b:t.br, dr:t.doctor||'', kd:String(t.kind||'').replace(/<[^>]+>/g,'').slice(0,90), l:String((t.lines||[])[0]||'').replace(/<[^>]+>/g,'').slice(0,90)}); });
+  if(!add.length) return;
+  var o={d:td, L:(cur.L||[]).concat(add).slice(-120)}; PLAN_ST[key]=o; planSaveRaw('PLAN|'+key, JSON.stringify(o));
+  try{ localStorage.setItem('planSt',JSON.stringify(PLAN_ST)); }catch(e){}
 }
 /* بيحفظ المهام اللي اتأجلت النهارده بسبب غياب عشان ترجع يوم الشغل الجاي */
 var PLAN_CARRY_LAST='';
@@ -14187,7 +14181,7 @@ var PLAN_GT={
   mgr:['👔','ملحوظات محتاجة المدير (شكوى · فلوس · الدكتور · الألم …)'],
   waittoday:['⏳','مواعيد على الويتنج النهارده'], conftoday:['📞','تأكيد مواعيد النهارده اللي كانت لسه Open'], late:['⏰','اتأخر ربع ساعة من غير Check In — اتكتب متابعة ولا لأ؟'], waitnext:['⏳','مواعيد على الويتنج يوم الشغل الجاي'], waitnut:['💜','ويتنج قسم التغذية يوم الشغل الجاي'],
   evout:['📋','نتيجة تقييم الجلسة الأخيرة — هيجدد / هيفكر / هيوقف'], evoutold:['🗂️','مراجعة تقييمات الأيام اللي فاتت (آخر أسبوع) — سجّلي هيجدد / هيفكر / هيوقف'], evoutc:['📋','تقييم امبارح — لسه ما اتقفلش (مراجعة)'], call:['📞','مكالمات المتابعة'], streak:['⚠️','مثبتين بيلغوا ورا بعض'], recur:['🔁','بيلغوا كتير ومحجوزلهم مواعيد جاية'], stop:['🛑','قال هيوقف ولسه محجوزله / مثبت — الغي المواعيد وشيله من الشيت'], idle:['😶','مثبّتين ومالهمش ميعاد من 3 أيام أو أكتر'], miss:['🙋','بييجي بانتظام ومالوش ميعاد النهارده'], kashf:['🩺','عملوا كشف وما حجزوش'], conf:['✔️','تأكيد مواعيد يوم الشغل الجاي (🔴 الضروري فوق)'], confsp:['💜','تأكيد مواعيد قسم التغذية (د. آلاء حرفوش) وجلسات التخسيس'], drop:['🚶','مرضى جداد وقفوا بدري'],
-  hvisit:['📋','زيارة د. أمجد للهرم بكره — احجزي الأماكن الفاضية'], renew:['🔁','آخر جلسة النهارده: اعرض التجديد + احجزي تقييم الجلسة الأخيرة لو لسه (أولوية)'], renewnx:['📞','آخر جلسة بكره: احجزي تقييم الجلسة الأخيرة من النهارده (أولوية)'], evfix:['🗓️','ظبطي جدول التقييمات النهارده (برا ساعات الدكتور / متحجز مرتين)'], eval:['🩺','احجز تقييم (6 جلسات من غير تقييم · أو إعادة تقييم مع د. أمجد بعد كشف مع دكتور تاني)'], evalamg:['📵','محتاج تقييم ومالوش ميعاد — كلّمه واحجزله'], evalamgd:['🩺','احجز إعادة تقييم مع د. أمجد يوم زيارته للدقي'], visit:['📋','زيارة د. أمجد للدقي — احجزهم معاه يوم الزيارة'], leave:['🏖️','دكتور أجازة (شيت الغيابات) — انقلي مرضاه المحجوزين قبلها'], dup:['🔍','ملفات مريض مكررة على Medicolize — ادمجيهم'], drmove:['🔄','مرضى د. أحمد أشرف (أجازة) — ثبّتيهم مع دكتور واحد'], noinv:['🧾','خدمة اتعملت من غير فاتورة — اعمليلها فاتورة'], fuin:['📅','⚠️ خلّصوا أو انقطعوا ومش داخلين نظام المتابعة — احجزيلهم Follow up'], debt:['💸','عليهم فلوس لجلسات اتعملت — جايين النهارده: حصّل'], nonext:['📅','مالوش ميعاد جاي — احجزله (سكرتيرة العيادة)'], nonextrev:['👔','مراجعة المشرفة: حد عنده موعد النهارده ومالوش ميعاد جاي'], svc:['🧩','محجوز النهارده خدمة وناقصه خدمة بيعملها'], risk:['⚡','بيغيب كتير — أكّد عليه'],
+  renew:['🔁','آخر جلسة النهارده: اعرض التجديد + احجزي تقييم الجلسة الأخيرة لو لسه (أولوية)'], renewnx:['📞','آخر جلسة بكره: احجزي تقييم الجلسة الأخيرة من النهارده (أولوية)'], evfix:['🗓️','ظبطي جدول التقييمات النهارده (برا ساعات الدكتور / متحجز مرتين)'], eval:['🩺','احجز تقييم (6 جلسات من غير تقييم · أو إعادة تقييم مع د. أمجد بعد كشف مع دكتور تاني)'], evalamg:['📵','محتاج تقييم ومالوش ميعاد — كلّمه واحجزله'], evalamgd:['🩺','احجز إعادة تقييم مع د. أمجد يوم زيارته للدقي'], visit:['📋','زيارة د. أمجد للدقي — احجزهم معاه يوم الزيارة'], leave:['🏖️','دكتور أجازة (شيت الغيابات) — انقلي مرضاه المحجوزين قبلها'], dup:['🔍','ملفات مريض مكررة على Medicolize — ادمجيهم'], noinv:['🧾','خدمة اتعملت من غير فاتورة — اعمليلها فاتورة'], fuin:['📅','⚠️ خلّصوا أو انقطعوا ومش داخلين نظام المتابعة — احجزيلهم Follow up'], debt:['💸','عليهم فلوس لجلسات اتعملت — جايين النهارده: حصّل'], nonext:['📅','مالوش ميعاد جاي — احجزله (سكرتيرة العيادة)'], nonextrev:['👔','مراجعة المشرفة: حد عنده موعد النهارده ومالوش ميعاد جاي'], svc:['🧩','محجوز النهارده خدمة وناقصه خدمة بيعملها'], risk:['⚡','بيغيب كتير — أكّد عليه'],
   fix:['📌','كشف وحجز — لسه متثبتش في الشيت'], stale:['🧹','مواعيد عدت وما اتقفلتش'], aud:['🔍','أخطاء كومبليت امبارح'], kashf0:['🩺','كشف النهارده (اتعمل) وما حجزش جلسات'], sudden:['⚡','اعتذار مفاجئ / No Show النهارده — تسجيل + خصم'], kashfrisk:['🆕','مريض جديد بيضيع بعد الكشف (ما حضرش ولا جلسة)']
 };
 var PLAN_OPEN_G={}, PLAN_VIEW=''; try{ PLAN_VIEW=localStorage.getItem('planView')||''; }catch(e){}
@@ -14254,8 +14248,6 @@ function planWrongBack(pid){
     .then(function(r){ return r.json(); }).then(function(j){ if(!j||!j.ok){ alert('ما اتحفظش — جرّب تاني.'); return; } w.row.wrongBack=data.wrongBack; planRender(); })
     .catch(function(){ alert('ما اتحفظش — جرّب تاني.'); });
 }
-/* 🔄 دكتور غايب أو ماشي: last = آخر يوم اشتغل · recent = حضر معاه من اليوم ده = مريضه حتى لو جلسة واحدة · leaving = دكاترة ماشيين (ما ينفعش ينتقلوا لهم) */
-var PLAN_DRMOVE=[{doc:'Dr. Ahmed Ashraf', label:'د. أحمد أشرف', last:'2026-11-19', recent:'2026-11-05', leaving:['Amr Mohsen']}];
 /* لكل مريض: آخر ملحوظة في شيت التحصيلات بتقول إن الفاتورة محتاجة تتعدل */
 function planInvFixMap(){
   var m={}; (PLAN_COLROWS||[]).forEach(function(r){
@@ -14306,21 +14298,7 @@ function planDoneMin(t){ var st=PLAN_ST[t.key]||{}, d=null;
   return null; }   // null = لسه مفتوحة
 function planDayCut(t, hm, before, after){ var d=planDoneMin(t), c=+hm.split(':')[0]*60+(+hm.split(':')[1]); return d!=null&&d<c?before:after; }
 function planDayBase(t,g){ PLAN_DAY_SKIP=true; var o=''; try{ o=planNormName(planOwner0(t,g)||''); }finally{ PLAN_DAY_SKIP=false; } return o; }
-var PLAN_DAY_OV={'2026-11-26':{'BODYFIX Center':(function(){
-  var R=function(){ return PLAN_ROLES['BODYFIX Center']||{}; }, NADA_OUT='16:20',
-      nd=function(to){ return function(t,g){ var b=planDayBase(t,g); if(b&&b===R().F) return planDayCut(t,NADA_OUT,b,to()); return ''; }; },
-      DAL=function(){ return R().L||'Dalia'; }, MAR=function(){ return R().H||'Mariam'; }, ENG=function(){ return R().J||'Engy'; };
-  return {
-    conf:function(){ return MAR(); },
-    waitnext:function(){ return DAL(); },
-    nonext:function(t,g){ var b=planDayBase(t,g); if(b&&b===R().J) return DAL(); if(b&&b===R().F) return planDayCut(t,NADA_OUT,b,MAR()); return ''; },
-    stale:function(t){ var d=planDoneMin(t); if(d==null) d=+new Date().toLocaleString('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',hour12:false}).slice(0,2)*60;
-      return d<17*60?((PLAN_ROLES['FIX ZONE']||{}).DM||'Bassant'):DAL(); },
-    fuin:function(){ return ENG(); },
-    call:function(t){ return planDayCut(t,NADA_OUT,MAR(),ENG()); },   // مكالمات المتابعة: اللي مريم عملته قبل 4:20 يفضل ليها
-    waittoday:nd(DAL), renew:nd(DAL), eval:nd(DAL), debt:nd(DAL), waitnut:nd(DAL), kashf:nd(DAL), miss:nd(DAL),
-    conftoday:nd(MAR), svc:nd(MAR)
-  }; })()}};
+var PLAN_DAY_OV={};   // تغيير توزيع يوم معيّن: {'YYYY-MM-DD':{'<فرع>':{<نوع>:function(t,g){ return 'الاسم'; }}}}
 function planDayOv(t,g){ if(PLAN_DAY_SKIP) return ''; var td=(ALERTS_DATA&&ALERTS_DATA.today)||'', M=(PLAN_DAY_OV[td]||{})[t.br], f=M&&M[g]; if(!f) return '';
   var a=PLAN_ST['asg|'+td+'|'+t.sec+'|'+g+'|'+t.br]; if(a&&a.by) return '';   // اللي اتغير من الخانة يكسب
   return planNormName(f(t,g)||''); }
@@ -14371,7 +14349,6 @@ function planOwner0(t,g){
   if(g==='fuin'){ var tdf=(ALERTS_DATA&&ALERTS_DATA.today)||'', af=PLAN_ST['asg|'+tdf+'|'+t.sec+'|fuin|'+t.br]; if(af&&af.by) return af.by; }
   if(g==='fuin') return t.br==='FIX ZONE'?planNormName((PLAN_ROLES['FIX ZONE']||{}).DM||'Bassant'):planNormName((PLAN_ROLES['BODYFIX Center']||{}).H||'Mariam');   // 📅 الهرم: مريم · الدقي: بسنت
   if(g==='noinv') return planNormName((PLAN_ROLES['BODYFIX Center']||{}).L||PLAN_INV_OWNER_DEF);   // 🧾 على داليا (الفرعين)
-  if(g==='drmove') return planNormName((PLAN_ROLES['BODYFIX Center']||{}).J||'Engy');   // 🔄 على انجي
   if(g==='invfix'){ var tdi=(ALERTS_DATA&&ALERTS_DATA.today)||'', ai=PLAN_ST['asg|'+tdi+'|'+t.sec+'|invfix|'+t.br]; return ai&&ai.by?ai.by:((PLAN_ROLES['BODYFIX Center']||{}).L||PLAN_INV_OWNER_DEF); }
   if(g==='debtph'){ if(PLAN_PHCOL[t.br]) return PLAN_PHCOL[t.br]; }
   if(g==='debt'){ var co=planCashOwner(t); if(co) return co;
@@ -14566,7 +14543,7 @@ try{ var _rl=JSON.parse(localStorage.getItem('planRoles')||'null'); if(_rl) PLAN
 /* 📌 الأساس: كل نوع مهمة على أنهي دور (كل يوم بيفتح على كده — التغيير اليومي من الخانة جنب المهمة مؤقت) */
 var PLAN_GROUP_ROLE={
   'BODYFIX Center':{stalefin:'L', evout:'L', evoutc:'L', evoutold:'L', nopkg:'F', nopkgnext:'J', mcall:'F', mcallup:'F', mgr:'L', nonext:'J', nonextrev:'L', aud:'L', sudden:'L', invfix:'L', invrev:'L', debtph:'L',
-    waittoday:'F', waitnut:'F', miss:'F', confsp:'F', conftoday:'F', eval:'F', evalamg:'F', renew:'F', renewnx:'L', hvisit:'L', evfix:'F', svc:'F', kashf:'F',
+    waittoday:'F', waitnut:'F', miss:'F', confsp:'F', conftoday:'F', eval:'F', evalamg:'F', renew:'F', renewnx:'L', evfix:'F', svc:'F', kashf:'F',
     waitnext:'J', streak:'J', recur:'J', stop:'J', idle:'J', conf:'J', stale:'J', fix:'J', kashf0:'J',
     call:'H', drop:'H', kashfrisk:'H'},
   'FIX ZONE':{evout:'DE', evoutc:'DM', evoutold:'DM', nopkg:'DM', nopkgnext:'DE', mcall:'DM', mcallup:'DM', mgr:'DM', streak:'DM', recur:'DM', stop:'DM', idle:'DM', call:'DM', conf:'DM', drop:'DM', evalamgd:'DM', visit:'DM', fix:'DM', miss:'DM', waittoday:'DM', waitnut:'DM', confsp:'DM', conftoday:'DM', aud:'DM', debtph:'DM', kashf:'DM',
@@ -14974,7 +14951,7 @@ function planFuPanel(){
   return h+'<div style="font-size:.54rem;color:var(--mute);margin-top:6px">«مسئولة المتابعة» = اللي كانت متعيّنة على مكالمات المتابعة يوم ما المريض اتتابع، ولو مفيش تعيين = اللي عملت موعد المتابعة على Medicolize · «حجز الميعاد» = اسم الحساب اللي عمل الميعاد على Medicolize</div></div>';
 }
 /* ✅ إمتى المهمة بتتحسب «اتعملت» — مكتوب تحت عنوان كل قسم (🤖 = السيستم بيقفلها لوحده من Medicolize · ✋ = بإيد السكرتيرة) */
-var PLAN_DONE_RULE={leave:'🤖 يتنقل ميعاده لدكتور تاني أو يوم تاني (ويفضل محجوز) — بتتقفل لوحدها · أو 🚫 رفض بسبب', fuin:'🤖 يتحجزله ميعاد Follow up (يدخل نظام المتابعة) أو أي ميعاد جاي — وبيتشال من هنا · أو 🚫 رفض بسبب', noinv:'🤖 الفاتورة تتعمل على Medicolize (بتتقفل مع السحب الجاي) · أو 🚫 رفض بسبب (هدية / داخلة في باقة …)', drmove:'🤖 يبقى محجوز مع دكتور واحد (مش د. أحمد أشرف ولا دكتور ماشي) · أو 📝 ملحوظة باللي حصل في المكالمة (للي وقفوا / خلّصوا)', dup:'🤖 الملفات تتدمج على Medicolize (المهمة بتختفي لوحدها مع السحب الجاي) · لو طلعوا شخصين مختلفين: «🚫 رفض» واكتب إنهم مختلفين (مهمة المدير)', visit:'🤖 يتحجز للمريض ميعاد مع د. أمجد في الدقي (أي نوع) · أو 📝 ملحوظة باللي حصل (من المهمة هنا أو من صفحة «📋 زيارة الدقي»)', 
+var PLAN_DONE_RULE={leave:'🤖 يتنقل ميعاده لدكتور تاني أو يوم تاني (ويفضل محجوز) — بتتقفل لوحدها · أو 🚫 رفض بسبب', fuin:'🤖 يتحجزله ميعاد Follow up (يدخل نظام المتابعة) أو أي ميعاد جاي — وبيتشال من هنا · أو 🚫 رفض بسبب', noinv:'🤖 الفاتورة تتعمل على Medicolize (بتتقفل مع السحب الجاي) · أو 🚫 رفض بسبب (هدية / داخلة في باقة …)', dup:'🤖 الملفات تتدمج على Medicolize (المهمة بتختفي لوحدها مع السحب الجاي) · لو طلعوا شخصين مختلفين: «🚫 رفض» واكتب إنهم مختلفين (مهمة المدير)', visit:'🤖 يتحجز للمريض ميعاد مع د. أمجد في الدقي (أي نوع) · أو 📝 ملحوظة باللي حصل (من المهمة هنا أو من صفحة «📋 زيارة الدقي»)', 
   mgr:'✋ المدير يدوس «✅ اتعمل» بعد ما يتعامل معاها · 🤖 لو «هيعمل عملية»: تتقفل لما تتحجز متابعة مع د. أمجد',
   call:'🤖 المريض يحجز · أو الموعد يتقفل Completed وعليه ملحوظة باللي حصل · أو يتكتب على الموعد اتصالين بوقتهم (لو ما ردش)',
   conf:'🤖 الميعاد يبقى Confirmed أو Cancelled على Medicolize', confsp:'🤖 الميعاد يبقى Confirmed أو Cancelled على Medicolize',
@@ -15039,7 +15016,7 @@ function planHowBar(gk,A){ var c={}; A.forEach(function(t){ var h=planHow(t); if
   return '<div style="display:flex;gap:5px;flex-wrap:wrap;padding:4px 2px 8px">'+ch('','الكل '+(A.length),'var(--mute)')+keys.map(function(k){ var L=PLAN_HOW_L[k]; return ch(k,L[0]+' '+L[1]+' '+c[k],L[2]); }).join('')+'</div>'; }
 /* 💬 خانة الملحوظة بتظهر بس في المهام اللي الملحوظة بتقفلها (أو ليها لازمة: «دفع» في التحصيل) — غير كده ما تظهرش عشان محدش يفتكر إنها بتقفل */
 function planNoteInput(t){ var g=(t&&t.grp)||[]; return planNoteCloses(t)||planManualOk(t)||g.indexOf('debt')>=0||g.indexOf('debtph')>=0; }
-var PLAN_NOTE_OK={drmove:1, debtph:1, drop:1, idle:1, streak:1, recur:1, miss:1};
+var PLAN_NOTE_OK={debtph:1, drop:1, idle:1, streak:1, recur:1, miss:1};
 /* مكالمات المتابعة: بتتقفل من Medicolize بس (الموعد Completed بملحوظة أو اتصالين بوقتهم + الحجز الجاي) — مفيش قفل ولا «ما ردش» من الداشبورد */
 var PLAN_SYS_ONLY={call:1, mcall:1, mcallup:1, sudden:1};
 var PLAN_NO_NR={evout:1, evoutc:1, evoutold:1, mcall:1, mcallup:1, sudden:1, noinv:1, invfix:1, invrev:1, aud:1, stale:1};   // مهام تسجيل على السيستم — مش مكالمة، فمالهاش «ما ردش»
@@ -15220,7 +15197,7 @@ function planV2Set(on){ PLAN_V2=!!on; try{ localStorage.setItem('planV2b',on?'1'
 function planV2Toggle(){ return '<div style="display:flex;justify-content:flex-end;margin-bottom:6px"><button onclick="planV2Set(1)" style="background:rgba(124,58,237,.15);border:1px solid #7c3aed;color:#c4b5fd;border-radius:8px;padding:4px 12px;font-family:Cairo,sans-serif;font-size:.62rem;font-weight:800;cursor:pointer">🆕 جرّب الشكل الجديد</button></div>'; }
 var PLAN_FAM=[
   ['money','💰','فلوس','#10b981',['debt','debtph','invrev','invfix','nopkg','nopkgnext','noinv']],
-  ['keep','🔁','استمرار المرضى','#f59e0b',['renew','renewnx','hvisit','evfix','visit','drop','streak','recur','idle','stop','call','fix','kashf','kashf0','eval','evalamg','evalamgd','nonext','nonextrev','miss','svc','mgr']],
+  ['keep','🔁','استمرار المرضى','#f59e0b',['renew','renewnx','evfix','visit','drop','streak','recur','idle','stop','call','fix','kashf','kashf0','eval','evalamg','evalamgd','nonext','nonextrev','miss','svc','mgr']],
   ['come','📅','الحضور','#38bdf8',['conf','confsp','conftoday','late','sudden','waittoday','waitnext','waitnut']],
   ['sys','🧾','السيستم مظبوط','#a78bfa',[]]];
 function planFamOf(g){ for(var i=0;i<PLAN_FAM.length-1;i++) if(PLAN_FAM[i][4].indexOf(g)>=0) return PLAN_FAM[i][0]; return 'sys'; }
@@ -15228,7 +15205,7 @@ function planFamOf(g){ for(var i=0;i<PLAN_FAM.length-1;i++) if(PLAN_FAM[i][4].in
 var PLAN_Q='', PLAN_CAT='all'; try{ PLAN_CAT=localStorage.getItem('planCat')||'all'; }catch(e){}
 var PLAN_CATS=[['all','الكل','📋'],['urg','عاجل دلوقتي','🔴'],['call','مكالمات وتأكيدات','📞'],['clinic','في العيادة','🏥'],['money','فلوس وفواتير','💰'],['past','مراجعات وأيام فاتت','🗂️'],['mgr','المدير','👔'],['other','تانية','•']];
 var PLAN_CAT_OF=(function(){ var M={}, A={call:'leave conf conftoday confsp call mcall mcallup waitnext waitnut recur streak risk miss idle drop fuin evalamg kashf nopkgnext stop',
-  clinic:'waittoday nonext renew renewnx eval evalamgd evfix kashf0 svc nopkg late visit hvisit fix drmove', money:'debt debtph noinv invrev invfix aud sudden',
+  clinic:'waittoday nonext renew renewnx eval evalamgd evfix kashf0 svc nopkg late visit fix', money:'debt debtph noinv invrev invfix aud sudden',
   past:'past evoutold evoutc evout nonextrev stale stalefin', mgr:'mgr dup'}; Object.keys(A).forEach(function(c){ A[c].split(' ').forEach(function(g){ M[g]=c; }); }); return M; })();
 var PLAN_HOTG={conf:1,conftoday:1,debt:1,sudden:1,late:1,mcall:1,nopkg:1,confsp:1};
 function planQN(s){ return normAr(String(s||'').replace(/<[^>]+>/g,' ')).toLowerCase(); }
@@ -15314,7 +15291,7 @@ function planRender(){
   var all=[].concat(T.mgr,T.morning,T.rec,T.office,T.evening), today=(ALERTS_DATA&&ALERTS_DATA.today)||'';
   PLAN_TASKIDX={}; all.forEach(function(t){ PLAN_TASKIDX[t.key]=t; });
   PLAN_PIDG={}; all.forEach(function(t){ var pid=t.pid||planPidOfKey(t.key), g=(t.grp||[])[0]; if(!pid||!g||t.past||t.carry) return; (PLAN_PIDG[pid]=PLAN_PIDG[pid]||[]).push(t); });
-  try{ planAutoSave(all); planSummarySave(); planCarrySave(); planPastSave(); }catch(e){}
+  try{ planAutoSave(all); planSummarySave(); planCarrySave(); planPastSave(); planVanishSave(all); }catch(e){}
   /* 📅 فلتر اليوم: يوم فات → المهام اللي ما اتعملتش في اليوم ده ولسه ينفع تتقفل (⏪ فاتت) بس */
   var d7=planPastDays(today)[0], d14=planPastDays(today,14)[0], yd=planPastDays(today,1)[0];
   var pastDays=planPastDays(today).filter(function(d){ return all.some(function(t){ return t.past===d; }); });

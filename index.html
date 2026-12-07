@@ -14073,10 +14073,22 @@ function planTasks(useAll){
   var amgN=planAmgNext(), amgGap=amgN?Math.round((new Date(amgN+'T12:00:00')-new Date(today+'T12:00:00'))/864e5):99;
   // 📋 زيارة د. أمجد للدقي: كل مريض محتاج يتحجز معاه يوم الزيارة (تقييم / خلّص الباقة / وقف / كشف من غير حجز) — بتتقفل لما يتحجز معاه أو تتكتب ملحوظة
   var DV=planVisitDV(), dvGap=DV&&DV.date?Math.round((new Date(DV.date+'T12:00:00')-new Date(today+'T12:00:00'))/864e5):99;
-  if(act.indexOf('FIX ZONE')>=0&&DV&&dvGap>=0&&dvGap<=3) (DV.items||[]).map(function(x){ return [planVisitTier(x,today),x]; }).sort(function(a,b){ return a[0]-b[0]; }).forEach(function(z){ var x=z[1], w=planVisitWhy(x), v=PLAN_VT[z[0]];
-    add('office',{grp:['visit'], vt:z[0], key:'visit|'+DV.date+'|'+x.pid, icon:'📋', kind:'<b style="color:'+v[3]+'">'+v[0]+(z[0]<=1?' سهل':z[0]>=4?' صعب':'')+'</b> · احجزه مع د. أمجد يوم زيارة الدقي '+alEsc(alFmtDay(DV.date))+' — '+w.t, name:x.name, phone:x.phone||'', br:'FIX ZONE',
+  // 🧹 لستة الزيارة: ما تجيبش اللي عنده «منقطع نهائي» بعد آخر جلسة، ولا اللي اترفض «مسافر / منقطع نهائي» في زيارة من آخر 4 أسابيع وما حضرش من ساعتها
+  var VFIN={}; (((D.fu_stats||{}).fin)||[]).forEach(function(r){ if(r&&r[0]&&(!VFIN[r[0]]||r[3]>VFIN[r[0]])) VFIN[r[0]]=r[3]; });
+  var VREJ={}; PLAN_VSKIP={fin:0, rej:0};
+  if(DV&&DV.date){ var d28=new Date(DV.date+'T12:00:00'); d28.setDate(d28.getDate()-28); d28=d28.toISOString().slice(0,10);
+    Object.keys(PLAN_ST).forEach(function(k){ if(k.indexOf('visit|')!==0) return; var a=k.split('|'); if(!(a[1]<DV.date&&a[1]>=d28)) return; var o=PLAN_ST[k]||{};
+      if(o.s==='ref'&&PLAN_VREF_FIN[String(o.reason||'').trim()]){ var dd=String(o.ts||'').slice(0,10)||a[1]; if(!VREJ[a[2]]||dd>VREJ[a[2]]) VREJ[a[2]]=dd; } }); }
+  var vFinAfter=function(x){ var f=VFIN[x.pid]; return !!(f&&(!x.last||f>=x.last)); };
+  if(act.indexOf('FIX ZONE')>=0&&DV&&dvGap>=0&&dvGap<=3) (DV.items||[]).filter(function(x){
+      if(x.amg||PLAN_ST['visit|'+DV.date+'|'+x.pid]) return true;   // اتحجز معاك أو اتعامل معاه في الزيارة دي → يفضل ظاهر (ويتحسب)
+      if(vFinAfter(x)){ PLAN_VSKIP.fin++; return false; }
+      if(VREJ[x.pid]&&(!x.last||x.last<=VREJ[x.pid])){ PLAN_VSKIP.rej++; return false; }
+      return true; }).map(function(x){ return [planVisitTier(x,today),x]; }).sort(function(a,b){ return a[0]-b[0]; }).forEach(function(z){ var x=z[1], w=planVisitWhy(x), v=PLAN_VT[z[0]];
+    add('office',{grp:['visit'], vt:z[0], vfin:vFinAfter(x), key:'visit|'+DV.date+'|'+x.pid, icon:'📋', kind:'<b style="color:'+v[3]+'">'+v[0]+(z[0]<=1?' سهل':z[0]>=4?' صعب':'')+'</b> · احجزه مع د. أمجد يوم زيارة الدقي '+alEsc(alFmtDay(DV.date))+' — '+w.t, name:x.name, phone:x.phone||'', br:'FIX ZONE',
       sys:x.amg?'اتحجز مع د. أمجد':'', what:x.amg?('📅 اتحجز مع د. أمجد '+alFmtDay(String(x.amg).slice(0,10))+' '+planT(x.amg)):'',
-      lines:[w.l, ((x.sec||[]).indexOf('end')>=0?planVEndHow(x,DV.date):planVHow(x,DV.date))+(planVCarried(x.pid,DV.date)?' · <span style="color:#f59e0b">⏭ اتأجل من الزيارة اللي فاتت</span>':''), x.come?'📅 جاي يوم الزيارة '+alEsc(planT(x.come.t))+' مع '+alEsc(doc(x.come.dr))+' — احجزله مع د. أمجد في نفس اليوم':x.nx?'📅 ميعاده الجاي '+alEsc(alFmtDay(String(x.nx.t).slice(0,10)))+' '+alEsc(planT(x.nx.t))+' مع '+alEsc(doc(x.nx.dr)):'<span style="color:var(--r)">مالوش ميعاد جاي</span>', 'آخر حضور: '+planVLast(x,today)+' · '+v[0]+' '+v[1]]});
+      lines:[w.l, ((x.sec||[]).indexOf('end')>=0?planVEndHow(x,DV.date):planVHow(x,DV.date))+(planVCarried(x.pid,DV.date)?' · <span style="color:#f59e0b">⏭ اتأجل من الزيارة اللي فاتت</span>':''), x.come?'📅 جاي يوم الزيارة '+alEsc(planT(x.come.t))+' مع '+alEsc(doc(x.come.dr))+' — احجزله مع د. أمجد في نفس اليوم':x.nx?'📅 ميعاده الجاي '+alEsc(alFmtDay(String(x.nx.t).slice(0,10)))+' '+alEsc(planT(x.nx.t))+' مع '+alEsc(doc(x.nx.dr)):'<span style="color:var(--r)">مالوش ميعاد جاي</span>', 'آخر حضور: '+planVLast(x,today)+' · '+v[0]+' '+v[1],
+        (function(){ var s0=PLAN_ST['visit|'+DV.date+'|'+x.pid]; return s0&&s0.s==='ref'&&PLAN_VREF_FIN[String(s0.reason||'').trim()]&&!vFinAfter(x)&&!x.amg?'<b style="color:#f59e0b">⏳ اترفض «'+alEsc(s0.reason)+'» — مستني «منقطع نهائي» يتسجل بالسبب على Medicolize عشان تتقفل</b>':''; })()]});
   });
   if(!DV&&act.indexOf('FIX ZONE')>=0&&amgGap>=0&&amgGap<=3) (D.amgad_eval||[]).forEach(function(x){ if(evd[x.pid]||!recent(x.kashf&&x.kashf.date)) return;
     add('office',{grp:['evalamgd'], key:'evalamg|'+x.pid, icon:'🩺', kind:'احجز إعادة تقييم مع د. أمجد '+planAmgDay(), name:x.name, phone:x.phone||'', br:'FIX ZONE',
@@ -15213,7 +15225,7 @@ function planFuPanel(){
   return h+'<div style="font-size:.54rem;color:var(--mute);margin-top:6px">«مسئولة المتابعة» = اللي كانت متعيّنة على مكالمات المتابعة يوم ما المريض اتتابع، ولو مفيش تعيين = اللي عملت موعد المتابعة على Medicolize · «حجز الميعاد» = اسم الحساب اللي عمل الميعاد على Medicolize</div></div>';
 }
 /* ✅ إمتى المهمة بتتحسب «اتعملت» — مكتوب تحت عنوان كل قسم (🤖 = السيستم بيقفلها لوحده من Medicolize · ✋ = بإيد السكرتيرة) */
-var PLAN_DONE_RULE={amgfree:'🤖 يتحجز للمريض أي ميعاد مع د. أمجد النهارده على Medicolize — بتتقفل لوحدها · أو 🚫 رفض بسبب (مش هيقدر يستنى / مش جاي)', leave:'🤖 يتنقل ميعاده لدكتور تاني أو يوم تاني (ويفضل محجوز) — بتتقفل لوحدها · أو 🚫 رفض بسبب', fuin:'🤖 يتحجزله ميعاد Follow up (يدخل نظام المتابعة) أو أي ميعاد جاي — وبيتشال من هنا · أو 🚫 رفض بسبب', noinv:'🤖 الفاتورة تتعمل على Medicolize (بتتقفل مع السحب الجاي) · أو 🚫 رفض بسبب (هدية / داخلة في باقة …)', dup:'🤖 الملفات تتدمج على Medicolize (المهمة بتختفي لوحدها مع السحب الجاي) · لو طلعوا شخصين مختلفين: «🚫 رفض» واكتب إنهم مختلفين (مهمة المدير)', visit:'🤖 يتحجز للمريض ميعاد مع د. أمجد في الدقي (أي نوع) · أو 📝 ملحوظة باللي حصل (من المهمة هنا أو من صفحة «📋 زيارة الدقي»)', 
+var PLAN_DONE_RULE={amgfree:'🤖 يتحجز للمريض أي ميعاد مع د. أمجد النهارده على Medicolize — بتتقفل لوحدها · أو 🚫 رفض بسبب (مش هيقدر يستنى / مش جاي)', leave:'🤖 يتنقل ميعاده لدكتور تاني أو يوم تاني (ويفضل محجوز) — بتتقفل لوحدها · أو 🚫 رفض بسبب', fuin:'🤖 يتحجزله ميعاد Follow up (يدخل نظام المتابعة) أو أي ميعاد جاي — وبيتشال من هنا · أو 🚫 رفض بسبب', noinv:'🤖 الفاتورة تتعمل على Medicolize (بتتقفل مع السحب الجاي) · أو 🚫 رفض بسبب (هدية / داخلة في باقة …)', dup:'🤖 الملفات تتدمج على Medicolize (المهمة بتختفي لوحدها مع السحب الجاي) · لو طلعوا شخصين مختلفين: «🚫 رفض» واكتب إنهم مختلفين (مهمة المدير)', visit:'🤖 يتحجز للمريض ميعاد مع د. أمجد في الدقي (أي نوع) · أو 📝 ملحوظة باللي حصل (من المهمة هنا أو من صفحة «📋 زيارة الدقي») · أو 🚫 رفض بسبب من الاختيارات — و«مسافر / منقطع نهائي» بتتقفل بس لما «منقطع نهائي» يتسجل بالسبب على Medicolize', 
   mgr:'✋ المدير يدوس «✅ اتعمل» بعد ما يتعامل معاها · 🤖 لو «هيعمل عملية»: تتقفل لما تتحجز متابعة مع د. أمجد',
   call:'🤖 المريض يحجز · أو الموعد يتقفل Completed وعليه ملحوظة باللي حصل · أو يتكتب على الموعد اتصالين بوقتهم (لو ما ردش)',
   conf:'🤖 الميعاد يبقى Confirmed أو Cancelled على Medicolize', confsp:'🤖 الميعاد يبقى Confirmed أو Cancelled على Medicolize',
@@ -15250,6 +15262,7 @@ function planMedNote(t){ var N=(ALERTS_DATA&&ALERTS_DATA.plan&&ALERTS_DATA.plan.
 function planMedNoteOk(t){ var g=(t.grp||[])[0]; return !!(planMedNote(t)&&(planNoteCloses(t)||PLAN_NOTE_DAY[g]||PLAN_NOTE_ANY[g]||PLAN_MEDNOTE_G[g])); }
 function planState(t){
   var st=PLAN_ST[t.key]||{}, today=(ALERTS_DATA&&ALERTS_DATA.today)||'';
+  if(planVRefWait(t,st)) return 'open';   // 📋 رفض «مسافر / منقطع نهائي» في الزيارة: مستني «منقطع نهائي» على Medicolize
   if((t.grp||[])[0]==='mcall'){ if(t.sys) return 'done'; if(st.s==='later'&&st.until&&st.until>today) return 'snz'; return 'open'; }   // 📵 مكالمة فايتة: بتتقفل من سجل المكالمات / الحجز / الزيارة بس
   if(st.s!=='done'&&!t.sys&&planIsPosted(t)) return 'snz';
   if(st.s==='later'&&st.until&&st.until>today) return 'snz';
@@ -15294,6 +15307,10 @@ function planNoteIsRef(t){ var st=PLAN_ST[t.key]||{}, today=(ALERTS_DATA&&ALERTS
   return !t.sys&&g.length>0&&g.every(function(x){ return PLAN_NOTE_REF[x]; })&&String(st.note||'').trim()!==''&&String(t.key||'').indexOf(today+'|')===0; }
 function planNoteCloses(t){ if(t&&t.pg) return !!PLAN_NOTE_OK[t.pg]; var g=(t&&t.grp)||[]; return g.length>0&&g.every(function(x){ return PLAN_NOTE_OK[x]; }); }
 var PLAN_REF_R=['مش عايز','مسافر','السعر','هيرجع بعدين'];
+/* 📋 زيارة الدقي: أسباب الرفض اختيارات · «مسافر / منقطع نهائي» ما بيتقفلش غير لما «منقطع نهائي» يتسجل على Medicolize */
+var PLAN_VREF_R=['مسافر','منقطع نهائي','جاي يوم تاني (مش يوم الزيارة)','محجوز متابعة / ميعاد تاني','مش عايز يكمل'];
+var PLAN_VREF_FIN={'مسافر':1,'منقطع نهائي':1}, PLAN_VSKIP={fin:0, rej:0};
+function planVRefWait(t,st){ return (t.grp||[])[0]==='visit'&&st&&st.s==='ref'&&PLAN_VREF_FIN[String(st.reason||'').trim()]&&!t.vfin&&!t.sys; }
 /* 📋 نتيجة تقييم الجلسة الأخيرة — Dalia / Bassant تختار: هيجدد / هيفكر / هيوقف (+ سبب) */
 var EVOUT_L={renew:'✅ هيجدد', think:'🤔 هيفكر', stop:'❌ هيوقف'}, EVOUT_R=['اتحسن','السعر','ظروف / سفر','مش مقتنع بالنتيجة','مشكلة مع الدكتور','تاني'], EVOUT_MGR={'مش مقتنع بالنتيجة':1,'مشكلة مع الدكتور':1};
 function planEvOut(key,ch,rsn){
@@ -15337,9 +15354,11 @@ function planRef(key){
     var c0=PLAN_ST[key]||{}, t0=PLAN_TASKIDX[key]||{};
     var o0=Object.assign(planMeta(t0),{s:'ref', reason:fr, by:PLAN_ME, at:new Date().toLocaleString('ar-EG',{hour:'numeric',minute:'2-digit',day:'numeric',month:'numeric'}), ts:new Date().toISOString(), note:c0.note||''});
     PLAN_ST[key]=o0; try{ localStorage.setItem('planSt',JSON.stringify(PLAN_ST)); }catch(e){} planRender(); planSaveRaw('PLAN|'+key, JSON.stringify(o0)); return; }
-  var a=prompt('سبب الرفض؟ اكتب الرقم:\n'+PLAN_REF_R.map(function(r,i){ return (i+1)+') '+r; }).join('\n')+'\n5) سبب تاني', '1'); if(a==null) return;
-  var n=parseInt(String(a).replace(/[٠-٩]/g,function(c){ return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }),10), r=PLAN_REF_R[n-1];
-  if(!r){ r=(n===5?prompt('اكتب السبب:',''):String(a)).trim(); if(!r) return; }
+  var RL=((PLAN_TASKIDX[key]||{}).grp||[])[0]==='visit'?PLAN_VREF_R:PLAN_REF_R, nO=RL.length+1;
+  var a=prompt('سبب الرفض؟ اكتب الرقم:\n'+RL.map(function(r,i){ return (i+1)+') '+r; }).join('\n')+'\n'+nO+') سبب تاني'+(RL===PLAN_VREF_R?'\n\n⚠️ «مسافر» و«منقطع نهائي»: احجزي «منقطع نهائي» بالسبب على Medicolize — المهمة مش هتتقفل غير بعده':''), '1'); if(a==null) return;
+  var aa=String(a).replace(/[٠-٩]/g,function(c){ return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }).trim(), n=/^\d+$/.test(aa)?parseInt(aa,10):0, r=RL[n-1];
+  if(!r){ if(/^\d+$/.test(aa)&&n!==nO){ alert('اختاري رقم من 1 لـ '+nO); return; }
+    r=(n===nO?(prompt('اكتب السبب:','')||''):aa).trim(); if(!r) return; if(r.length<4||/^[\d\s.,/-]+$/.test(r)){ alert('اكتبي السبب بوضوح (مش أرقام بس).'); return; } }
   var cur=PLAN_ST[key]||{}, tk=PLAN_TASKIDX[key]||{};
   var o=Object.assign(planMeta(tk),{s:'ref', reason:r, by:PLAN_ME, at:new Date().toLocaleString('ar-EG',{hour:'numeric',minute:'2-digit',day:'numeric',month:'numeric'}), ts:new Date().toISOString(), note:cur.note||''});
   PLAN_ST[key]=o; try{ localStorage.setItem('planSt',JSON.stringify(PLAN_ST)); }catch(e){}
@@ -15570,12 +15589,16 @@ function planVisitPin(all){
   var own=planOwner(V[0],'visit'); if(!(!PLAN_VIEW||PLAN_VIEW===own||PLAN_ME===own||fuIsMgr())) return '';
   var op=V.filter(function(t){ var s1=planState(t); return s1!=='done'&&s1!=='snz'; }), dn=V.filter(function(t){ return planState(t)==='done'; }).length, tot=op.length+dn, pc=tot?Math.round(dn*100/tot):100;
   var vd=String(V[0].key||'').split('|')[1]||'', tc=[0,0,0,0,0]; op.forEach(function(t){ if(t.vt!=null&&tc[t.vt]!=null) tc[t.vt]++; });
+  var cB=0, cR=0, cN=0, cW=0; V.forEach(function(t){ var st=PLAN_ST[t.key]||{}, s1=planState(t); if(planVRefWait(t,st)) cW++; else if(s1!=='done') return; else if(t.sys) cB++; else if(planHow(t)==='ref') cR++; else cN++; });
+  var bd=function(n,txt,col){ return n?'<span style="font-size:.6rem;font-weight:800;color:'+col+'">'+txt+' '+n+'</span>':''; };
+  var brk='<div style="display:flex;gap:10px;flex-wrap:wrap;margin:2px 0 6px">'+bd(cB,'✅ اتحجز معاك','var(--g)')+bd(cR,'🚫 اترفض','#f97316')+bd(cN,'📝 ملحوظة','#a78bfa')+bd(cW,'⏳ مستني «منقطع نهائي» على Medicolize','#f59e0b')+bd(op.length-cW,'⬜ فاضل','var(--r)')+'</div>'+
+    ((PLAN_VSKIP.fin||PLAN_VSKIP.rej)?'<div style="font-size:.58rem;color:var(--mute);margin-bottom:6px">🧹 اتشالوا من اللستة: '+[PLAN_VSKIP.fin?PLAN_VSKIP.fin+' عندهم «منقطع نهائي» بعد آخر جلسة':'',PLAN_VSKIP.rej?PLAN_VSKIP.rej+' اترفضوا «مسافر / منقطع نهائي» في زيارة من آخر 4 أسابيع وما حضروش من ساعتها':''].filter(Boolean).join(' · ')+'</div>':'');
   var chips=PLAN_VT.map(function(v,i){ return tc[i]?'<span style="font-size:.6rem;font-weight:700;border-radius:10px;padding:1px 8px;color:'+v[3]+';border:1px solid '+v[3]+'">'+v[0]+' '+alEsc(v[1])+' '+tc[i]+'</span>':''; }).join('');
   var rows=(PLAN_VPIN_ALL?op:op.slice(0,3)).map(planRow).join('');
   return '<div style="background:linear-gradient(180deg,rgba(124,58,237,.22),rgba(124,58,237,.08));border:2px solid #a78bfa;border-radius:14px;padding:10px 12px;margin-bottom:12px;box-shadow:0 0 0 4px rgba(167,139,250,.18),0 6px 18px rgba(124,58,237,.35)">'+
     '<div style="display:flex;align-items:center;gap:8px"><span style="font-size:1.1rem">📋</span><b style="font-size:.8rem">زيارة د. أمجد للدقي — '+alEsc(alFmtDay(vd))+'</b><span style="margin-inline-start:auto;font-size:1.2rem;font-weight:900;color:'+(op.length?'#f59e0b':'var(--g)')+'">'+(op.length||'✅')+'</span></div>'+
-    '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px"><span style="font-size:.58rem;background:#7c3aed;color:#fff;border-radius:999px;padding:1px 8px">📌 مثبّتة فوق</span><span style="font-size:.6rem;color:var(--mute)">احجزيهم معاه يوم الزيارة · '+dn+' من '+tot+' اتعملوا'+(own?' · '+alEsc(own):'')+'</span></div>'+
-    '<div style="height:7px;background:var(--bg);border-radius:9px;overflow:hidden;margin:6px 0 8px"><i style="display:block;height:100%;width:'+pc+'%;background:var(--g)"></i></div>'+
+    '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px"><span style="font-size:.58rem;background:#7c3aed;color:#fff;border-radius:999px;padding:1px 8px">📌 مثبّتة فوق</span><span style="font-size:.6rem;color:var(--mute)">احجزيهم معاه يوم الزيارة · اتحجز معاك '+cB+' من '+tot+(own?' · '+alEsc(own):'')+'</span></div>'+
+    '<div style="height:7px;background:var(--bg);border-radius:9px;overflow:hidden;margin:6px 0 8px"><i style="display:block;height:100%;width:'+pc+'%;background:var(--g)"></i></div>'+brk+
     (chips?'<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px">'+chips+'</div>':'')+rows+
     (op.length>3?'<div onclick="PLAN_VPIN_ALL=!PLAN_VPIN_ALL;planRender()" style="cursor:pointer;font-size:.64rem;color:#a78bfa;text-align:center;padding-top:6px;font-weight:800">'+(PLAN_VPIN_ALL?'⬆️ اعرض أول 3 بس':'⬇️ عرض الـ'+op.length+' كلهم')+'</div>':'')+'</div>';
 }

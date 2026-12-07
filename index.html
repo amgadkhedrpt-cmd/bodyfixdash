@@ -12042,7 +12042,7 @@ function alImpRows(brs){
 /* 📍 ساعات د. أمجد الفاضية النهارده — من «موعد محجوز» (Note) على اسمه في Medicolize: محجوز في فرع = مش موجود فيه.
    موجود في فرع = وقت حجزه في الفرع التاني − حجزه في نفس الفرع (ولو الحجز في فرع واحد بس: الفرع التاني = وقت الحجز، ونفس الفرع = اليوم − الحجز).
    الفاضي = وجوده − مواعيده المحجوزة · المرشحين = كارت «⭐ مهم تشوفهم» (نفس الأنواع) اللي جلستهم في وقت وجوده ومش محجوزين معاه */
-var AMGF_DAY=[12*60,22*60], AMGF_STEP=15;
+var AMGF_DAY=[12*60,22*60], AMGF_STEP=15, AMGF_TRAVEL=60;   /* المشوار بين الفرعين بالدقايق */
 function amgfMin(iso){ try{ var t=new Date(iso).toLocaleString('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',hour12:false}); return (+t.slice(0,2))*60+(+t.slice(3,5)); }catch(e){ return 0; } }
 function amgfT(m){ var h=Math.floor(m/60), mi=m%60, hh=h>12?h-12:(h||12); return hh+(mi?':'+('0'+mi).slice(-2):''); }
 function amgfSub(A,B){ var out=A.map(function(x){ return [x[0],x[1]]; });
@@ -12061,7 +12061,9 @@ function amgfInfo(){
     if(a.status==='Note'&&/محجوز/.test(a.type||'')) blk[a.branch].push(iv); else if(AMGF_OK(a)) busy[a.branch].push(iv); });
   if(!blk[BR[0]].length&&!blk[BR[1]].length) return null;   /* مفيش «موعد محجوز» النهارده → مش عارفين هو فين */
   var W={};
-  BR.forEach(function(b,i){ var o=BR[1-i]; W[b]=blk[o].length?amgfSub(blk[o],blk[b]):amgfSub([AMGF_DAY],blk[b]); });
+  /* مفيش «موعد محجوز» في الفرع ده → وصوله = بداية حجز الفرع التاني + ساعة مشوار */
+  BR.forEach(function(b,i){ var o=BR[1-i];
+    W[b]=!blk[o].length?amgfSub([AMGF_DAY],blk[b]):blk[b].length?amgfSub(blk[o],blk[b]):amgfSub(blk[o],blk[o].map(function(v){ return [v[0],v[0]+AMGF_TRAVEL]; })); });
   var nowM=amgfMin(new Date().toISOString()), td=ALERTS_DATA.today, isT=planCairoDay()===td;
   var R={};
   BR.forEach(function(b){ var free=amgfSub(W[b],busy[b]), sl=[];

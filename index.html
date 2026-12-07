@@ -12050,7 +12050,7 @@ function amgfSub(A,B){ var out=A.map(function(x){ return [x[0],x[1]]; });
   return out.filter(function(x){ return x[1]-x[0]>=AMGF_STEP; }); }
 function amgfAppts(){ var td=ALERTS_DATA&&ALERTS_DATA.today; if(!td) return null;
   var d=(typeof WL!=='undefined')?WL.d:null;
-  if(d&&d.appts&&d.date===td&&(Date.now()-new Date(d.at).getTime())/60000<=45) return {L:d.appts, live:1};
+  if(d&&d.appts&&d.date===td) return {L:d.appts, live:(Date.now()-new Date(d.at).getTime())/60000<=45?1:0};   /* «موعد محجوز» نادراً بيتغير → الملف ينفع حتى لو قديم شوية */
   var S=alImpSM(); if(S&&S.today_date===td&&S.today_appointments) return {L:S.today_appointments, live:0};
   return null; }
 var AMGF_OK=function(a){ return ['Canceled','No Show','Note','Waiting List'].indexOf(a.status)<0; };

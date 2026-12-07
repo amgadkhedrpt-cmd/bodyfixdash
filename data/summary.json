@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-07T10:27:46.481496+00:00",
+  "last_updated": "2026-12-07T10:59:49.381816+00:00",
   "total": 23000,
   "doctors": [
     "Abeer",
@@ -53,16 +53,16 @@
     "FIX ZONE"
   ],
   "by_type": {
-    "جلسة علاج طبيعي": 11295,
-    "متابعه": 2177,
-    "متابعة تغذيه": 1947,
+    "جلسة علاج طبيعي": 11296,
+    "متابعه": 2178,
+    "متابعة تغذيه": 1946,
     "متابعه انقطاع": 1104,
-    "اعادة تقييم": 1020,
+    "اعادة تقييم": 1018,
     "تقييم الجلسه الأخيره": 855,
     "منقطع نهائي": 705,
     "كشف علاج طبيعي": 701,
     "الغاء مفاجئ": 453,
-    "حقن مونجارو": 427,
+    "حقن مونجارو": 428,
     "موعد محجوز": 423,
     "جلسه منزليه": 234,
     "كشف تغذيه": 215,
@@ -92,15 +92,16 @@
     "جلسة تغذيه": 1
   },
   "by_status": {
-    "Completed": 14960,
-    "Canceled": 3856,
+    "Completed": 14959,
+    "Canceled": 3857,
     "No Show": 1568,
-    "Waiting List": 978,
+    "Waiting List": 979,
     "Open": 949,
     "Note": 445,
-    "Confirmed": 235,
-    "Checked In": 8,
-    "Delayed": 1
+    "Confirmed": 230,
+    "Checked In": 9,
+    "In Progress": 2,
+    "Delayed": 2
   },
   "by_date": {
     "2027-08-15": {
@@ -334,7 +335,7 @@
       }
     },
     "2026-12-28": {
-      "total": 10,
+      "total": 11,
       "doctors": {
         "Mahmoud El Kashef": 1,
         "Fatma Mahmoud": 1,
@@ -345,7 +346,8 @@
         "Rawan Yasser": 1,
         "Youssef Mohammad": 1,
         "Doaa Tarek": 1,
-        "Abeer": 1
+        "Abeer": 1,
+        "Follow up": 1
       }
     },
     "2026-12-27": {
@@ -722,7 +724,7 @@
       }
     },
     "2026-12-08": {
-      "total": 183,
+      "total": 184,
       "doctors": {
         "Follow up": 35,
         "Hisham": 7,
@@ -739,7 +741,7 @@
         "Nourhan Shaker": 8,
         "Dr Amgad Khedr": 4,
         "Amal Hussein": 4,
-        "Mohammad Osama": 5,
+        "Mohammad Osama": 6,
         "Amr Mohsen": 2,
         "Malak Ashour": 2,
         "Dr. Sara Hussein": 6,
@@ -763,7 +765,7 @@
         "Hisham": 1,
         "Fatma Mahmoud": 7,
         "Youssef Mohammad": 8,
-        "Mahmoud El Kashef": 8,
+        "Mahmoud El Kashef": 7,
         "Dr. Yasmin Mohamad": 7,
         "Rawan Yasser": 7,
         "Dr Amgad Khedr": 20,
@@ -771,8 +773,8 @@
         "Ahmad Abdelazim": 7,
         "Rawan Wessam": 7,
         "Doaa Tarek": 8,
-        "Dr. Alaa Harfoush": 32,
         "Sarah Nady": 3,
+        "Dr. Alaa Harfoush": 33,
         "Abeer": 5,
         "Malak Ashour": 1,
         "Ibrahim": 2
@@ -1724,7 +1726,7 @@
     "Basmala": 5,
     "Dina Ahmad": 359,
     "Doaa Tarek": 287,
-    "Dr Amgad Khedr": 1835,
+    "Dr Amgad Khedr": 1834,
     "Dr. Adel Ashraf": 488,
     "Dr. Ahmad Ibrahim": 340,
     "Dr. Ahmad Mokhtar": 444,
@@ -1737,17 +1739,17 @@
     "Dr. Yasmin Sakr": 317,
     "Fares": 278,
     "Fatma Mahmoud": 390,
-    "Follow up": 4017,
+    "Follow up": 4018,
     "Gomaa Mohammad": 416,
     "Hazem Ibrahim": 383,
     "Hisham": 308,
     "Ibrahim": 508,
-    "Mahmoud El Kashef": 940,
+    "Mahmoud El Kashef": 939,
     "Malak Ashour": 666,
     "Mariam Mahmoud": 123,
     "Mohamed Lashin": 174,
     "Mohammad Alaa": 430,
-    "Mohammad Osama": 401,
+    "Mohammad Osama": 402,
     "Nourhan Shaker": 196,
     "Rana Ali": 35,
     "Rawan Wessam": 326,
@@ -2516,7 +2518,7 @@
       "branch": "FIX ZONE",
       "patient": "محمد سعيد السيد عبد العظيم",
       "phone": "+2_01111890344",
-      "note": "مش بيرد 6:12 / مش بيرد 6:14 / مش بيرد 6:26/ //10:00am  بيكنسل"
+      "note": "مش بيرد 6:12 / مش بيرد 6:14 / مش بيرد 6:26/ //10:00am  بيكنسل//12:30 مغلق"
     },
     {
       "id": "c428864a-6d90-483e-8d2a-a27d7658777a",
@@ -2700,13 +2702,14 @@
       "id": "3b4be22a-27ee-4883-a15d-cff8d0844028",
       "start": "2026-12-07T17:45:00.000Z",
       "end": "2026-12-07T18:00:00.000Z",
-      "status": "Confirmed",
+      "status": "Canceled",
       "type": "تقييم الجلسه الأخيره",
       "doctor": "Dr Amgad Khedr",
       "branch": "BODYFIX Center",
       "patient": "محمد ناصر محمد محمد",
       "phone": "+2_01036401713",
-      "note": "اول جلسه في الباقه"
+      "note": "اول جلسه في الباقه",
+      "reason": "هيسافر"
     },
     {
       "id": "e06c4513-a050-45d2-82e5-b403e452ac1e",
@@ -3026,18 +3029,6 @@
       "note": "مش بترد مش بترد 9.14 تم ارسال واتس اب"
     },
     {
-      "id": "adb0d5ff-2332-49dc-b853-72fcd1c36510",
-      "start": "2026-12-07T16:00:00.000Z",
-      "end": "2026-12-07T16:15:00.000Z",
-      "status": "Open",
-      "type": "حقن مونجارو",
-      "doctor": "Dr. Alaa Harfoush",
-      "branch": "BODYFIX Center",
-      "patient": "ريهام عبد الحميد حسين الديب",
-      "phone": "+2_01141788958",
-      "note": "نكلمها تيجي تاخد حقن لانها مجتش امبارح بسبب تعب دكتور الاء"
-    },
-    {
       "id": "7a41e3f8-f2b1-4c8b-9505-6fe72f99224e",
       "start": "2026-12-07T16:00:00.000Z",
       "end": "2026-12-07T16:30:00.000Z",
@@ -3134,12 +3125,13 @@
       "id": "1e1d1284-f448-43b2-a3e3-6e1151a2ad90",
       "start": "2026-12-07T16:00:00.000Z",
       "end": "2026-12-07T17:30:00.000Z",
-      "status": "Confirmed",
+      "status": "Canceled",
       "type": "جلسة علاج طبيعي",
       "doctor": "Sayed Galal",
       "branch": "BODYFIX Center",
       "patient": "محمد ناصر محمد محمد",
-      "phone": "+2_01036401713"
+      "phone": "+2_01036401713",
+      "reason": "هيسافر"
     },
     {
       "id": "0fc9d6ca-6268-40fa-a154-26ecb95bd593",
@@ -3931,7 +3923,7 @@
       "branch": "FIX ZONE",
       "patient": "احمد ابراهيم مكاوي  حسن",
       "phone": "+2_01092596707",
-      "note": "مش بيرد 6:41 / مغلق 7:35 / مغلق 8:15 / مش بيرد 9:46 وتم الارسال واتساب\n10:01am  مغلق"
+      "note": "مش بيرد 6:41 / مغلق 7:35 / مغلق 8:15 / مش بيرد 9:46 وتم الارسال واتساب\n10:01am  مغلق\n12:33 مغلق"
     },
     {
       "id": "0e6ff0c7-13b5-4f71-a6b1-3eb5cd1397dd",
@@ -3956,6 +3948,29 @@
       "phone": "+20_1043094355"
     },
     {
+      "id": "adb0d5ff-2332-49dc-b853-72fcd1c36510",
+      "start": "2026-12-07T13:45:00.000Z",
+      "end": "2026-12-07T14:00:00.000Z",
+      "status": "Confirmed",
+      "type": "حقن مونجارو",
+      "doctor": "Dr. Alaa Harfoush",
+      "branch": "BODYFIX Center",
+      "patient": "ريهام عبد الحميد حسين الديب",
+      "phone": "+2_01141788958",
+      "note": "نكلمها تيجي تاخد حقن لانها مجتش امبارح بسبب تعب دكتور الاء"
+    },
+    {
+      "id": "54a18f02-96f1-429a-9954-33b3ee73cc73",
+      "start": "2026-12-07T13:45:00.000Z",
+      "end": "2026-12-07T14:00:00.000Z",
+      "status": "Confirmed",
+      "type": "حقن مونجارو",
+      "doctor": "Dr. Alaa Harfoush",
+      "branch": "BODYFIX Center",
+      "patient": "صالح عبد اللطيف احمد العشيا",
+      "phone": "+20_1113007743"
+    },
+    {
       "id": "277d5073-c1e0-4bf2-a94e-3623f558ae96",
       "start": "2026-12-07T13:45:00.000Z",
       "end": "2026-12-07T14:00:00.000Z",
@@ -3978,17 +3993,6 @@
       "branch": "BODYFIX Center",
       "patient": "انوار محمد ابو الوفا اسماعيل",
       "phone": "+2_01112641129"
-    },
-    {
-      "id": "ed223d7d-89a3-4653-acca-d891427bf029",
-      "start": "2026-12-07T13:30:00.000Z",
-      "end": "2026-12-07T14:00:00.000Z",
-      "status": "Confirmed",
-      "type": "اعادة تقييم",
-      "doctor": "Mahmoud El Kashef",
-      "branch": "FIX ZONE",
-      "patient": "عائشه محمد اسماعيل محمد",
-      "phone": "+44_7898717200"
     },
     {
       "id": "acacbd42-17cc-4df2-823a-9c93bf13da23",
@@ -4631,7 +4635,7 @@
       "branch": "BODYFIX Center",
       "patient": "ايمان خالد صالح خالد",
       "phone": "+2_01141061917",
-      "note": "مش بترد 3:30//مش بترد 4:47"
+      "note": "مش بترد 3:30//مش بترد 4:47//مغلق 12:55"
     },
     {
       "id": "25544861-366e-4160-b8ec-eed79a34902a",
@@ -4649,7 +4653,7 @@
       "id": "44aa6f3f-32cd-4da2-9c2c-767e88cc8ce7",
       "start": "2026-12-07T10:45:00.000Z",
       "end": "2026-12-07T11:00:00.000Z",
-      "status": "Confirmed",
+      "status": "In Progress",
       "type": "متابعة تغذيه",
       "doctor": "Dr. Alaa Harfoush",
       "branch": "BODYFIX Center",
@@ -4660,7 +4664,7 @@
       "id": "325211b7-84ee-407a-b503-ac174da5dff8",
       "start": "2026-12-07T10:45:00.000Z",
       "end": "2026-12-07T11:00:00.000Z",
-      "status": "Confirmed",
+      "status": "In Progress",
       "type": "متابعة تغذيه",
       "doctor": "Dr. Alaa Harfoush",
       "branch": "BODYFIX Center",
@@ -4671,7 +4675,7 @@
       "id": "1626ef1b-f63f-4455-a99c-6d1ce822698f",
       "start": "2026-12-07T10:30:00.000Z",
       "end": "2026-12-07T10:45:00.000Z",
-      "status": "Confirmed",
+      "status": "Checked In",
       "type": "متابعة تغذيه",
       "doctor": "Dr. Alaa Harfoush",
       "branch": "BODYFIX Center",
@@ -4695,7 +4699,7 @@
       "id": "8ec0bf2a-0717-42f7-bafe-aa2f0aaef6e6",
       "start": "2026-12-07T10:15:00.000Z",
       "end": "2026-12-07T10:30:00.000Z",
-      "status": "Confirmed",
+      "status": "Delayed",
       "type": "متابعة تغذيه",
       "doctor": "Dr. Alaa Harfoush",
       "branch": "BODYFIX Center",

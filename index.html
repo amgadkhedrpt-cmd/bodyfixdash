@@ -14359,6 +14359,7 @@ function planTasks(useAll){
       var st0=PLAN_ST[x.k], sp=PLAN_ST['past|'+d+'|'+x.k];
       if((st0&&(st0.s==='done'||st0.s==='ref')&&String(st0.ts||'').slice(0,10)<today)||(sp&&(sp.s==='done'||sp.s==='ref')&&String(sp.ts||'').slice(0,10)<today)) clsP[x.g+'|'+(x.p||x.n||'')]=1; }); }); });
     PD.forEach(function(d){ (planKix().past[d]||[]).forEach(function(k){ if(k.indexOf('past|'+d+'|')!==0) return; ((PLAN_ST[k]||{}).L||[]).forEach(function(x){
+      if(!PLAN_GT[x.g]) return;   // نوع مهمة اتشال من الخطة → ما يرجعش من المترحّل
       if(x.g==='aud') return;   // 🔍 أخطاء الكومبليت: بتتحسب من التاب مباشرة (فوق) مش من النسخة المحفوظة
       var id=x.g+'|'+(x.p||x.n||''); if(seenP[id]||haveP[id]||clsP[id]||act.indexOf(x.b)<0) return;
       var st0=PLAN_ST[x.k]; if(st0&&(st0.s==='done'||st0.s==='ref')) return;  // اتقفلت بعد ما اتحفظت
@@ -14370,7 +14371,7 @@ function planTasks(useAll){
         if(sdP.length&&sdP.every(function(z){ if(!z.converted) return false; if(!(z.prior_sudden||[]).length) return true;
           return !!(sxP&&sxP.t)||(typeof AUD_DATA!=='undefined'&&AUD_DATA&&AUD_DATA.steps&&AUD_DATA.steps.some(function(r){ return r.pid===x.p&&r.d===d&&/complet/i.test(r.st||''); })); })) return; }
       if(x.g==='call'&&x.p&&(((D.plan||{}).fu_last||{})[x.p]||'')>d) return;   // 📞 بعدها متابعة اتعملت أو اتحجزت → اتحلت (والعلامة القديمة «ترتيب غلط» تتشال)
-      add(x.s||'rec',{grp:[x.g], pg:x.g, pown:x.o, past:d, key:'past|'+d+'|'+x.k, icon:(PLAN_GT[x.g]||['⏪'])[0], name:x.n, pid:x.p||'', phone:x.ph||'', br:x.b,
+      add(x.s||'rec',{grp:[x.g], pg:x.g, pown:planPastOwn(x), past:d, key:'past|'+d+'|'+x.k, icon:(PLAN_GT[x.g]||['⏪'])[0], name:x.n, pid:x.p||'', phone:x.ph||'', br:x.b,
         kind:alEsc(x.kd||(PLAN_GT[x.g]||['',''])[1])+' <span style="background:rgba(245,158,11,.18);color:#f59e0b;border-radius:6px;padding:0 6px;font-size:.58rem">⏪ من '+alEsc(alFmtDay(d))+'</span>',
         lines:(x.l?[alEsc(x.l)]:[]).concat(x.g==='sudden'&&x.p?[planSudPastBtns(x,d)]:[])}); }); }); });
   }catch(e){ console.log('past',e); }
@@ -14408,6 +14409,8 @@ var PLAN_MGR_NAME='د. أمجد';   // 👔 تنبيهات للمدير بس (م
 var PLAN_SUMS={}, PLAN_PAST_LAST={}, PLAN_PAST_AT=0, PLAN_DAY='', PLAN_DAYBAR='';
 var PLAN_PAST_G=['invrev','debtph','sudden','mgr','renew','renewnx','eval','evalamg','evalamgd','nopkg','nopkgnext','noinv','kashf','kashf0','call','drop','aud','stale','fix','svc','streak','recur','stop','idle','nonext','nonextrev','invfix'];
 var PLAN_PAST_NX={drop:1, fuin:1, nonext:1, nonextrev:1, kashf:1, kashf0:1, idle:1, call:1};   // بتتحل لوحدها لو اتحجزله ميعاد جاي
+/* ⏪ المترحّلة ترجع لصاحبتها — إلا لو كانت بديلة من الفرع التاني (غطّت يوم وبس) → ترجع لصاحبة الدور في الفرع ده */
+function planPastOwn(x){ var o=x&&x.o||''; if(!o||o===PLAN_MGR_NAME||planRoleOf(o,x.b)||!planBrOfName(o)) return o; return ''; }
 function planPastDays(today,n){ var L=[]; for(var i=(n||7);i>=1;i--){ var x=new Date(today+'T12:00:00'); x.setDate(x.getDate()-i); L.push(x.toISOString().slice(0,10)); } return L; }
 /* بيحفظ اللي ما اتعملش النهارده (كل 10 دقايق لو اتغير) عشان يرجع بكره لنفس السكرتيرة */
 function planPastSave(){

@@ -14392,6 +14392,10 @@ function planTasks(useAll){
       f.mkeys.push(t.key); f.lines=f.lines.concat(['<div style="border-top:1px dashed var(--brd);margin-top:4px;padding-top:4px"><b>'+t.icon+' '+t.kind+'</b></div>']).concat(t.lines||[]); });
     mOut.forEach(function(t){ if(t.mkeys&&t.mkeys.length) t.kind='👔 '+(t.mkeys.length+1)+' حاجات محتاجة قرارك على المريض ده'; });
     T.mgr=mOut; }catch(e){ console.log('mgrmerge',e); }
+  // 🔁 «آخر جلسة بكره» لمريض عنده «آخر جلسة النهارده» = نفس المطلوب (احجزي تقييم الجلسة الأخيرة) → تظهر «النهارده» بس
+  try{ var RN={}; Object.keys(T).forEach(function(s3){ (T[s3]||[]).forEach(function(t){ if((t.grp||[])[0]==='renew'&&!t.past){ var p3=t.pid||planPidOfKey(t.key); if(p3) RN[p3]=1; } }); });
+    Object.keys(T).forEach(function(s3){ T[s3]=(T[s3]||[]).filter(function(t){ if((t.grp||[])[0]!=='renewnx'||t.past) return true; var p3=t.pid||planPidOfKey(t.key); return !(p3&&RN[p3]); }); });
+  }catch(e){ console.log('renewdup',e); }
   return T;
 }
 /* ⚡ مهمة اعتذار مفاجئ من يوم فات: نفس زراير اليوم نفسه (مش مفاجئ / لا يوجد باقة / تم التنبيه) — بتتسجل على يوم الموعد */
@@ -15414,8 +15418,16 @@ function planHoliUI(){ var td=(ALERTS_DATA&&ALERTS_DATA.today)||'', L=planHoliLi
     '<div style="font-size:.58rem;color:var(--mute);margin:3px 0 6px">اليوم ده مفيش فيه مهام، و«يوم الشغل الجاي» (التأكيد · أجازات الدكاترة · أخطاء الكومبليت) بيعدّيه. الجمعة قفل دايمًا.</div>'+
     '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+L.map(function(d){ return '<span style="border:1px solid #f59e0b;color:#f59e0b;border-radius:999px;padding:2px 9px;font-size:.62rem">'+alEsc(alFmtDay(d))+' <button onclick="planHoliDel(\''+d+'\')" style="background:none;border:0;color:var(--r);cursor:pointer">✖</button></span>'; }).join('')+
     '<input id="planHoliIn" type="date" min="'+td+'" style="background:var(--bg);border:1px solid var(--brd);color:var(--txt);border-radius:7px;padding:3px 6px;font-size:.62rem"><button onclick="planHoliAdd()" style="background:#2563eb;color:#fff;border:0;border-radius:7px;padding:4px 10px;font-family:Cairo,sans-serif;font-size:.62rem;font-weight:800;cursor:pointer">➕ ضيف يوم</button></div></div>'; }
-function planSameLine(t){ try{ var pid=t.pid||planPidOfKey(t.key), g=(t.grp||[])[0]; if(!pid) return ''; var seen={}, L=(PLAN_PIDG[pid]||[]).filter(function(x){ var gx=(x.grp||[])[0]; if(x.key===t.key||gx===g||seen[gx]||planState(x)==='done'||planState(x)==='snz') return false; seen[gx]=1; return true; });
-  return L.length?'<span style="font-size:.6rem;color:#38bdf8">📌 نفس المريض عنده كمان النهارده: '+L.map(function(x){ return alEsc(String((PLAN_GT[(x.grp||[])[0]]||['',''])[1]).split(' — ')[0])+(planOwner(x,(x.grp||[])[0])?' ('+alEsc(planOwner(x,(x.grp||[])[0]))+')':''); }).join(' · ')+' — خلّصيهم في نفس المكالمة</span>':''; }catch(e){ return ''; } }
+var PLAN_AR_NM={Dalia:'داليا',Nada:'ندى',Engy:'إنجي',Mariam:'مريم',Bassant:'بسنت',Georgina:'جورجينا'};
+function planArNm(n){ return PLAN_AR_NM[n]||n||''; }
+// 📌 نفس المريض عليه مهام تانية النهارده: اللي عليكي إنتي → «خلّصيهم في نفس المكالمة» · اللي مع زميلة → للعلم بس (اسمها والمطلوب) — كل واحدة تعمل مهمتها
+function planSameLine(t){ try{ var pid=t.pid||planPidOfKey(t.key), g=(t.grp||[])[0]; if(!pid) return ''; var me=planOwner(t,g), seen={}, mine=[], oth={};
+  (PLAN_PIDG[pid]||[]).forEach(function(x){ var gx=(x.grp||[])[0]; if(x.key===t.key||gx===g||seen[gx]||x.mgrOnly||planState(x)==='done'||planState(x)==='snz') return; seen[gx]=1;
+    var ttl=String((PLAN_GT[gx]||['',''])[1]).split(' — ')[0].split(' (')[0], o=planOwner(x,gx);
+    if(!o||o===me) mine.push(ttl); else (oth[o]=oth[o]||[]).push(ttl); });
+  var L=[]; if(mine.length) L.push('📌 عليكي كمان لنفس المريض: <b>'+mine.map(alEsc).join(' · ')+'</b> — خلّصيهم في نفس المكالمة');
+  Object.keys(oth).forEach(function(o){ L.push('ℹ️ للعلم: نفس المريض عليه النهارده مع <b>'+alEsc(planArNm(o))+'</b>: '+oth[o].map(alEsc).join(' · ')); });
+  return L.length?'<span style="font-size:.6rem;color:#38bdf8">'+L.join('<br>')+'</span>':''; }catch(e){ return ''; } }
 function planRow(t){
   var sl0=planSameLine(t); if(sl0) t=Object.assign({},t,{lines:(t.lines||[]).concat([sl0])});
   var mn=planMedNote(t); if(mn) t=Object.assign({},t,{lines:(t.lines||[]).concat(['<span style="font-size:.6rem;color:#a78bfa">📝 ملحوظة النهارده على Medicolize'+(mn[1]?' ('+alEsc(mn[1])+')':'')+': '+alEsc(mn[0])+(planMedNoteOk(t)?' — <b>اتحسبت اتعملت</b>':'')+'</span>'])});

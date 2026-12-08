@@ -17159,7 +17159,7 @@ async function wlKick(){
     var H={'Authorization':'Bearer '+t,'Accept':'application/vnd.github+json'}, API='https://api.github.com/repos/amgadkhedrpt-cmd/bodyfixdash/actions/workflows/waiting_live.yml';
     var j=await (await fetch(API+'/runs?per_page=3',{headers:H,cache:'no-store'})).json();
     if(!j||!j.workflow_runs) return;
-    if(j.workflow_runs.some(function(x){ return x.status!=='completed'||Date.now()-new Date(x.created_at).getTime()<9*60000; })) return;
+    if(j.workflow_runs.some(function(x){ var m=(Date.now()-new Date(x.created_at).getTime())/60000; return m<9||(x.status!=='completed'&&m<15); })) return;   /* تشغيلة عالقة أكتر من 15 دقيقة (GitHub ساعات بيسيبها queued للأبد) تتجاهل */
     await fetch(API+'/dispatches',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},H),body:JSON.stringify({ref:'main'})});
   }catch(e){}
 }

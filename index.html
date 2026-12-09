@@ -308,6 +308,7 @@ padding:7px 11px;font-family:'Cairo',sans-serif;font-size:.74rem;color:var(--txt
     <div class="hs"><div class="v" id="h-exp" style="color:var(--r)">–</div><div class="l">تنبيه</div></div>
   </div>
 </header>
+<div id="colbar" style="display:none;position:sticky;z-index:199;background:rgba(7,13,26,.97);border-bottom:2px solid #2a3360;box-shadow:0 4px 10px rgba(0,0,0,.35);padding:6px 10px"></div>
 <div id="bf-stale" style="display:none;margin:8px 16px 0;font-size:.72rem;font-weight:800;padding:9px 12px;border-radius:9px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.45);color:#fca5a5"></div>
 <div id="bf-sync-msg" style="display:none;margin:8px 16px 0;font-size:.7rem;font-weight:700;padding:7px 12px;border-radius:9px;background:rgba(6,182,212,.1);border:1px solid rgba(6,182,212,.3);color:var(--txt)"></div>
 <div id="wl-banner" style="display:none;margin:8px 16px 0;font-size:.7rem;padding:9px 12px;border-radius:9px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.45);color:var(--txt)"></div>
@@ -16991,6 +16992,80 @@ function bfSyncMsg(t,kind){
   localStorage.setItem('bf_sheet_cfg',JSON.stringify({url:h.get('s'),key:h.get('k')})); if(h.get('b')) localStorage.setItem('bf_branch',h.get('b'));
   history.replaceState(null,'',location.pathname+location.search); setTimeout(function(){ alert('✅ الجهاز ده اتربط بالداشبورد — التحصيل والتحديث الفوري هيشتغلوا.'); },800); } }catch(e){} })();
 function bfSheetCfg(){ try{ return JSON.parse(localStorage.getItem('bf_sheet_cfg')||'null'); }catch(e){ return null; } }
+/* 💰 شريط نسبة التحصيل الثابت (الهرم + الدقي) — فوق في كل التابات، من شيت التحصيل (أجهزة مربوطة بس)
+   الحساب نفس collect.html بالظبط: totals / nowStats / shiftStats / wrongOpen / normRow — أي تعديل في الحساب هناك يتعمل هنا كمان */
+var COLBAR={rows:null, shifts:[], at:0, open:false, d:''};
+function cbPad(n){ return String(n).padStart(2,'0'); }
+function cbToday(){ var d=new Date(); return d.getFullYear()+'-'+cbPad(d.getMonth()+1)+'-'+cbPad(d.getDate()); }
+function cbRound(d){ return new Date(Math.round(d.getTime()/60000)*60000); }
+var CB_SYS_NOTE='دفع في السيستم ومكانش في قايمة الأداة', CB_OFF_ST=/^waiting$|cancel|no ?show|missed|absent|ملغ|لم يحضر/i;
+function cbNorm(r){ var sys=r.sysAdded||(r.note||'').indexOf(CB_SYS_NOTE)>=0, sv=r.services||[];
+  var parked=!(r.manual||r.keepOpen||r.deleted||sys)&&sv.length&&r.syncAt&&sv.every(function(x){ return CB_OFF_ST.test(String(x.status||'').trim()); })&&!(Number(r.collected)>0);
+  if(parked){ if(!r.cancelled) return Object.assign({},r,{cancelled:true,autoParked:true}); return r; }
+  if(r.autoParked&&r.cancelled) return Object.assign({},r,{cancelled:false,autoParked:false}); return r; }
+function cbBr(r){ return r.branch||'haram'; }
+function cbWrongOpen(r){ var w=r.wrong; if(!(w&&w.amt>0)||r.wrongBack) return 0;
+  var cur=r.manual?(Number(r.due)||0):(Number(r.systemRem)||0), at=w.rem!=null?Number(w.rem):cur; return Math.max(0,Number(w.amt)-Math.max(0,at-cur)); }
+function cbEff(r){ return Math.max(0,(Number(r.due)||0)-cbWrongOpen(r)); }
+function cbZero(r){ return !r.manual&&!(Number(r.due)>0)&&!(Number(r.collected)>0); }
+function cbWin(r){ var sv=(r.services||[]).filter(function(x){ return x.time; }); if(!sv.length) return null;
+  var st=Math.min.apply(null,sv.map(function(x){ return cbRound(new Date(x.time)).getTime(); })); return {st:st}; }
+function cbStats(br){
+  var R=(COLBAR.rows||[]).filter(function(r){ return !r.deleted&&cbBr(r)===br&&!cbZero(r)&&!r.cancelled; }), now=Date.now();
+  var T={req:0,col:0,n:0,nc:0,wr:{n:0,v:0}}, N={req:0,col:0,n:0,nc:0}, first=0;
+  R.forEach(function(r){ var c=Number(r.collected)||0, wo=cbWrongOpen(r);
+    if(wo>0){ T.wr.n++; T.wr.v+=Math.min(wo,Number(r.due)||0); }
+    var w=cbWin(r); if(w&&(!first||w.st<first)) first=w.st;
+    if(wo>0&&!(cbEff(r)>0)&&!(c>0)) return;
+    T.n++; T.req+=cbEff(r); T.col+=c; if(c>0) T.nc++;
+    if(w&&w.st<=now){ N.n++; N.req+=cbEff(r); N.col+=c; if(c>0) N.nc++; } });
+  var d=COLBAR.d, atMs=function(t){ return new Date(d+'T'+t+':00').getTime(); };
+  var SH=(COLBAR.shifts||[]).filter(function(sh){ return sh.branch===br; }).sort(function(a,b){ return String(a.from).localeCompare(String(b.from)); }).map(function(sh){
+    var a=atMs(sh.from), b=sh.to?atMs(sh.to):now, req=0, col=0, n=0, nc=0;
+    (COLBAR.rows||[]).forEach(function(r){ if(r.deleted||r.cancelled||cbBr(r)!==br||cbZero(r)) return; var c=Number(r.collected)||0;
+      var w=cbWin(r), st=w?w.st:(r.createdAt?new Date(r.createdAt).getTime():NaN); if(!(st>=a&&st<b)) return;
+      if(cbWrongOpen(r)>0&&!(cbEff(r)>0)&&!(c>0)) return; n++; req+=cbEff(r);
+      var okT=!r.collectedAt||new Date(r.collectedAt).getTime()<=b+15*60000; if(c>0&&okT){ col+=c; nc++; } });
+    return {name:sh.name, from:sh.from, to:sh.to||'', open:!sh.to, req:req, col:col, n:n, nc:nc, p:req>0?Math.round(col/req*100):null}; });
+  return {T:T, N:N, first:first, SH:SH, cur:SH.filter(function(x){ return x.open; }).pop()||null}; }
+function colBarLoad(){
+  var c=(typeof bfSheetCfg==='function')?bfSheetCfg():null, el=document.getElementById('colbar'); if(!el) return;
+  if(!c||!c.url||!c.key){ el.style.display='none'; return; }
+  if(typeof bfHidden==='function'&&bfHidden()) return;
+  var d=cbToday(), post=function(b){ return fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign(b,{key:c.key}))}).then(function(r){ return r.json(); }); };
+  Promise.all([post({action:'list',prefix:'days/'+d+'/rows'}), post({action:'get',path:'days/'+d+'/meta/shifts'}).catch(function(){ return null; })]).then(function(x){
+    COLBAR.d=d; COLBAR.rows=((x[0]&&x[0].docs)||[]).map(function(y){ return cbNorm(Object.assign({id:String(y.path||'').split('/').pop()},y.data||{})); });
+    var sd=x[1]&&x[1].doc; COLBAR.shifts=(sd&&(sd.list||(sd.data&&sd.data.list)))||[]; COLBAR.at=Date.now(); colBarRender(); }).catch(function(){});
+}
+function cbFmt(n){ return Math.round(n||0).toLocaleString('en-US'); }
+function cbHm(t){ if(!t) return ''; var p=String(t).split(':'), h=+p[0]; return (h%12||12)+':'+p[1]+' '+(h<12?'ص':'م'); }
+function cbCol(p){ return p==null?'var(--mute)':p>=90?'#34d399':p>=70?'#fbbf24':'#f87171'; }
+function colBarRender(){
+  var el=document.getElementById('colbar'); if(!el||!COLBAR.rows) return;
+  var hd=document.querySelector('header'); el.style.top=(hd?hd.offsetHeight:0)+'px'; el.style.display='block';
+  var wide=window.innerWidth>=700, BRS=[['haram','الهرم'],['dokki','الدقي']], S={};
+  var card=function(b){ var x=S[b[0]]=cbStats(b[0]), N=x.N, p=N.req>0?Math.round(N.col/N.req*100):null, cl=cbCol(p);
+    var big=N.n?(p==null?'—':p+'%'):'—', sub=N.n?(cbFmt(N.col)+' من '+cbFmt(N.req)+' ج حتى الآن'):(x.first?'أول ميعاد '+new Date(x.first).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'}):'مفيش مرضى عليهم فلوس النهارده');
+    var who=x.cur?'🧾 <b>'+alEsc(x.cur.name)+'</b> 🟢'+(wide?' على الخزنة':''):'<span style="color:#f87171;font-weight:800">🧾 محدش مستلم الخزنة</span>';
+    var bar='<div style="height:5px;background:#232c4d;border-radius:4px;margin:3px 0 3px;overflow:hidden"><i style="display:block;height:100%;width:'+Math.min(100,p||0)+'%;background:'+cl+'"></i></div>';
+    if(wide) return '<div style="flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--brd);border-radius:10px;padding:6px 12px"><span style="font-size:.68rem;font-weight:800;color:var(--mute)">💰 '+b[1]+'</span><b style="font-size:1.25rem;color:'+cl+'">'+big+'</b><div style="flex:1;min-width:60px">'+bar+'<div style="font-size:.6rem;color:var(--mute)">'+sub+'</div></div><span style="font-size:.64rem;white-space:nowrap">'+who+'</span></div>';
+    return '<div style="flex:1;min-width:0;background:var(--card);border:1px solid var(--brd);border-radius:10px;padding:5px 8px"><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:.64rem;font-weight:800;color:var(--mute)">💰 '+b[1]+'</span><b style="font-size:1.2rem;color:'+cl+'">'+big+'</b></div>'+bar+'<div style="font-size:.6rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+who+'</div><div style="font-size:.56rem;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+sub+'</div></div>'; };
+  var h='<div onclick="COLBAR.open=!COLBAR.open;colBarRender()" style="display:flex;gap:6px;cursor:pointer;max-width:1100px;margin:0 auto">'+BRS.map(card).join('')+'</div>';
+  if(COLBAR.open){ var row=function(a,b,c){ return '<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid var(--brd);font-size:.64rem"><span>'+a+'</span><b'+(c?' style="color:'+c+'"':'')+'>'+b+'</b></div>'; };
+    h+='<div style="max-width:1100px;margin:6px auto 2px;background:var(--card);border:1px solid var(--brd);border-radius:10px;padding:6px 12px;max-height:55vh;overflow:auto">'+BRS.map(function(b){ var x=S[b[0]], N=x.N, T=x.T, o='';
+      o+='<div style="font-size:.7rem;font-weight:800;margin:6px 0 2px">💰 '+b[1]+' — حتى الآن</div>';
+      o+=row('اتحصّل', N.n?cbFmt(N.col)+' من '+cbFmt(N.req)+' ج · '+N.n+' مريض ('+N.nc+' دفعوا)':'لسه محدش ميعاده جه');
+      o+=row('اليوم كله (لحد آخر ميعاد)', cbFmt(T.col)+' من '+cbFmt(T.req)+' ج · '+(T.req>0?Math.round(T.col/T.req*100):0)+'%');
+      if(T.wr.n) o+=row('⏸ عند داليا للمراجعة', cbFmt(T.wr.v)+' ج · '+T.wr.n+' مريض');
+      o+=x.SH.length?x.SH.map(function(s){ return row('🧾 '+alEsc(s.name)+' · '+cbHm(s.from)+(s.open?' — 🟢 لسه':' لحد '+cbHm(s.to)), s.p==null?'—':s.p+'% · '+cbFmt(s.col)+' من '+cbFmt(s.req), cbCol(s.p)); }).join(''):row('🧾 الخزنة','محدش سجّل استلام النهارده','#f87171');
+      return o; }).join('')+
+      '<div onclick="event.stopPropagation();COLBAR.open=false;var t=[].slice.call(document.querySelectorAll(\'.tab\')).filter(function(b){return /التحصيل/.test(b.textContent)})[0];sw(\'collect\',t);colBarRender();window.scrollTo(0,0)" style="text-align:center;margin:8px 0 4px;padding:7px;border-radius:9px;background:var(--bg);border:1px solid var(--brd);font-size:.66rem;font-weight:800;cursor:pointer">💰 افتح تاب التحصيل ←</div>'+
+      '<div style="font-size:.56rem;color:var(--mute);text-align:center">آخر تحديث '+new Date(COLBAR.at).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})+' · كل دقيقة لوحده · دوس على الشريط يقفل</div></div>'; }
+  el.innerHTML=h; }
+setTimeout(colBarLoad,2500); setInterval(colBarLoad,60000);
+document.addEventListener('visibilitychange',function(){ if(!(typeof bfHidden==='function'&&bfHidden())&&Date.now()-COLBAR.at>30000) colBarLoad(); });
+window.addEventListener('resize',function(){ if(COLBAR.rows) colBarRender(); });
+
 /* نفس مفتاح GitHub اللي أداة التحصيل حافظاه في الشيت — فمش محتاج تحطه تاني */
 async function bfGhToken(){
   try{ var t=localStorage.getItem('bf_ghtok'); if(t) return t; }catch(e){}

@@ -14351,7 +14351,7 @@ function planTasks(useAll){
   }
   // ⏪ فاتت ولسه ما اتقفلتش (آخر 7 أيام) — ترجع لنفس السكرتيرة · بس اللي لسه ينفع يتعمل
   try{ var PD=planPastDays(today,14), haveP={}, seenP={}, nxP={};   // بنحمّل آخر 14 يوم (فلتر التاريخ) — النهارده بيعرض آخر 7 بس
-    ['mgr','morning','rec','office','evening'].forEach(function(s2){ T[s2].forEach(function(t){ (t.grp||[]).forEach(function(g){ haveP[g+'|'+(t.pid||t.name||'')]=1; }); }); });
+    ['mgr','morning','rec','office','evening'].forEach(function(s2){ T[s2].forEach(function(t){ var pidT=t.pid||planPidOfKey(t.key); (t.grp||[]).forEach(function(g){ if(pidT) haveP[g+'|'+pidT]=1; if(t.name) haveP[g+'|'+t.name]=1; }); }); });   // برقم المريض والاسم الاتنين — عشان المترحّلة ما تتكررش جنب مهمة النهارده
     var nxN={}; (D.pt_index||[]).forEach(function(z){ if(z[5]&&String(z[5]).slice(0,10)>=today){ if(z[15]) nxP[z[15]]=1; if(z[0]) nxN[alPatNorm(z[0])]=1; } });   // بالاسم كمان: مهام زي «مثبّت ومالوش ميعاد» ما بيتحفظش فيها رقم المريض
     var clsP={};   // اتقفلت قبل النهارده في أي يوم → نفس المريض في نفس المهمة ما يرجعش من يوم تاني
     PD.forEach(function(d){ (planKix().past[d]||[]).forEach(function(k){ if(k.indexOf('past|'+d+'|')!==0) return; ((PLAN_ST[k]||{}).L||[]).forEach(function(x){
@@ -14361,7 +14361,7 @@ function planTasks(useAll){
     PD.forEach(function(d){ (planKix().past[d]||[]).forEach(function(k){ if(k.indexOf('past|'+d+'|')!==0) return; ((PLAN_ST[k]||{}).L||[]).forEach(function(x){
       if(!PLAN_GT[x.g]) return;   // نوع مهمة اتشال من الخطة → ما يرجعش من المترحّل
       if(x.g==='aud') return;   // 🔍 أخطاء الكومبليت: بتتحسب من التاب مباشرة (فوق) مش من النسخة المحفوظة
-      var id=x.g+'|'+(x.p||x.n||''); if(seenP[id]||haveP[id]||clsP[id]||act.indexOf(x.b)<0) return;
+      var id=x.g+'|'+(x.p||x.n||''); if(seenP[id]||haveP[id]||(x.n&&haveP[x.g+'|'+x.n])||(x.p&&haveP[x.g+'|'+x.p])||clsP[id]||act.indexOf(x.b)<0) return;
       var st0=PLAN_ST[x.k]; if(st0&&(st0.s==='done'||st0.s==='ref')) return;  // اتقفلت بعد ما اتحفظت
       var sp=PLAN_ST['past|'+d+'|'+x.k]; if(sp&&(sp.s==='done'||sp.s==='ref')&&String(sp.ts||'').slice(0,10)<today) return;   // اتقفلت من يوم فات
       seenP[id]=1;

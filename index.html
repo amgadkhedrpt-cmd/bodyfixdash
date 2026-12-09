@@ -12329,8 +12329,47 @@ function mcLastUpTxt(act){ if(typeof MC==='undefined'||!MC.lines||!MC.upl) retur
     return '<b>'+alEsc(ln)+'</b>: <span style="color:'+(old?'var(--r)':'var(--g)')+'">'+alEsc(f(u.at))+'</span>'+(mx?' <span style="color:var(--mute)">(آخر مكالمة فيه '+alEsc(f(mx))+')</span>':'')+
       gp.map(function(g){ return '<div style="color:var(--r);font-weight:800">⚠️ خط '+alEsc(ln)+': '+(g.tail?'المكالمات مش مترفعة ':'مكالمات ناقصة في النص ')+alEsc(mcGapTxt(g))+' — الفترة دي مش موجودة في أي ملف اترفع، ارفعي ملف من نفس الموبايل يغطيها</div>'; }).join(''); });
   return parts.length?'<div style="font-size:.6rem;color:var(--mute);margin:-4px 0 8px;line-height:1.8">📂 آخر رفع لسجل المكالمات — '+parts.join(' · ')+'</div>':''; }
+/* 🔒 الجهاز مش مربوط = مهام ناقصة من غير ما حد ياخد باله → شاشة حمرا مكان الخطة كلها لحد ما يتربط (#7) */
 function planLinkBanner(){ if(typeof bfSheetCfg==='function'&&bfSheetCfg()) return '';
-  return '<div style="background:rgba(239,68,68,.12);border:1px solid var(--r);border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:.66rem;color:var(--r);font-weight:700">⚠️ الجهاز ده مش مربوط بشيت التحصيل — ناقصه مهام: 📵 المكالمات الفايتة · 📂 سجل المكالمات · 💸 الفلوس المتسجلة بالخطأ · 🧾 مين على الخزنة · ⚡ التحديث الفوري<br><span style="font-weight:400;color:var(--txt)">افتحي «لينك ربط الجهاز» مرة واحدة على الجهاز ده (بيتبعت من د. أمجد) وكل ده هيظهر.</span></div>'; }
+  return '<style>#planBox>*:not(.plan-lock){display:none!important}</style><div class="plan-lock" style="background:rgba(239,68,68,.12);border:2px solid var(--r);border-radius:16px;padding:26px 18px;margin:10px 0;text-align:center;line-height:1.9">'+
+    '<div style="font-size:2.4rem">🔒</div><div style="font-size:1.05rem;font-weight:900;color:var(--r)">الجهاز ده مش مربوط بالداشبورد</div>'+
+    '<div style="font-size:.74rem;margin-top:6px">خطة اليوم متقفلة على الجهاز ده عشان مهامك هتبقى <b>ناقصة</b>:<br>📵 المكالمات الفايتة · 📂 سجل المكالمات · 💸 الفلوس المتسجلة بالخطأ · 🧾 مين على الخزنة · ⚡ التحديث الفوري</div>'+
+    '<div style="font-size:.74rem;margin-top:12px;font-weight:700">افتحي «لينك ربط الجهاز» اللي د. أمجد بيبعته — مرة واحدة بس على الجهاز ده.</div>'+
+    '<div style="font-size:.66rem;color:var(--mute);margin-top:10px">أو الزقي اللينك هنا:</div>'+
+    '<div style="display:flex;gap:6px;max-width:460px;margin:6px auto 0"><input id="planLinkIn" dir="ltr" placeholder="https://…#s=…&k=…" style="flex:1;min-width:0;background:var(--bg);border:1px solid var(--brd);color:var(--txt);border-radius:8px;padding:8px 10px;font-size:.7rem">'+
+    '<button onclick="bfLinkPaste()" style="background:var(--r);color:#fff;border:0;border-radius:8px;padding:8px 14px;font-family:Cairo,sans-serif;font-weight:800;font-size:.72rem;cursor:pointer">🔗 اربط</button></div>'+
+    '<div id="planLinkMsg" style="font-size:.66rem;color:var(--r);margin-top:6px"></div></div>'; }
+function bfLinkPaste(){ var el=document.getElementById('planLinkIn'), m=document.getElementById('planLinkMsg'), v=String(el&&el.value||'').trim(), x=v.indexOf('#');
+  try{ var h=new URLSearchParams(x>=0?v.slice(x+1):v), u=h.get('s'), k=h.get('k');
+    if(!u||!k||!/^https:\/\/script\.google\.com\//.test(u)){ if(m) m.textContent='❌ ده مش «لينك ربط الجهاز» — اطلبيه من د. أمجد.'; return; }
+    localStorage.setItem('bf_sheet_cfg',JSON.stringify({url:u,key:k})); if(h.get('b')) localStorage.setItem('bf_branch',h.get('b'));
+    alert('✅ الجهاز ده اتربط بالداشبورد — التحصيل والتحديث الفوري هيشتغلوا.'); location.reload();
+  }catch(e){ if(m) m.textContent='❌ اللينك مش مظبوط.'; } }
+/* 📱 كل جهاز بيبلّغ الشيت: مين عليه ومربوط ولا لأ (من غير أي بيانات مرضى) → كارت «الأجهزة» في 👔 المدير */
+var PLAN_DEVS={};
+function bfDevId(){ try{ var d=localStorage.getItem('bf_devid'); if(!d){ d=Math.random().toString(36).slice(2,10); localStorage.setItem('bf_devid',d); } return d; }catch(e){ return ''; } }
+function bfDevBeat(force){ try{
+  if(navigator.webdriver||typeof planSaveRaw!=='function'||(typeof bfHidden==='function'&&bfHidden())) return; var id=bfDevId(); if(!id) return;
+  var o={me:PLAN_ME||'', l:bfSheetCfg()?1:0, br:localStorage.getItem('bf_branch')||localStorage.getItem('activeBranch')||'', t:/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)?'m':'pc'}, sig=JSON.stringify(o);
+  var last=+(localStorage.getItem('bf_devbeat_at')||0); if(!force&&sig===localStorage.getItem('bf_devbeat')&&Date.now()-last<20*60000) return;
+  o.at=new Date().toISOString(); planSaveRaw('DEV|'+id, JSON.stringify(o), function(ok){ if(ok){ try{ localStorage.setItem('bf_devbeat',sig); localStorage.setItem('bf_devbeat_at',String(Date.now())); }catch(e){} } });
+}catch(e){} }
+setTimeout(function(){ bfDevBeat(); setInterval(bfDevBeat,5*60000); },6000);
+function planDevPanel(){
+  var td=(ALERTS_DATA&&ALERTS_DATA.today)||new Date().toISOString().slice(0,10), dayOf=function(iso){ try{ return new Date(iso).toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'}); }catch(e){ return ''; } };
+  var L=Object.keys(PLAN_DEVS).map(function(k){ var o=PLAN_DEVS[k]||{}; o.id=k; return o; }).filter(function(o){ return o.at&&Date.now()-new Date(o.at)<7*864e5; })
+    .sort(function(a,b){ return (a.l-b.l)||(new Date(b.at)-new Date(a.at)); });
+  var bad=L.filter(function(o){ return !o.l; }), todayL={}; L.forEach(function(o){ if(o.l&&o.me&&dayOf(o.at)===td) todayL[o.me]=1; });
+  var tm=function(iso){ var d=dayOf(iso)===td; return new Date(iso).toLocaleString('ar-EG',d?{timeZone:'Africa/Cairo',hour:'numeric',minute:'2-digit'}:{timeZone:'Africa/Cairo',weekday:'short',hour:'numeric',minute:'2-digit'}); };
+  var BRL={'BODYFIX Center':'الهرم','FIX ZONE':'الدقي'};
+  var row=function(o){ return '<div style="display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;padding:6px 0;border-top:1px solid var(--brd);font-size:.66rem">'+(o.l?'✅':'<b style="color:var(--r)">❌</b>')+
+    '<b>'+alEsc(o.me||'(من غير اسم)')+'</b><span style="color:var(--mute)">'+(o.t==='m'?'📱 موبايل':'💻 كمبيوتر')+(BRL[o.br]?' · '+BRL[o.br]:'')+' · جهاز '+alEsc(o.id.slice(0,4))+'</span><span style="flex:1"></span><span style="color:var(--mute)">آخر فتح '+alEsc(tm(o.at))+'</span></div>'; };
+  var names=(typeof planNamesAll==='function'?planNamesAll():[]).filter(function(n){ return !todayL[n]; });
+  return '<div style="background:var(--card);border:1px solid '+(bad.length?'var(--r)':'var(--brd)')+';border-radius:12px;padding:10px 12px;margin-bottom:10px">'+
+    '<div style="font-weight:800;font-size:.76rem">📱 الأجهزة '+(bad.length?'<span style="color:var(--r)">— '+bad.length+' مش مربوط</span>':'<span style="color:var(--g)">— كلها مربوطة</span>')+'</div>'+
+    '<div style="font-size:.6rem;color:var(--mute);margin:2px 0 4px">الأجهزة اللي فتحت الداشبورد آخر 7 أيام · ❌ = مش مربوط (مهامه ناقصة وخطة اليوم متقفلة عليه) — ابعتله «لينك ربط الجهاز»</div>'+
+    (L.length?L.map(row).join(''):'<div style="font-size:.64rem;color:var(--mute)">لسه مفيش أجهزة بلّغت — بتظهر أول ما أي جهاز يفتح الداشبورد.</div>')+
+    (names.length&&L.length?'<div style="font-size:.62rem;color:#f59e0b;margin-top:6px">⚠️ ما فتحوش النهارده من جهاز مربوط: '+names.map(alEsc).join(' · ')+' <span style="color:var(--mute)">(لو شغالين النهارده)</span></div>':'')+'</div>'; }
 function planDataAge(){
   var g=null; try{ g=new Date(ALERTS_DATA.generated_at||ALERTS_DATA.last_updated); if(isNaN(g)) g=null; }catch(e){}
   if(!g) return '';
@@ -13543,6 +13582,7 @@ function planLoad(){
       if(k.indexOf('PLANCFG|names|')===0){ try{ var b=JSON.parse(v); if(b) PLAN_NAMES_BR[k.slice(14)]=b; }catch(e){} return; }
       if(k.indexOf('PLAN|')===0){ try{ st[k.slice(5)]=JSON.parse(v); }catch(e){} }
       if(k.indexOf('PLANSUM|')===0){ try{ PLAN_SUMS[k.slice(8)]=JSON.parse(v); }catch(e){} return; }
+      if(k.indexOf('DEV|')===0){ try{ PLAN_DEVS[k.slice(4)]=JSON.parse(v); }catch(e){} return; }
       if(k.indexOf('CARD|')===0){ var ca=k.split('|'); if(ca.length<4) return; var cd=ca[1], cn=ca[2], ci=+ca[3], cc=PLAN_CARDS[cn];
         if(!cc||cd>cc.d) cc=PLAN_CARDS[cn]={d:cd,p:{}}; if(cd===cc.d) cc.p[ci]=v; return; }
     });
@@ -13570,6 +13610,7 @@ function planSetMe(v){
     v=n;
   }
   PLAN_ME=v; try{ localStorage.setItem('planMe',v); }catch(e){}
+  try{ bfDevBeat(1); }catch(e){}
   if(v&&ALERTS_DATA){ var td=ALERTS_DATA.today||'';
     // مسئولة عن فرعها بس (لو اسمها متسجل في فرع واحد)
     var mineBr=planBR().filter(function(b){ return planNames(b.key).indexOf(v)>=0; }); if(!mineBr.length) mineBr=planBR();
@@ -15535,7 +15576,7 @@ function planRenderV2(all,mineT,ALLN){
   h+=planQBar(L); var PQ=planQN(PLAN_Q).trim(), PQN=0;
   h+=planLinkBanner(); try{ h+=mcLastUpTxt(planBR().map(function(b){ return b.key; })); }catch(e){}
   if(PLAN_V2TAB==='visit'){ PLAN_VISIT_OPEN=true; return h+planVisitCard(); }
-  if(PLAN_V2TAB==='mgr'){ var m=''; try{ m+=planHoliUI(); }catch(e){} try{ m+=planMgrOnlyPanel(all); }catch(e){} try{ m+=planSudAlerts(); }catch(e){} try{ m+=planTeamPanel(); }catch(e){} try{ m+=planSecPanel(); }catch(e){} try{ m+=planFuPanel(); }catch(e){} return h+m; }
+  if(PLAN_V2TAB==='mgr'){ var m=''; try{ m+=planDevPanel(); }catch(e){} try{ m+=planHoliUI(); }catch(e){} try{ m+=planMgrOnlyPanel(all); }catch(e){} try{ m+=planSudAlerts(); }catch(e){} try{ m+=planTeamPanel(); }catch(e){} try{ m+=planSecPanel(); }catch(e){} try{ m+=planFuPanel(); }catch(e){} return h+m; }
   // 👩‍💼 نسبة إنجاز كل سكرتيرة (سطر واحد) + شريط الإنجاز الكبير — باهتة لحد ما حالة المهام الجديدة توصل من الشيت (عشان محدش يتضايق من رقم قديم)
   var VPIN=''; try{ VPIN=planVisitPin(all); }catch(e){ console.log('vpin',e); } h+=VPIN;
   var APIN=''; try{ APIN=planAmgPin(all); }catch(e){ console.log('apin',e); } h+=APIN;

@@ -17039,7 +17039,7 @@ async function bfSyncNow(){
   var t=await bfGhToken();
   if(!t){ bfSyncLock=0; bfBtn('⚡ تحديث فوري',false); bfSyncMsg('');
     // الجهاز ده مش متوصّل بشيت التحصيل (اللي فيه المفتاح) — ما نطلبش مفتاح من السكرتارية
-    alert('⚡ التحديث الفوري مش متوصّل على الجهاز ده.\nالبيانات بتتحدث لوحدها كل نص ساعة.\nعشان الزرار يشتغل: افتحي «لينك ربط الجهاز» اللي د. أمجد بيبعته مرة واحدة على الجهاز ده.');
+    alert('⚡ التحديث الفوري مش متوصّل على الجهاز ده.\nالبيانات بتتحدث لوحدها كل نص ساعة طول ما فيه جهاز متوصّل فاتح الداشبورد.\nعشان الزرار يشتغل: افتحي «لينك ربط الجهاز» اللي د. أمجد بيبعته مرة واحدة على الجهاز ده.');
     return;
   }
   var H={'Authorization':'Bearer '+t,'Accept':'application/vnd.github+json'};
@@ -17175,6 +17175,25 @@ async function wlKick(){
     await fetch(API+'/dispatches',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},H),body:JSON.stringify({ref:'main'})});
   }catch(e){}
 }
+/* 🔄 السحب الأساسي (sync.yml) كل نص ساعة: مواعيد GitHub الأوتوماتيك مش بتشتغل بالنهار على الريبو ده — فأي جهاز متوصّل فاتح الداشبورد
+   بيشغّله لو آخر سحب بدأ من 30 دقيقة أو أكتر، بعد ما يتأكد إن مفيش سحب شغال (عشان الأجهزة ما تشغّلش أكتر من واحد) · قراءة بس من Medicolize · من 10 الصبح لـ 11 بالليل بتوقيت مصر · الجمعة لأ */
+var BF_AUTO_T=0;
+async function bfAutoKick(){
+  try{
+    var cai=new Date(new Date().toLocaleString('en-US',{timeZone:'Africa/Cairo'})), hh=cai.getHours();
+    if(cai.getDay()===5||hh<10||hh>=23) return;
+    if(Date.now()-BF_AUTO_T<5*60000) return;
+    BF_AUTO_T=Date.now();
+    var t=await bfGhToken(); if(!t) return;
+    var H={'Authorization':'Bearer '+t,'Accept':'application/vnd.github+json'};
+    var j=await (await fetch(BF_REPO_API+'/runs?per_page=3',{headers:H,cache:'no-store'})).json();
+    if(!j||!j.workflow_runs) return;
+    if(j.workflow_runs.some(function(x){ var m=(Date.now()-new Date(x.created_at).getTime())/60000; return m<30||(x.status!=='completed'&&m<40); })) return;
+    await fetch(BF_REPO_API+'/dispatches',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},H),body:JSON.stringify({ref:'main'})});
+  }catch(e){}
+}
+setTimeout(bfAutoKick,8000);
+setInterval(bfAutoKick,5*60*1000);
 function wlIsAlaa(n){ return /alaa|harfoush|آلاء|الاء|ألاء/i.test(n||''); }
 function wlRender(){
   var el=document.getElementById('wl-banner'); if(!el) return;

@@ -59,6 +59,7 @@
 - GitHub Pages: `amgadkhedrpt-cmd/bodyfixdash`. الداتا من Medicolize (GraphQL، قراءة بس) بـ workflow `sync.yml`:
   `scraper.py` → `alerts.py` (alerts.json) → `collect_sync.py` → `fin_sync.py` (متشفر) → `digest.py` (الإيميل الليلي).
 - cron بتاع GitHub ساعات بيتأخر أو بيفوّت → لو الداتا قديمة، ده غالباً السبب.
+  - مواعيد GitHub مش بتشتغل بالنهار على الريبو ده → أي جهاز متوصّل فاتح الداشبورد بيشغّل `sync.yml` لوحده لو آخر سحب عدّى عليه 30 دقيقة (`bfAutoKick`، 10 الصبح لـ 11 بالليل، الجمعة لأ) — زي `wlKick` للويتنج كل 10 دقايق.
 - **المساعد (أسئلة المدير عن الداشبورد):** قبل أي إجابة اسحب آخر نسخة واكتب أول سطر «📅 الداتا من تحديث الساعة …». **ما تستناش الـ sync:** أي سؤال عن حاجة بتتغير خلال اليوم (مواعيد، حضور، ويتنج، فلوس، مكالمات…) → «سؤال سريع» على طول عشان الإجابة تبقى لحظية ومحدّثة، واكتب الساعة اللي الداتا اتسحبت فيها. «سؤال سريع» لـ Medicolize (~35 ثانية، قراءة بس):
   `python3 tools/prl_seal.py seal q.json q.enc` (مثال q.json: `{"id":"x","appts":{"date":"YYYY-MM-DD"}}` أو `{"gql":[{"q":"query…","v":{},"key":"…"}]}`) ← `gh api -X POST repos/amgadkhedrpt-cmd/bodyfixdash/actions/workflows/med_q.yml/dispatches -f ref=main -f "inputs[box]=$(cat q.enc)"` ← سطر `REPLY:` في لوج الـ run ← `prl_seal.py open`. الكود في `med_q.py` (أي mutation مرفوضة).
 - **أي مريض في رد الشات = اسمه لينك لملفه على Medicolize** (`https://my.medicolize.com/patient/<id>` — الـ id من «سؤال سريع» أو alerts.json، في الشات بس مش في الريبو).

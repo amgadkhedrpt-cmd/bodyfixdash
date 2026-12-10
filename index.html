@@ -13558,12 +13558,15 @@ function planOpen(){
   planShiftsLoad(); planRender(); [6000,15000,30000].forEach(function(ms){ setTimeout(function(){ var t=document.getElementById('tab-plan'); if(t&&t.classList.contains('active')) planRender(); },ms); });
   if(!PLAN_LOADED) planLoad();
   if(typeof AUD_DATA!=='undefined'&&!AUD_DATA&&typeof audAutoLoad==='function'){ audAutoLoad(); var t=setInterval(function(){ if(AUD_DATA){ clearInterval(t); planRender(); } },1500); setTimeout(function(){clearInterval(t);},30000); }
-  if(!PLAN_TIMER) PLAN_TIMER=setInterval(function(){ var tab=document.getElementById('tab-plan'); if(!(tab&&tab.classList.contains('active'))) return; if(bfHidden()&&Date.now()-(PLAN_LOAD_AT||0)<5*60000) return; planLoad(); },60000);
+  if(!PLAN_TIMER) PLAN_TIMER=setInterval(function(){ var tab=document.getElementById('tab-plan'); if(!(tab&&tab.classList.contains('active'))) return; if(bfHidden()||Date.now()-(PLAN_LOAD_AT||0)<PLAN_POLL_MS) return; planLoad(); },60000);   // 🪶 كل 3 دقايق والصفحة قدامك · في الخلفية ما بتحمّلش (بتحمّل أول ما ترجعلها)
     document.addEventListener('visibilitychange',function(){ var tab=document.getElementById('tab-plan'); if(!bfHidden()&&tab&&tab.classList.contains('active')&&Date.now()-(PLAN_LOAD_AT||0)>60000) planLoad(); });
 }
+/* 🪶 تحميل حالة المهام من الشيت (حوالي 8 ميجا كل مرة): كل 3 دقايق بدل كل دقيقة، والصفحة اللي في الخلفية ما بتحمّلش خالص —
+   كل جهاز كان بيحمّل كل دقيقة والشيت بقى بطيء والحفظ بيفشل. الحفظ نفسه فوري زي ما هو. */
+var PLAN_POLL_MS=3*60000;
 /* 👔 شاشة «نظرة عامة» فيها أرقام المهام — لازم حالة المهام تتسحب وهي مفتوحة كمان (كانت بتتسحب بس من تاب الخطة) */
 setInterval(function(){ var tab=document.getElementById('tab-plan'); if(tab&&tab.classList.contains('active')) return; var ap=document.getElementById('alerts-panel'); if(!ap||ap.offsetParent===null) return;
-  if(Date.now()-(PLAN_LOAD_AT||0)<(bfHidden()?5*60000:60000)) return; try{ planLoad(); }catch(e){} },60000);
+  if(bfHidden()||Date.now()-(PLAN_LOAD_AT||0)<PLAN_POLL_MS) return; try{ planLoad(); }catch(e){} },60000);
 function planLoad(){
   try{ planShiftsLoad(); }catch(e){}
   if(typeof REQ_SCRIPT_URL==='undefined'||!REQ_SCRIPT_URL) return;
@@ -14314,8 +14317,11 @@ function planTasks(useAll){
     add('evening',{grp:['kashf0'], key:today+'|kashf0|'+x.pid, icon:'🩺', kind:'كشف النهارده وما حجزش', name:x.name, phone:x.phone, br:brOf(x),
       lines:['مع '+alEsc(doc(x.doctor))+' '+alEsc(planT(x.kashf_date))]});
   });
+  /* نفس المريض عنده أكتر من إلغاء مفاجئ النهارده (مثلاً فرعين) → كل واحد مهمة لوحدها: التانية مفتاحها فيه الساعة (الأولى زي ما هي) */
+  var SUDN={};
   (D.sudden||[]).filter(function(x){ return inb(x)&&String(x.date).slice(0,10)===today; }).forEach(function(x){
-    var k=today+'|sudden|'+x.pid, n=(x.prior_sudden||[]).length, second=n>=1;
+    var sf=SUDN[x.pid]?'|'+String(x.date).slice(11,16).replace(':',''):''; SUDN[x.pid]=1; var dsf=today+sf;
+    var k=today+'|sudden|'+x.pid+sf, n=(x.prior_sudden||[]).length, second=n>=1;
     var wa=PLAN_ST[k+'|wa'], conv=!!x.converted;
     var ded=false; if(typeof AUD_DATA!=='undefined'&&AUD_DATA&&AUD_DATA.steps) ded=AUD_DATA.steps.some(function(r){ return r.pid===x.pid&&r.d===today&&/complet/i.test(r.st||''); });
     var ok=function(b,t){ return '<div style="font-size:.64rem;margin-top:3px">'+(b?'<span style="color:var(--g)">✅</span> ':'<span style="color:var(--r)">⬜</span> ')+t+'</div>'; };
@@ -14323,19 +14329,19 @@ function planTasks(useAll){
     var msg=planSuddenMsg(x.name, br, x.kind==='noshow', second);
     var waBtn=digits?'<a href="https://wa.me/'+digits+'?text='+encodeURIComponent(msg)+'" target="_blank" onclick="planWa(\''+k+'\')" style="display:inline-block;margin-top:4px;background:#25D366;color:#06281a;border-radius:7px;padding:3px 10px;font-size:.62rem;font-weight:800;text-decoration:none">📲 ابعت رسالة واتساب '+(second?'(تاني مرة — خصم)':'(أول مرة)')+'</a>':'';
     // بديل الخصم (مرة تانية وأكتر) — زرارين بس: «لا يوجد باقة للخصم» · «تم التنبيه — المرة الجاية خصم» (مرة واحدة بس لكل مريض)
-    var sx=PLAN_ST['sudx|'+x.pid+'|'+today]; if(sx&&!sx.t) sx=null;
+    var sx=PLAN_ST['sudx|'+x.pid+'|'+dsf]; if(sx&&!sx.t) sx=null;
     var warnPrev=Object.keys(PLAN_ST).filter(function(kk){ var o=PLAN_ST[kk]; return kk.indexOf('sudx|'+x.pid+'|')===0&&kk.split('|')[2]<today&&o&&o.t==='warn'; }).map(function(kk){ return kk.split('|')[2]; }).sort();
     var ns=sx&&sx.t==='notsud'?sx:null; if(ns) sx=null;
     var done=!!ns||(conv&&(!second||ded||!!sx));   // من Medicolize — أو زرار البديل لما الخصم مش ممكن
     var SXL={nopkg:'📭 لا يوجد باقة للخصم',warn:'⚠️ تم التنبيه — وفي حالة التكرار يتم الخصم المرة القادمة'};
     var pa=String(x.pid).replace(/'/g,''), nmq=alEsc(x.name||'').replace(/'/g,''), phq=String(x.phone||'').replace(/'/g,'');
-    var nsBtn=ns?'<div style="font-size:.64rem;margin-top:3px"><span style="color:var(--g)">✋</span> 🙅 مش مفاجئ: <b>'+alEsc(ns.why||'')+'</b> <span style="color:var(--mute)">— '+alEsc(ns.by||'')+' '+alEsc(ns.at||'')+'</span> <button onclick="event.stopPropagation();planSudX(\''+pa+'\',\''+today+'\',\'\')" style="background:transparent;border:1px solid var(--brd);color:var(--mute);border-radius:6px;font-size:.56rem;cursor:pointer">↩️ رجّعها</button></div>':
-      (done?'':'<div style="margin-top:5px" onclick="event.stopPropagation()"><button onclick="planSudX(\''+pa+'\',\''+today+'\',\'notsud\',\''+nmq+'\',\''+phq+'\')" style="background:rgba(16,185,129,.12);border:1px solid var(--brd);color:var(--txt);border-radius:7px;padding:4px 10px;font-family:Cairo,sans-serif;font-size:.6rem;font-weight:700;cursor:pointer">🙅 مش مفاجئ (بسبب)</button></div>');
-    var sxBtns=ns?'':second&&!ded?(sx?'<div style="font-size:.64rem;margin-top:3px"><span style="color:var(--g)">✋</span> '+SXL[sx.t]+' <span style="color:var(--mute)">— '+alEsc(sx.by||'')+' '+alEsc(sx.at||'')+'</span> <button onclick="event.stopPropagation();planSudX(\''+pa+'\',\''+today+'\',\'\')" style="background:transparent;border:1px solid var(--brd);color:var(--mute);border-radius:6px;font-size:.56rem;cursor:pointer">↩️ رجّعها</button></div>':
+    var nsBtn=ns?'<div style="font-size:.64rem;margin-top:3px"><span style="color:var(--g)">✋</span> 🙅 مش مفاجئ: <b>'+alEsc(ns.why||'')+'</b> <span style="color:var(--mute)">— '+alEsc(ns.by||'')+' '+alEsc(ns.at||'')+'</span> <button onclick="event.stopPropagation();planSudX(\''+pa+'\',\''+dsf+'\',\'\')" style="background:transparent;border:1px solid var(--brd);color:var(--mute);border-radius:6px;font-size:.56rem;cursor:pointer">↩️ رجّعها</button></div>':
+      (done?'':'<div style="margin-top:5px" onclick="event.stopPropagation()"><button onclick="planSudX(\''+pa+'\',\''+dsf+'\',\'notsud\',\''+nmq+'\',\''+phq+'\')" style="background:rgba(16,185,129,.12);border:1px solid var(--brd);color:var(--txt);border-radius:7px;padding:4px 10px;font-family:Cairo,sans-serif;font-size:.6rem;font-weight:700;cursor:pointer">🙅 مش مفاجئ (بسبب)</button></div>');
+    var sxBtns=ns?'':second&&!ded?(sx?'<div style="font-size:.64rem;margin-top:3px"><span style="color:var(--g)">✋</span> '+SXL[sx.t]+' <span style="color:var(--mute)">— '+alEsc(sx.by||'')+' '+alEsc(sx.at||'')+'</span> <button onclick="event.stopPropagation();planSudX(\''+pa+'\',\''+dsf+'\',\'\')" style="background:transparent;border:1px solid var(--brd);color:var(--mute);border-radius:6px;font-size:.56rem;cursor:pointer">↩️ رجّعها</button></div>':
       '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px" onclick="event.stopPropagation()"><span style="font-size:.6rem;color:var(--mute);align-self:center">لو الخصم مش ممكن:</span>'+
-      '<button onclick="planSudX(\''+pa+'\',\''+today+'\',\'nopkg\',\''+nmq+'\',\''+phq+'\')" style="background:rgba(59,130,246,.15);border:1px solid var(--brd);color:var(--txt);border-radius:7px;padding:4px 10px;font-family:Cairo,sans-serif;font-size:.6rem;font-weight:700;cursor:pointer">'+SXL.nopkg+'</button>'+
+      '<button onclick="planSudX(\''+pa+'\',\''+dsf+'\',\'nopkg\',\''+nmq+'\',\''+phq+'\')" style="background:rgba(59,130,246,.15);border:1px solid var(--brd);color:var(--txt);border-radius:7px;padding:4px 10px;font-family:Cairo,sans-serif;font-size:.6rem;font-weight:700;cursor:pointer">'+SXL.nopkg+'</button>'+
       (warnPrev.length?'<span style="font-size:.6rem;color:var(--r);align-self:center">⚠️ اتنبّه قبل كده يوم '+alEsc(alFmtDay(warnPrev[warnPrev.length-1]))+' — المرة دي لازم الخصم</span>':
-       '<button onclick="planSudX(\''+pa+'\',\''+today+'\',\'warn\',\''+nmq+'\',\''+phq+'\')" style="background:rgba(245,158,11,.15);border:1px solid var(--brd);color:var(--txt);border-radius:7px;padding:4px 10px;font-family:Cairo,sans-serif;font-size:.6rem;font-weight:700;cursor:pointer">'+SXL.warn+'</button>')+'</div>'):'';
+       '<button onclick="planSudX(\''+pa+'\',\''+dsf+'\',\'warn\',\''+nmq+'\',\''+phq+'\')" style="background:rgba(245,158,11,.15);border:1px solid var(--brd);color:var(--txt);border-radius:7px;padding:4px 10px;font-family:Cairo,sans-serif;font-size:.6rem;font-weight:700;cursor:pointer">'+SXL.warn+'</button>')+'</div>'):'';
     add('office',{grp:['sudden'], sys:done?(ns?'✋ مش مفاجئ — '+(ns.why||''):sx&&!ded?'اسم الموعد اتغير + ✋ '+SXL[sx.t]:'كل الخطوات اتعملت'):'', what:done?(ns?'✋ مش مفاجئ — '+(ns.why||'')+' ('+(ns.by||'')+')':'اسم الموعد اتغير لـ الغاء مفاجئ على Medicolize'+(second?(ded?' + اتخصمت الجلسة':sx?' · '+SXL[sx.t]+' ('+(sx.by||'')+')':''):'')):'', key:k, icon:'⚡',
       sys0:sx?1:0, kind:(x.kind==='noshow'?'No Show':'اعتذار مفاجئ')+' النهارده — '+(second?'<b style="color:var(--r)">مرة '+(n+1)+' (خصم جلسة)</b>':'<b>أول مرة</b>'),
       name:x.name, pid:x.pid, phone:x.phone, br:brOf(x),
@@ -14441,7 +14447,7 @@ function planTasks(useAll){
       var sp=PLAN_ST['past|'+d+'|'+x.k]; if(sp&&(sp.s==='done'||sp.s==='ref')&&String(sp.ts||'').slice(0,10)<today) return;   // اتقفلت من يوم فات
       seenP[id]=1;
       if(PLAN_PAST_NX[x.g]&&((x.p&&nxP[x.p])||(x.n&&nxN[alPatNorm(x.n)]))) return;   // اتحجزله ميعاد جاي → اتحلت لوحدها
-      if(x.g==='sudden'&&x.p){ var sxP=PLAN_ST['sudx|'+x.p+'|'+d]; if(sxP&&sxP.t==='notsud') return;   // ⚡ ترجع تبص على Medicolize: الاسم اتغير (ومن تاني مرة اتخصمت أو اتعلّم البديل) → اتقفلت
+      if(x.g==='sudden'&&x.p){ var sxP=PLAN_ST['sudx|'+x.p+'|'+d+(String(x.k||'').split('|').length>3?'|'+String(x.k).split('|')[3]:'')]; if(sxP&&sxP.t==='notsud') return;   // ⚡ ترجع تبص على Medicolize: الاسم اتغير (ومن تاني مرة اتخصمت أو اتعلّم البديل) → اتقفلت
         var sdP=(D.sudden||[]).filter(function(z){ return z.pid===x.p&&String(z.date||'').slice(0,10)===d; });
         if(sdP.length&&sdP.every(function(z){ if(!z.converted) return false; if(!(z.prior_sudden||[]).length) return true;
           return !!(sxP&&sxP.t)||(typeof AUD_DATA!=='undefined'&&AUD_DATA&&AUD_DATA.steps&&AUD_DATA.steps.some(function(r){ return r.pid===x.p&&r.d===d&&/complet/i.test(r.st||''); })); })) return; }

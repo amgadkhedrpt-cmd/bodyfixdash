@@ -1,5 +1,5 @@
 {
- "at": "2026-12-10T13:58:35.183Z",
+ "at": "2026-12-10T14:08:18.404Z",
  "errors": [],
  "exp_types_from": "{me{company{expenseTypes}}}",
  "finance_links": [],
@@ -93,23 +93,23 @@
  "rsn_field": "cancelReason",
  "ub_field": "updatedBy",
  "ph2_field": "phoneNumber2",
- "ph2_n": 44,
+ "ph2_n": 43,
  "conf_hist": {
   "from": "2026-10-25",
-  "events": 9057,
-  "added": 0,
-  "named": 5016
+  "events": 9058,
+  "added": 1,
+  "named": 5018
  },
  "conf": {
-  "confirmed_now": 110,
-  "new": 3,
-  "cx_changed": 8
+  "confirmed_now": 108,
+  "new": 1,
+  "cx_changed": 1
  },
  "payroll": {
   "pr_enc": 499,
   "pr_asst": 165,
   "pr_notes": 6,
-  "pr_ops": 2629
+  "pr_ops": 2631
  },
  "kinds": {
   "pay": {
@@ -132,7 +132,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 21361,
+    "rows": 21362,
     "cols": [
      "type",
      "amount",
@@ -270,7 +270,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 18140,
+    "rows": 18141,
     "cols": [
      "id",
      "referenceId",
@@ -346,8 +346,10 @@
     "values": {
      "status": [
       "CANCELED",
+      "CHECKEDIN",
       "COMPLETED",
       "CONFIRMED",
+      "DELAYED",
       "INPROGRESS",
       "NOSHOW",
       "NOTE",
@@ -550,7 +552,7 @@
     "months": 3,
     "first": "2026-10",
     "last": "2026-12",
-    "rows": 6338,
+    "rows": 6340,
     "cols": [
      "aid",
      "start",
@@ -608,7 +610,7 @@
     "months": 2,
     "first": "2026-11",
     "last": "2026-12",
-    "rows": 996,
+    "rows": 997,
     "cols": [
      "aid",
      "start",
@@ -932,7 +934,7 @@
     "months": 8,
     "first": "2026-05",
     "last": "2026-12",
-    "rows": 16695,
+    "rows": 16697,
     "cols": [
      "name",
      "end",
@@ -1186,10 +1188,10 @@
  },
  "hash": {
   "data/fin.enc": "665c7c2a6ab3b271",
-  "data/fin_c.enc": "9e41beaf72c0797d"
+  "data/fin_c.enc": "1eaf6db99790cb65"
  },
  "written": [
   "data/fin_c.enc"
  ],
- "secs": 123
+ "secs": 149
 }

@@ -59,6 +59,10 @@
 - GitHub Pages: `amgadkhedrpt-cmd/bodyfixdash`. الداتا من Medicolize (GraphQL، قراءة بس) بـ workflow `sync.yml`:
   `scraper.py` → `alerts.py` (alerts.json) → `collect_sync.py` → `fin_sync.py` (متشفر) → `digest.py` (الإيميل الليلي).
 - cron بتاع GitHub ساعات بيتأخر أو بيفوّت → لو الداتا قديمة، ده غالباً السبب.
+  - الإيميل الليلي مرة واحدة بس: علامة «اتبعت» في `data/digest_sent.json` (بتترفع على main أول ما يتبعت، وبتتقري من main قبل الإرسال)، و`sync.yml` بيعمل checkout لآخر `main` لحظة ما يبدأ.
+  - `collect_sync.py`: لو شيت جوجل ما ردش، أقصى وقت ضايع على المحاولات الفاشلة 3 دقايق (`SHEET_BUDGET`)، والتحصيل يتحدث في السحب الجاي.
+  - حفظ خطة اليوم: لو فشل بيفضل على الجهاز (`PLAN_PEND` / `planPend`) وبيتبعت تاني لوحده، وبيظهر «⚠️ ما اتحفظش لسه» لحد ما يوصل.
+  - تنضيف الشيت بالليل (`plan_cleanup` في digest.py): أي سطر أقدم من 30 يوم + المهام اللي اتقفلت (اتعملت / السيستم) من غير ملحوظة وعدّى عليها 15 يوم — ما عدا evout / visit / recur / streak / sudden. أقصى 5 دقايق في الليلة.
   - مواعيد GitHub مش بتشتغل بالنهار على الريبو ده → أي جهاز متوصّل فاتح الداشبورد بيشغّل `sync.yml` لوحده لو آخر سحب عدّى عليه 30 دقيقة (`bfAutoKick`، 10 الصبح لـ 11 بالليل، الجمعة لأ) — زي `wlKick` للويتنج كل 10 دقايق.
 - **المساعد (أسئلة المدير عن الداشبورد):** قبل أي إجابة اسحب آخر نسخة واكتب أول سطر «📅 الداتا من تحديث الساعة …». **ما تستناش الـ sync:** أي سؤال عن حاجة بتتغير خلال اليوم (مواعيد، حضور، ويتنج، فلوس، مكالمات…) → «سؤال سريع» على طول عشان الإجابة تبقى لحظية ومحدّثة، واكتب الساعة اللي الداتا اتسحبت فيها. «سؤال سريع» لـ Medicolize (~35 ثانية، قراءة بس):
   `python3 tools/prl_seal.py seal q.json q.enc` (مثال q.json: `{"id":"x","appts":{"date":"YYYY-MM-DD"}}` أو `{"gql":[{"q":"query…","v":{},"key":"…"}]}`) ← `gh api -X POST repos/amgadkhedrpt-cmd/bodyfixdash/actions/workflows/med_q.yml/dispatches -f ref=main -f "inputs[box]=$(cat q.enc)"` ← سطر `REPLY:` في لوج الـ run ← `prl_seal.py open`. الكود في `med_q.py` (أي mutation مرفوضة).

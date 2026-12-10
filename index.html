@@ -13587,6 +13587,7 @@ function planLoad(){
       if(k.indexOf('CARD|')===0){ var ca=k.split('|'); if(ca.length<4) return; var cd=ca[1], cn=ca[2], ci=+ca[3], cc=PLAN_CARDS[cn];
         if(!cc||cd>cc.d) cc=PLAN_CARDS[cn]={d:cd,p:{}}; if(cd===cc.d) cc.p[ci]=v; return; }
     });
+    planPendApply(st);   // اللي لسه ما اتحفظش على الشيت يفضل ظاهر زي ما السكرتيرة سجلته
     PLAN_ST=st; PLAN_LOADED=true; PLAN_LOAD_AT=Date.now(); try{ localStorage.setItem('planSt',JSON.stringify(st)); localStorage.setItem('planNamesBr',JSON.stringify(PLAN_NAMES_BR)); }catch(e){}
     fin(); var typing=document.activeElement&&document.getElementById('planBox')&&document.getElementById('planBox').contains(document.activeElement)&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
     var _same=_ph&&_ph===planLoad._h&&Date.now()-(planLoad._r||0)<3*60000;
@@ -13596,7 +13597,39 @@ function planLoad(){
   sc.src=REQ_SCRIPT_URL+'?action=getAll&callback='+cb;
   document.head.appendChild(sc);
 }
+/* 💾 الحفظ اللي فشل ما يضيعش: لو الشيت ما ردش (بطيء / النت فصل) الحاجة بتفضل محفوظة على الجهاز وبتتبعت تاني لوحدها كل شوية،
+   وبيظهر «⚠️ ما اتحفظش لسه» على المهمة وتحت في الصفحة لحد ما توصل — وبعد تحميل الشيت بنحطها فوق اللي جاي منه عشان ما ترجعش للقديم */
+var PLAN_PEND={}; try{ PLAN_PEND=JSON.parse(localStorage.getItem('planPend')||'{}')||{}; }catch(e){ PLAN_PEND={}; }
+var PLAN_PEND_T=0, PLAN_PEND_BUSY=false;
+function planPendSave(){ try{ localStorage.setItem('planPend',JSON.stringify(PLAN_PEND)); }catch(e){} planPendUI(); }
+function planPendUI(){ try{ var n=Object.keys(PLAN_PEND).length, el=document.getElementById('planPendBar');
+  if(!n){ if(el) el.remove(); return; }
+  if(!el){ el=document.createElement('div'); el.id='planPendBar'; el.style.cssText='position:fixed;bottom:12px;left:12px;z-index:9999;background:#78350f;color:#fde68a;border:1px solid #f59e0b;border-radius:10px;padding:6px 12px;font-family:Cairo,sans-serif;font-size:.7rem;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.4);cursor:pointer'; el.onclick=function(){ planPendRetry(true); }; document.body.appendChild(el); }
+  el.textContent='⚠️ '+n+' حاجة ما اتحفظتش لسه — بنبعتها تاني لوحدها (سيبي الصفحة مفتوحة) · دوسي هنا تحاولي دلوقتي'; }catch(e){} }
+function planPendApply(st){ Object.keys(PLAN_PEND).forEach(function(id){ if(id.indexOf('PLAN|')!==0) return; var k=id.slice(5), v=PLAN_PEND[id];
+  if(v==='') delete st[k]; else { try{ st[k]=JSON.parse(v); }catch(e){} } }); }
+function planPendKick(ms){ if(PLAN_PEND_T) return; PLAN_PEND_T=setTimeout(function(){ PLAN_PEND_T=0; planPendRetry(); }, ms||30000); }
+function planPendRetry(now){
+  if(PLAN_PEND_BUSY) return; var ids=Object.keys(PLAN_PEND); if(!ids.length){ planPendUI(); return; }
+  if(now&&PLAN_PEND_T){ clearTimeout(PLAN_PEND_T); PLAN_PEND_T=0; }
+  PLAN_PEND_BUSY=true;
+  (function next(i){
+    if(i>=ids.length){ PLAN_PEND_BUSY=false; planPendSave(); if(Object.keys(PLAN_PEND).length) planPendKick(60000); return; }
+    var id=ids[i], v=PLAN_PEND[id]; if(v===undefined) return next(i+1);
+    planSaveRaw0(id, v, function(ok){
+      if(!ok){ PLAN_PEND_BUSY=false; planPendSave(); planPendKick(60000); return; }   // لسه بطيء — نستنى دقيقة ونحاول تاني
+      if(PLAN_PEND[id]===v) delete PLAN_PEND[id]; next(i+1); });
+  })(0);
+}
 function planSaveRaw(reqId, val, onok){
+  PLAN_PEND[reqId]=val; planPendSave();
+  planSaveRaw0(reqId, val, function(ok){
+    if(ok){ if(PLAN_PEND[reqId]===val){ delete PLAN_PEND[reqId]; planPendSave(); } }
+    else { planPendKick(); if(Date.now()-(planSaveRaw._r||0)>60000){ planSaveRaw._r=Date.now(); try{ planRender(); }catch(e){} } }   // يبان «ما اتحفظش» على المهمة (مرة في الدقيقة بالكتير)
+    if(onok) onok(ok); });
+}
+try{ window.addEventListener('online',function(){ planPendRetry(true); }); setTimeout(function(){ planPendUI(); if(Object.keys(PLAN_PEND).length) planPendRetry(); },5000); }catch(e){}
+function planSaveRaw0(reqId, val, onok){
   if(typeof REQ_SCRIPT_URL==='undefined'||!REQ_SCRIPT_URL){ if(onok) onok(false); return; }
   var cb='_plans_'+Date.now()+Math.floor(Math.random()*999), sc=document.createElement('script'), done=false;
   var t=setTimeout(function(){ if(done)return; done=true; try{document.head.removeChild(sc);}catch(e){} delete window[cb]; if(onok) onok(false); },12000);
@@ -15472,6 +15505,7 @@ function planSameLine(t){ try{ var pid=t.pid||planPidOfKey(t.key), g=(t.grp||[])
   return L.length?'<span style="font-size:.6rem;color:#38bdf8">'+L.join('<br>')+'</span>':''; }catch(e){ return ''; } }
 function planRow(t){
   var sl0=planSameLine(t); if(sl0) t=Object.assign({},t,{lines:(t.lines||[]).concat([sl0])});
+  if(PLAN_PEND['PLAN|'+t.key]!==undefined) t=Object.assign({},t,{lines:['<span style="color:#f59e0b;font-weight:800;font-size:.62rem">⚠️ ما اتحفظش لسه على الشيت — بيتبعت تاني لوحده (سيبي الصفحة مفتوحة)</span>'].concat(t.lines||[])});
   var mn=planMedNote(t); if(mn) t=Object.assign({},t,{lines:(t.lines||[]).concat(['<span style="font-size:.6rem;color:#a78bfa">📝 ملحوظة النهارده على Medicolize'+(mn[1]?' ('+alEsc(mn[1])+')':'')+': '+alEsc(mn[0])+(planMedNoteOk(t)?' — <b>اتحسبت اتعملت</b>':'')+'</span>'])});
   var st=PLAN_ST[t.key]||{}, h=planHash(t.key), state=planState(t), phone=(t.phone||'').replace(/_/g,''), k=t.key.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
   var ci0=(t.grp&&t.grp[0])?planCoverInfo(t,t.grp[0]):{};

@@ -17406,5 +17406,118 @@ try{ var _wlSB=switchBranch; switchBranch=function(b){ _wlSB(b); wlRender(); }; 
 setInterval(wlLoad,2*60*1000);
 setInterval(wlRender,30*1000);
 </script>
+<script>
+/* 🎫 نظام الدور (د. أمجد + د. آلاء، الفرعين) — الأجهزة المربوطة بس
+   الداتا من مخزن الدور الخاص (Apps Script في data/queue_cfg.json) اللي queue_live.yml بيحدّثه كل ~40 ثانية من Medicolize (قراءة بس).
+   الترتيب: بميعاد الحجز بين اللي عملوا Check In؛ اللي وصل متأخر أكتر من 15 دقيقة بيدخل بعد اللي كانوا موجودين ساعة وصوله.
+   «📢 نادي» (السكرتيرة أو الدكتور) → موبايل المريض (q.html) يرن + شاشة الاستقبال (qboard.html).
+   qKick: لو مفيش job دور شغال (10 الصبح لـ 1 بالليل، الجمعة لأ) أي جهاز مربوط بيشغّله. */
+var QD={url:'', d:null, open:false, t:0, kickT:0, err:''};
+var QD_DOC={amgad:'د. أمجد خضر',alaa:'د. آلاء حرفوش'}, QD_BR={haram:'الهرم',dokki:'الدقي'};
+function qdEsc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+async function qdCfg(){
+  if(QD.url) return QD.url;
+  try{ var j=await (await fetch('data/queue_cfg.json?'+Date.now(),{cache:'no-store'})).json(); QD.url=(j&&j.url)||''; }catch(e){}
+  return QD.url;
+}
+function qdOn(){ var c=bfSheetCfg(); return !!(c&&c.url&&c.key); }
+async function qdLoad(){
+  if(!qdOn()) return; var u=await qdCfg(); if(!u) return;
+  try{
+    var r=await fetch(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'staff',key:bfSheetCfg().key})});
+    var j=await r.json(); if(!j.ok){ QD.err=j.err||'error'; } else { QD.d=j; QD.err=''; }
+  }catch(e){ QD.err='net'; }
+  qdBtn(); if(QD.open) qdRender();
+}
+function qdWaitN(br){
+  var q=QD.d&&QD.d.q&&QD.d.q.queues||{}, n=0;
+  Object.keys(q).forEach(function(k){ if(!br||q[k].br===br) (q[k].items||[]).forEach(function(i){ if(i.st==='wait') n++; }); });
+  return n;
+}
+function qdBtn(){
+  if(!qdOn()||!QD.url) return;
+  var b=document.getElementById('qd-btn');
+  if(!b){
+    b=document.createElement('button'); b.id='qd-btn'; b.onclick=function(){ QD.open=true; qdRender(); qdLoad(); };
+    b.style.cssText='position:fixed;bottom:16px;left:16px;z-index:900;background:#0b6e6e;color:#fff;border:0;border-radius:24px;padding:10px 16px;font-size:15px;font-weight:700;box-shadow:0 3px 12px rgba(0,0,0,.25);cursor:pointer;font-family:inherit';
+    document.body.appendChild(b);
+  }
+  var br=(CURRENT_BRANCH==='haram'||CURRENT_BRANCH==='dokki')?CURRENT_BRANCH:'';
+  var n=qdWaitN(br);
+  b.textContent='🎫 الدور'+(QD.d?' ('+n+')':'');
+}
+function qdAgo(at){ if(!at) return 999; return Math.round((Date.now()-new Date(at).getTime())/60000); }
+function qdRender(){
+  var m=document.getElementById('qd-modal');
+  if(!m){
+    m=document.createElement('div'); m.id='qd-modal';
+    m.style.cssText='position:fixed;inset:0;z-index:950;background:rgba(15,23,42,.55);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 10px';
+    m.onclick=function(e){ if(e.target===m){ QD.open=false; m.style.display='none'; } };
+    document.body.appendChild(m);
+  }
+  m.style.display='flex';
+  var d=QD.d, qs=d&&d.q&&d.q.queues||{}, calls=d&&d.calls||{}, age=qdAgo(d&&d.q&&d.q.at);
+  var br=(CURRENT_BRANCH==='haram'||CURRENT_BRANCH==='dokki')?CURRENT_BRANCH:'';
+  var keys=['amgad|haram','alaa|haram','amgad|dokki','alaa|dokki'].filter(function(k){ return (!br||k.split('|')[1]===br); });
+  var h='<div style="background:var(--card,#fff);color:var(--txt,#111);border-radius:16px;max-width:640px;width:100%;padding:18px 18px 12px;direction:rtl">'+
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="font-size:18px">🎫 الدور'+(br?' — '+QD_BR[br]:'')+'</b>'+
+    '<button onclick="QD.open=false;document.getElementById(\'qd-modal\').style.display=\'none\'" style="border:0;background:none;font-size:22px;cursor:pointer;color:inherit">✕</button></div>'+
+    '<div style="font-size:12px;opacity:.7;margin-bottom:10px">'+(QD.err==='unauthorized'?'⚠️ مفتاح مخزن الدور مش مظبوط':QD.err?'⚠️ مش قادرين نوصل لمخزن الدور':(age>=4?'⚠️ آخر تحديث من '+age+' دقيقة — بنشغّل التحديث':'📅 الداتا من تحديث الساعة '+new Date(d.q.at).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})))+
+    ' · المريض اللي ما اتعملوش Check In على Medicolize مش بيظهر في الدور</div>';
+  keys.forEach(function(k){
+    var q=qs[k]; var dd=k.split('|'), items=q&&q.items||[], cl=calls[k];
+    var wait=items.filter(function(i){return i.st==='wait';}), ins=items.filter(function(i){return i.st==='in';});
+    if(!q&&br) { h+='<div style="margin:10px 0;opacity:.6">'+QD_DOC[dd[0]]+': مفيش حد عامل Check In</div>'; return; }
+    if(!q) return;
+    h+='<div style="border:1px solid var(--brd,#e2e8f0);border-radius:12px;padding:10px 12px;margin:10px 0">'+
+      '<div style="font-weight:800;margin-bottom:6px">'+QD_DOC[dd[0]]+(br?'':' · '+QD_BR[dd[1]])+(cl?' <span style="font-weight:600;font-size:12px;color:#16a34a">📢 آخر نداء: رقم '+cl.n+' من '+qdAgo(new Date(cl.t).toISOString())+' د</span>':'')+'</div>';
+    if(ins.length) h+='<div style="font-size:13px;margin-bottom:6px;opacity:.8">جوه: '+ins.map(function(i){return '<b>'+i.n+'</b> '+qdEsc(i.nm);}).join(' · ')+'</div>';
+    if(!wait.length) h+='<div style="font-size:13px;opacity:.6">مفيش حد مستني</div>';
+    wait.forEach(function(i){
+      var called=cl&&cl.n===i.n;
+      h+='<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px dashed var(--brd,#e2e8f0)">'+
+        '<b style="font-size:20px;min-width:34px;text-align:center">'+i.n+'</b>'+
+        '<div style="flex:1;font-size:13px;line-height:1.5"><b>'+qdEsc(i.nm)+'</b><br>ميعاده '+qdEsc(i.appt||'—')+' · وصل '+qdEsc(i.chk)+' · مستني <b>'+i.wm+'</b> د'+(i.pos===1?' · <span style="color:#0b6e6e;font-weight:700">الأول</span>':'')+'</div>'+
+        '<button onclick="qdCall(\''+k+'\','+i.n+',this)" style="border:0;border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer;background:'+(called?'#e2e8f0':'#16a34a')+';color:'+(called?'#111':'#fff')+';font-family:inherit">📢 '+(called?'نادي تاني':'نادي')+'</button></div>';
+    });
+    h+='</div>';
+  });
+  var base=location.origin+location.pathname.replace(/[^\/]*$/,'');
+  h+='<details style="font-size:12px;margin-top:8px"><summary style="cursor:pointer">🔗 لينكات الـ QR وشاشة الاستقبال</summary><div style="direction:ltr;text-align:left;line-height:1.9;margin-top:6px">'+
+    ['haram','dokki'].map(function(b){ return QD_BR[b]+': <br>'+['amgad','alaa'].map(function(dc){ var u=base+'q.html?d='+dc+'&b='+b; return '<a href="'+u+'" target="_blank">'+u+'</a>'; }).join('<br>')+'<br>🖥️ <a href="'+base+'qboard.html?b='+b+'" target="_blank">'+base+'qboard.html?b='+b+'</a>'; }).join('<br><br>')+
+    '</div></details></div>';
+  m.innerHTML=h;
+}
+async function qdCall(k,n,btn){
+  try{
+    btn.disabled=true; btn.textContent='…';
+    var r=await fetch(QD.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'call',key:bfSheetCfg().key,q:k,n:n})});
+    var j=await r.json(); if(!j.ok) throw 0;
+    if(QD.d){ QD.d.calls=QD.d.calls||{}; QD.d.calls[k]=j.call; }
+    qdRender();
+  }catch(e){ btn.disabled=false; btn.textContent='⚠️ تاني'; }
+}
+async function qKick(){
+  try{
+    if(!qdOn()||!(await qdCfg())) return;
+    var cai=new Date(new Date().toLocaleString('en-US',{timeZone:'Africa/Cairo'})), hh=cai.getHours();
+    if(cai.getDay()===5||(hh>=1&&hh<10)) return;
+    if(QD.d&&qdAgo(QD.d.q&&QD.d.q.at)<4) return;
+    if(Date.now()-QD.kickT<4*60000) return; QD.kickT=Date.now();
+    var t=await bfGhToken(); if(!t) return;
+    var H={'Authorization':'Bearer '+t,'Accept':'application/vnd.github+json'}, API='https://api.github.com/repos/amgadkhedrpt-cmd/bodyfixdash/actions/workflows/queue_live.yml';
+    var j=await (await fetch(API+'/runs?per_page=3',{headers:H,cache:'no-store'})).json();
+    if(!j||!j.workflow_runs) return;
+    if(j.workflow_runs.some(function(x){ var m=(Date.now()-new Date(x.created_at).getTime())/60000; return x.status!=='completed'&&m<370 || m<3; })) return;
+    await fetch(API+'/dispatches',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},H),body:JSON.stringify({ref:'main'})});
+  }catch(e){}
+}
+function qdTick(){
+  if(navigator.webdriver||!qdOn()) return;
+  if(bfHidden()) return;
+  if(QD.open||Date.now()-QD.t>45000){ QD.t=Date.now(); qdLoad().then(qKick); }
+}
+setTimeout(function(){ qdTick(); setInterval(qdTick,10000); },7000);
+</script>
 </body>
 </html>

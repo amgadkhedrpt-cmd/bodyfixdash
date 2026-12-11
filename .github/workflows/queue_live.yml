@@ -1,0 +1,39 @@
+name: Queue (live)
+# 🎫 نظام الدور: job واحد شغال لحد 6 ساعات، بيقرا Medicolize كل ~40 ثانية (قراءة بس) ويبعت الدور لمخزن الدور الخاص.
+# مواعيد GitHub مش بتشتغل بالنهار على الريبو ده → الداشبورد على الأجهزة المربوطة بيشغّله لو مفيش واحد شغال (qKick في index.html).
+on:
+  schedule:
+    - cron: '0 8,13,18 * * 0-4,6'   # احتياطي: 10 الصبح · 3 · 8 بالليل بتوقيت مصر — الجمعة إجازة
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: queue-live
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: "queue_live.py\ncollect_sync.py\ndata/queue_cfg.json", sparse-checkout-cone-mode: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-playwright-${{ runner.os }}
+      - run: pip install -q playwright cryptography
+      - run: if command -v google-chrome >/dev/null 2>&1; then echo chrome; else python -m playwright install --with-deps chromium; fi
+      - name: Restore Medicolize session
+        uses: actions/cache/restore@v4
+        with:
+          path: .session
+          key: medicolize-session-${{ github.run_id }}
+          restore-keys: medicolize-session-
+      - name: Queue loop
+        env:
+          SHEET_URL: ''
+          SHEET_KEY: ''
+          QKEY: ${{ secrets.SHEET_KEY }}
+        run: python queue_live.py

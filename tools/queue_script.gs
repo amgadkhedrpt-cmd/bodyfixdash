@@ -1,8 +1,7 @@
 /* 🎫 نظام الدور — Apps Script (مخزن خاص للدور، مش في الريبو)
    الإعداد (مرة واحدة):
    1) script.google.com → New project → امسح اللي فيه والصق الملف ده كله → Save.
-   2) ⚙️ Project Settings → Script Properties → Add: KEY = نفس قيمة SHEET_KEY (نفس مفتاح الأجهزة المربوطة) → Save.
-   3) Deploy → New deployment → Web app → Execute as: Me · Who has access: Anyone → Deploy → انسخ رابط /exec.
+   2) Deploy → New deployment → Web app → Execute as: Me · Who has access: Anyone → Deploy → انسخ رابط /exec.
    الداتا:
    - push  (من queue_live.py على GitHub، بالمفتاح): الدور كله — رقم الدور + أول اسم + hash التليفون (أول 16 حرف من sha256 بالمفتاح، مش الرقم)
            + مواعيد النهارده اللي لسه ما وصلتش (st=pend) عشان السكان يقدر يسجّل وصولها.
@@ -17,6 +16,24 @@ var P = PropertiesService.getScriptProperties();
 
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function key_() { return P.getProperty('KEY') || ''; }
+/* المفتاح = نفس مفتاح المخزن الأساسي (SHEET_KEY). مش محتاج يتكتب بالإيد: أول طلب بمفتاح جديد بنتأكد منه
+   من المخزن الأساسي نفسه (قراءة بس)، ولو اتقبل هناك بنحفظه هنا. */
+var MAIN_STORE = 'https://script.google.com/macros/s/AKfycbzZGsDjI5dBNQi5YrD2nFQtlayUmhNmj0PO68nJeqPNL4qhYTqNk-YZJg5obR-gEAA/exec';
+function auth_(k) {
+  if (!k) return false;
+  if (k === key_()) return true;
+  var C = CacheService.getScriptCache(), bad = 'bad_' + Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, k)).slice(0, 20);
+  if (C.get(bad)) return false;
+  try {
+    var r = UrlFetchApp.fetch(MAIN_STORE, { method: 'post', contentType: 'text/plain;charset=utf-8', muteHttpExceptions: true,
+      payload: JSON.stringify({ action: 'get', path: 'config/queue_probe', key: k }) });
+    var j = JSON.parse(r.getContentText());
+    // المفتاح الغلط هناك بيرجع error = unauthorized؛ أي رد تاني (حتى «مش موجود») معناه إن المفتاح اتقبل
+    if (j && !/unauth/i.test(String(j.error || j.err || ''))) { P.setProperty('KEY', k); return true; }
+  } catch (e) {}
+  C.put(bad, '1', 600);
+  return false;
+}
 function read_(k, d) { try { var v = P.getProperty(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
 /* الخاصية الواحدة أقصاها 9KB → الدور بيتقسم على Q0, Q1, … */
 function readQ_() {
@@ -48,7 +65,7 @@ function calls_() { var c = read_('C', {}); return c.date === today_() ? c : { d
 function doPost(e) {
   var b = {};
   try { b = JSON.parse(e.postData.contents); } catch (x) { return out_({ ok: false, err: 'bad json' }); }
-  if (!key_() || b.key !== key_()) return out_({ ok: false, err: 'unauthorized' });
+  if (!auth_(b.key)) return out_({ ok: false, err: 'unauthorized' });
   var L = LockService.getScriptLock(); L.waitLock(10000);
   try {
     if (b.action === 'push') {

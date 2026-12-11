@@ -43,7 +43,7 @@
     <label for="ph">اكتب رقم الموبايل اللي الحجز بيه</label>
     <input id="ph" type="tel" inputmode="numeric" autocomplete="tel" placeholder="01xxxxxxxxx" maxlength="14">
     <button id="go">اعرف دوري</button>
-    <div class="note">الصفحة بتنبّهك بصوت لما ييجي دورك — خلّيها مفتوحة.</div>
+    <div class="note">ده بيسجّل وصولك وبيديك رقم في الدور.<br>الصفحة بتنبّهك بصوت لما ييجي دورك — خلّيها مفتوحة.</div>
   </div>
 
   <div class="card" id="res" style="display:none"></div>
@@ -89,12 +89,12 @@ async function cfg(){
   URL_=(j&&j.url)||''; return URL_;
 }
 
-async function check(){
+async function check(arr){
   clearTimeout(timer);
   try{
     var u=await cfg();
     if(!u){ show('<div class="msg err">النظام لسه ما اتشغلش — اسأل الاستقبال.</div>'); return; }
-    var j=await (await fetch(u+'?a=me&ph='+encodeURIComponent(ph),{cache:'no-store'})).json();
+    var j=await (await fetch(u+'?a=me&ph='+encodeURIComponent(ph)+(arr&&D&&B?'&arr=1&q='+encodeURIComponent(D+'|'+B):''),{cache:'no-store'})).json();
     lastOk=Date.now(); render(j);
   }catch(e){ $('upd').textContent='⚠️ مش قادرين نوصل دلوقتي — بنحاول تاني…'; }
   timer=setTimeout(check, document.hidden?30000:12000);
@@ -107,12 +107,19 @@ function render(j){
   if(j.why==='phone'){ $('ask').style.display='block'; $('res').style.display='none'; $('upd').textContent='اكتب الرقم كامل (11 رقم).'; return; }
   var hits=(j.hits||[]);
   var mine=hits.filter(function(h){ return (!D||h.q.indexOf(D+'|')===0)&&(!B||h.br===B); });
-  var h=mine[0]||hits[0];
+  var act=mine.filter(function(h){ return h.st==='wait'||h.st==='in'; });
+  var h=act[0]||mine[0];
+  var again='<button class="sec" onclick="reset()">رقم تاني؟</button>';
   if(!h){
-    show('<div class="msg">مش لاقيين تسجيل وصولك النهارده'+(DOCN[D]?' عند '+DOCN[D]:'')+'.<br><b>كلّم الاستقبال يسجّل وصولك</b> وبعدها الصفحة هتظهر دورك لوحدها.</div>'+
-         '<button class="sec" onclick="reset()">رقم تاني؟</button>');
+    var other=hits.filter(function(x){ return x.st!=='removed'; })[0];
+    show('<div class="msg">'+(other?'حجزك النهارده مع <b>'+esc(other.doc)+'</b>'+(other.br!==B?' في <b>'+esc(BRN[other.br]||'')+'</b>':'')+'.<br>اعمل سكان للكود بتاعه.':
+         'مش لاقيين حجز النهارده'+(DOCN[D]?' مع '+DOCN[D]:'')+' بالرقم ده.<br><b>كلّم الاستقبال.</b>')+'</div>'+again);
     return;
   }
+  if(h.st==='reg'){ show('<div class="msg">✅ اتسجل وصولك<br>بنحسب دورك… ثواني</div>'); return; }
+  if(h.st==='early'){ show('<div class="msg">ميعادك النهارده الساعة <b>'+esc(h.appt)+'</b>.<br>اعمل سكان لما توصل المركز (من ساعة قبل ميعادك).</div>'+again); return; }
+  if(h.st==='removed'){ show('<div class="msg">كلّم الاستقبال يسجّل وصولك.</div>'+again); return; }
+  if(h.st==='pend'){ show('<div class="msg">ميعادك النهارده الساعة <b>'+esc(h.appt)+'</b>.<br>لما توصل دوس «سجّل وصولي».</div><button onclick="check(1)">سجّل وصولي</button>'+again); return; }
   var head='<div class="lbl">رقمك</div><div class="num">'+esc(h.n)+'</div>';
   if(h.st==='in'){ hideCall(); show(head+'<div class="in">✅ انت جوه دلوقتي — ألف سلامة</div>'); return; }
   show(head+
@@ -137,10 +144,10 @@ $('go').onclick=function(){
   var v=$('ph').value.replace(/[٠-٩]/g,function(c){return String(c.charCodeAt(0)-1632);}).replace(/\D/g,'');
   if(v.length<10){ $('upd').textContent='اكتب الرقم كامل (11 رقم).'; return; }
   ph=v; try{ localStorage.setItem('bf_q_ph',ph); }catch(e){}
-  unlock(); show('<div class="msg">لحظة…</div>'); check();
+  unlock(); show('<div class="msg">لحظة…</div>'); check(1);
 };
 document.addEventListener('visibilitychange',function(){ if(!document.hidden&&ph&&$('res').style.display==='block') check(); });
-if(ph){ show('<div class="msg">لحظة…</div>'); check(); document.body.addEventListener('click',unlock,{once:true}); }
+if(ph){ show('<div class="msg">لحظة…</div>'); check(1); document.body.addEventListener('click',unlock,{once:true}); }
 </script>
 </body>
 </html>

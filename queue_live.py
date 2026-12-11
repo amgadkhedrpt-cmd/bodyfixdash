@@ -1,6 +1,8 @@
 # 🎫 نظام الدور (د. أمجد + د. آلاء، الفرعين): بيقرا مواعيد النهارده من Medicolize كل ~40 ثانية (قراءة بس)
 # وبيحسب الدور ويبعته لمخزن الدور الخاص (Apps Script في data/queue_cfg.json) — مش للريبو.
-# الوصول = Check In على Medicolize (خانة checked) · الدخول = started / In Progress.
+# الوصول = Check In على Medicolize (خانة checked) أو سكان المريض للـ QR (بيتسجل في المخزن الخاص، مش على Medicolize) — الأبدر فيهم.
+#   اللي وصل بالسكان من غير Check In بيظهر للسكرتيرة «🟡 اعمليله Check In»، وبعد 15 دقيقة «🔴 اتأكدي إنه موجود» + «شيله من الدور».
+# الدخول = started / In Progress.
 # الترتيب: بميعاد الحجز بين اللي وصلوا؛ اللي وصل متأخر أكتر من 15 دقيقة عن ميعاده بيدخل بعد اللي كانوا موجودين ساعة وصوله.
 # رقم الدور = ترتيب الـ Check In في اليوم (لكل دكتور في كل فرع).
 # التليفون بيتبعت hash بس (أول 16 حرف من sha256 بالمفتاح) · اللوج العام أرقام بس من غير أسامي.
@@ -48,29 +50,43 @@ def hm(d):
     return d.astimezone(cs.TZ).strftime("%H:%M") if d else ""
 
 
-def build(rows, now):
-    groups = {}
+def build(rows, now, arr=None):
+    arr = arr or {}
+    groups, pend = {}, {}
     for x in rows:
         doc = which_doc((x.get("doctor") or {}).get("name"))
         br = BR.get((x.get("branch") or {}).get("name", ""))
         if not doc or not br or x.get("status") in SKIP_ST: continue
         if x.get("type") not in (AMGAD_T if doc == "amgad" else ALAA_T): continue
-        chk = ts(x.get("checked"))
-        if not chk: continue
-        groups.setdefault(doc + "|" + br, []).append(x)
+        qk = doc + "|" + br
+        a = arr.get(str(x["id"])) or {}
+        scan = datetime.fromtimestamp(a["t"] / 1000, timezone.utc) if a.get("t") and not a.get("x") else None
+        med = ts(x.get("checked"))
+        arrival = min([d for d in (med, scan) if d], default=None)
+        if not arrival:
+            if x.get("status") not in ("COMPLETED", "INPROGRESS") and not x.get("started"):
+                p = x.get("patient") or {}
+                h = [h for h in {ph_hash(p.get("phoneNumber")), ph_hash(p.get("phoneNumber2"))} if h]
+                if h: pend.setdefault(qk, []).append({"id": str(x["id"]), "st": "pend", "h": h, "appt": hm(ts(x["start"])),
+                                                      "ts": int(ts(x["start"]).timestamp() * 1000)})
+            continue
+        x = dict(x, _arr=arrival, _med=med, _scan=scan)
+        groups.setdefault(qk, []).append(x)
     queues = {}
     for qk, L in groups.items():
         doc, br = qk.split("|")
-        L.sort(key=lambda x: (x["checked"], x["id"]))
+        L.sort(key=lambda x: (x["_arr"], str(x["id"])))
         items, wait, inside = [], [], []
         for i, x in enumerate(L, 1):
-            st, chk, start, end = x.get("status"), ts(x["checked"]), ts(x["start"]), ts(x["end"])
+            st, chk, start, end = x.get("status"), x["_arr"], ts(x["start"]), ts(x["end"])
             dur = max(10, min(60, ((end - start).total_seconds() / 60) if (start and end) else 20))
             p = x.get("patient") or {}
             o = {"n": i, "nm": (p.get("firstName") or "").split(" ")[0][:20], "appt": hm(start), "chk": hm(chk),
-                 "wm": int((now - chk).total_seconds() // 60),
+                 "wm": max(0, int((now - chk).total_seconds() // 60)),
                  "h": [h for h in {ph_hash(p.get("phoneNumber")), ph_hash(p.get("phoneNumber2"))} if h],
-                 "_s": start, "_c": chk, "_d": dur, "_st": ts(x.get("started"))}
+                 "id": str(x["id"]), "_s": start, "_c": chk, "_d": dur, "_st": ts(x.get("started"))}
+            if not x["_med"]:      # وصل بالسكان ولسه ما اتعملوش Check In على Medicolize
+                o["via"] = "scan"; o["sw"] = max(0, int((now - x["_scan"]).total_seconds() // 60))
             if st == "COMPLETED" or x.get("ended"): continue
             if st == "INPROGRESS" or x.get("started"): o["st"] = "in"; inside.append(o)
             else: o["st"] = "wait"; wait.append(o)
@@ -96,6 +112,9 @@ def build(rows, now):
             acc += o["_d"]
         items = [{k: v for k, v in o.items() if not k.startswith("_")} for o in inside + wait]
         queues[qk] = {"doc": DOC[doc], "br": br, "items": items}
+    for qk, L in pend.items():
+        doc, br = qk.split("|")
+        queues.setdefault(qk, {"doc": DOC[doc], "br": br, "items": []})["pend"] = L
     return queues
 
 
@@ -147,7 +166,10 @@ def main():
                     rows += part
                     if len(part) < 500: break
                 n_read += 1
-                data = {"at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "date": day, "queues": build(rows, now)}
+                req = U.Request(url, data=json.dumps({"action": "arr", "key": KEY}).encode(), headers={"Content-Type": "text/plain;charset=utf-8"})
+                ja = json.loads(U.urlopen(req, timeout=60).read())
+                if not ja.get("ok"): raise RuntimeError("store rejected")
+                data = {"at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "date": day, "queues": build(rows, now, ja.get("a") or {})}
                 body = json.dumps(data["queues"], ensure_ascii=False, sort_keys=True)
                 if body != last_sent or time.time() - last_t > 120:      # نبض كل دقيقتين حتى لو مفيش جديد
                     req = U.Request(url, data=json.dumps({"action": "push", "key": KEY, "data": data}, ensure_ascii=False).encode(),

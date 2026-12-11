@@ -17409,7 +17409,8 @@ setInterval(wlRender,30*1000);
 <script>
 /* 🎫 نظام الدور (د. أمجد + د. آلاء، الفرعين) — الأجهزة المربوطة بس
    الداتا من مخزن الدور الخاص (Apps Script في data/queue_cfg.json) اللي queue_live.yml بيحدّثه كل ~40 ثانية من Medicolize (قراءة بس).
-   الترتيب: بميعاد الحجز بين اللي عملوا Check In؛ اللي وصل متأخر أكتر من 15 دقيقة بيدخل بعد اللي كانوا موجودين ساعة وصوله.
+   الوصول = Check In على Medicolize أو سكان المريض (بيتسجل في المخزن الخاص بس — Medicolize قراءة بس): بالسكان من غير Check In → 🟡 ثم 🔴 بعد 15 دقيقة + «شيله من الدور».
+   الترتيب: بميعاد الحجز بين اللي وصلوا؛ اللي وصل متأخر أكتر من 15 دقيقة بيدخل بعد اللي كانوا موجودين ساعة وصوله.
    «📢 نادي» (السكرتيرة أو الدكتور) → موبايل المريض (q.html) يرن + شاشة الاستقبال (qboard.html).
    qKick: لو مفيش job دور شغال (10 الصبح لـ 1 بالليل، الجمعة لأ) أي جهاز مربوط بيشغّله. */
 var QD={url:'', d:null, open:false, t:0, kickT:0, err:''};
@@ -17463,11 +17464,11 @@ function qdRender(){
     '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="font-size:18px">🎫 الدور'+(br?' — '+QD_BR[br]:'')+'</b>'+
     '<button onclick="QD.open=false;document.getElementById(\'qd-modal\').style.display=\'none\'" style="border:0;background:none;font-size:22px;cursor:pointer;color:inherit">✕</button></div>'+
     '<div style="font-size:12px;opacity:.7;margin-bottom:10px">'+(QD.err==='unauthorized'?'⚠️ مفتاح مخزن الدور مش مظبوط':QD.err?'⚠️ مش قادرين نوصل لمخزن الدور':(age>=4?'⚠️ آخر تحديث من '+age+' دقيقة — بنشغّل التحديث':'📅 الداتا من تحديث الساعة '+new Date(d.q.at).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})))+
-    ' · المريض اللي ما اتعملوش Check In على Medicolize مش بيظهر في الدور</div>';
+    ' · اللي وصل بالسكان بيظهر 🟡 لحد ما يتعمله Check In على Medicolize</div>';
   keys.forEach(function(k){
     var q=qs[k]; var dd=k.split('|'), items=q&&q.items||[], cl=calls[k];
     var wait=items.filter(function(i){return i.st==='wait';}), ins=items.filter(function(i){return i.st==='in';});
-    if(!q&&br) { h+='<div style="margin:10px 0;opacity:.6">'+QD_DOC[dd[0]]+': مفيش حد عامل Check In</div>'; return; }
+    if(!q&&br) { h+='<div style="margin:10px 0;opacity:.6">'+QD_DOC[dd[0]]+': مفيش حد وصل</div>'; return; }
     if(!q) return;
     h+='<div style="border:1px solid var(--brd,#e2e8f0);border-radius:12px;padding:10px 12px;margin:10px 0">'+
       '<div style="font-weight:800;margin-bottom:6px">'+QD_DOC[dd[0]]+(br?'':' · '+QD_BR[dd[1]])+(cl?' <span style="font-weight:600;font-size:12px;color:#16a34a">📢 آخر نداء: رقم '+cl.n+' من '+qdAgo(new Date(cl.t).toISOString())+' د</span>':'')+'</div>';
@@ -17477,7 +17478,9 @@ function qdRender(){
       var called=cl&&cl.n===i.n;
       h+='<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px dashed var(--brd,#e2e8f0)">'+
         '<b style="font-size:20px;min-width:34px;text-align:center">'+i.n+'</b>'+
-        '<div style="flex:1;font-size:13px;line-height:1.5"><b>'+qdEsc(i.nm)+'</b><br>ميعاده '+qdEsc(i.appt||'—')+' · وصل '+qdEsc(i.chk)+' · مستني <b>'+i.wm+'</b> د'+(i.pos===1?' · <span style="color:#0b6e6e;font-weight:700">الأول</span>':'')+'</div>'+
+        '<div style="flex:1;font-size:13px;line-height:1.5"><b>'+qdEsc(i.nm)+'</b><br>ميعاده '+qdEsc(i.appt||'—')+' · وصل '+qdEsc(i.chk)+' · مستني <b>'+i.wm+'</b> د'+(i.pos===1?' · <span style="color:#0b6e6e;font-weight:700">الأول</span>':'')+
+        (i.via==='scan'?(i.sw<15?'<br><span style="color:#b45309;font-weight:700">🟡 وصل بالسكان — اعمليله Check In على Medicolize</span>':
+          '<br><span style="color:#dc2626;font-weight:700">🔴 سجّل بالسكان من '+i.sw+' د ومن غير Check In — اتأكدي إنه موجود</span> <button onclick="qdRm(\''+qdEsc(i.id)+'\',this)" style="border:1px solid #dc2626;background:none;color:#dc2626;border-radius:8px;padding:2px 8px;cursor:pointer;font-family:inherit;font-size:12px">مش موجود — شيله من الدور</button>'):'')+'</div>'+
         '<button onclick="qdCall(\''+k+'\','+i.n+',this)" style="border:0;border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer;background:'+(called?'#e2e8f0':'#16a34a')+';color:'+(called?'#111':'#fff')+';font-family:inherit">📢 '+(called?'نادي تاني':'نادي')+'</button></div>';
     });
     h+='</div>';
@@ -17495,6 +17498,15 @@ async function qdCall(k,n,btn){
     var j=await r.json(); if(!j.ok) throw 0;
     if(QD.d){ QD.d.calls=QD.d.calls||{}; QD.d.calls[k]=j.call; }
     qdRender();
+  }catch(e){ btn.disabled=false; btn.textContent='⚠️ تاني'; }
+}
+async function qdRm(id,btn){
+  if(!confirm('تشيليه من الدور؟ (لو وصل بعد كده، Check In على Medicolize بيرجّعه)')) return;
+  try{
+    btn.disabled=true;
+    var r=await fetch(QD.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'rm',key:bfSheetCfg().key,id:id})});
+    var j=await r.json(); if(!j.ok) throw 0;
+    btn.textContent='✓ هيتشال خلال دقيقة';
   }catch(e){ btn.disabled=false; btn.textContent='⚠️ تاني'; }
 }
 async function qKick(){

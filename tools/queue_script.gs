@@ -4,10 +4,14 @@
    2) ⚙️ Project Settings → Script Properties → Add: KEY = نفس قيمة SHEET_KEY (نفس مفتاح الأجهزة المربوطة) → Save.
    3) Deploy → New deployment → Web app → Execute as: Me · Who has access: Anyone → Deploy → انسخ رابط /exec.
    الداتا:
-   - push  (من queue_live.py على GitHub، بالمفتاح): الدور كله — رقم الدور + أول اسم + hash التليفون (أول 16 حرف من sha256 بالمفتاح، مش الرقم).
+   - push  (من queue_live.py على GitHub، بالمفتاح): الدور كله — رقم الدور + أول اسم + hash التليفون (أول 16 حرف من sha256 بالمفتاح، مش الرقم)
+           + مواعيد النهارده اللي لسه ما وصلتش (st=pend) عشان السكان يقدر يسجّل وصولها.
+   - arr   (من queue_live.py، بالمفتاح): تسجيلات الوصول بالسكان (مش على Medicolize — Medicolize قراءة بس).
+   - rm    (من الداشبورد، بالمفتاح): «شيله من الدور» لواحد سجّل بالسكان ومش موجود.
    - call  (من الداشبورد، بالمفتاح): «📢 نادي» رقم في دور دكتور.
    - staff (من الداشبورد، بالمفتاح): الدور بالأسامي الأولى للسكرتيرة.
    - GET a=me (المريض، من غير مفتاح): بالتليفون → رقمه ودوره بس، من غير أسامي.
+           arr=1&q=دكتور|فرع (السكان) → بيسجّل وصوله لو ميعاده النهارده ومش قبل ميعاده بأكتر من ساعة.
    - GET a=board (شاشة الاستقبال، من غير مفتاح): أرقام بس. */
 var P = PropertiesService.getScriptProperties();
 
@@ -37,6 +41,8 @@ function state_() {
   if (!q || q.date !== today_()) return { at: q && q.at, date: today_(), queues: {} };
   return q;
 }
+function arr_() { var a = read_('A', {}); return a.date === today_() ? a : { date: today_(), m: {} }; }
+var EARLY_MIN = 60;   // السكان بيتقبل من ساعة قبل الميعاد
 function calls_() { var c = read_('C', {}); return c.date === today_() ? c : { date: today_(), q: {} }; }
 
 function doPost(e) {
@@ -57,6 +63,12 @@ function doPost(e) {
       P.setProperty('C', JSON.stringify(c));
       return out_({ ok: true, call: c.q[b.q] });
     }
+    if (b.action === 'arr') return out_({ ok: true, a: arr_().m });
+    if (b.action === 'rm') {
+      var a = arr_(); a.m[b.id] = Object.assign(a.m[b.id] || { t: 0 }, { x: Date.now() });
+      P.setProperty('A', JSON.stringify(a));
+      return out_({ ok: true });
+    }
     if (b.action === 'staff') return out_({ ok: true, q: state_(), calls: calls_().q, now: Date.now() });
     return out_({ ok: false, err: 'unknown action' });
   } finally { L.releaseLock(); }
@@ -66,17 +78,28 @@ function doGet(e) {
   var p = (e && e.parameter) || {}, s = state_(), c = calls_().q, now = Date.now();
   if (p.a === 'me') {
     var h = hash_(p.ph); if (!h) return out_({ ok: false, why: 'phone' });
-    var hits = [];
+    var hits = [], A = null, L = null;
     Object.keys(s.queues || {}).forEach(function (qk) {
       var Q = s.queues[qk];
-      (Q.items || []).forEach(function (it) {
+      (Q.items || []).concat(Q.pend || []).forEach(function (it) {
         if ((it.h || []).indexOf(h) < 0) return;
-        var cl = c[qk];
-        hits.push({ q: qk, doc: Q.doc, br: Q.br, n: it.n, st: it.st, pos: it.pos, ahead: it.ahead, eta: it.eta,
-                    appt: it.appt, chk: it.chk, called: !!(cl && cl.n === it.n && it.st === 'wait'),
-                    callT: cl && cl.n === it.n ? cl.t : 0, callK: cl && cl.n === it.n ? cl.k : 0 });
+        var cl = c[qk], st = it.st;
+        if (st === 'pend') {
+          if (!A) { L = LockService.getScriptLock(); L.waitLock(10000); A = arr_(); }
+          var r = A.m[it.id];
+          if (r && r.x) st = 'removed';
+          else if (r) st = 'reg';
+          else if (p.arr === '1' && p.q === qk) {
+            if (it.ts && now < it.ts - EARLY_MIN * 60000) st = 'early';
+            else { A.m[it.id] = { t: now, q: qk }; A.dirty = 1; st = 'reg'; }
+          }
+        }
+        hits.push({ q: qk, doc: Q.doc, br: Q.br, n: it.n || 0, st: st, pos: it.pos, ahead: it.ahead, eta: it.eta,
+                    appt: it.appt, chk: it.chk, called: !!(it.n && cl && cl.n === it.n && st === 'wait'),
+                    callT: it.n && cl && cl.n === it.n ? cl.t : 0, callK: it.n && cl && cl.n === it.n ? cl.k : 0 });
       });
     });
+    if (A) { if (A.dirty) { delete A.dirty; P.setProperty('A', JSON.stringify(A)); } L.releaseLock(); }
     return out_({ ok: hits.length > 0, why: hits.length ? '' : 'notfound', at: s.at, now: now, hits: hits });
   }
   if (p.a === 'board') {

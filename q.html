@@ -6,21 +6,22 @@
 <meta name="robots" content="noindex">
 <title>دورك — BODYFIX</title>
 <style>
-  :root{--bg:#f4f6f9;--card:#fff;--ink:#1d2433;--mut:#6b7385;--pri:#0b6e6e;--ok:#16a34a;--warn:#b45309}
+  :root{--bg:#f5f7fa;--card:#fff;--ink:#00293b;--mut:#5f6f7c;--pri:#01a3dd;--pink:#da2e80;--ok:#da2e80;--warn:#b45309}
   *{box-sizing:border-box}
   body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
   .wrap{max-width:440px;margin:0 auto;padding:22px 16px 40px}
-  .brand{text-align:center;font-weight:800;letter-spacing:.5px;color:var(--pri);font-size:20px}
+  .logo{display:block;margin:0 auto 6px;width:120px;height:auto}
+  .brand{text-align:center;font-weight:800;letter-spacing:.5px;color:var(--pink);font-size:18px}
   .doc{text-align:center;color:var(--mut);margin:4px 0 18px;font-size:15px}
   .card{background:var(--card);border-radius:18px;padding:22px;box-shadow:0 2px 12px rgba(0,0,0,.06)}
   label{display:block;font-size:15px;margin-bottom:8px}
   input{width:100%;font-size:22px;padding:12px 14px;border:1.5px solid #d5dae3;border-radius:12px;direction:ltr;text-align:center;letter-spacing:1px}
-  button{width:100%;font-size:18px;font-weight:700;padding:14px;border:0;border-radius:12px;background:var(--pri);color:#fff;margin-top:14px;cursor:pointer}
+  button{width:100%;font-size:18px;font-weight:700;padding:14px;border:0;border-radius:12px;background:var(--pink);color:#fff;margin-top:14px;cursor:pointer}
   button.sec{background:#e8ecf2;color:var(--ink);font-weight:600;font-size:15px;padding:10px}
   .num{font-size:88px;font-weight:900;text-align:center;line-height:1;color:var(--pri);margin:6px 0}
   .lbl{text-align:center;color:var(--mut);font-size:14px}
   .row{display:flex;gap:10px;margin-top:18px}
-  .box{flex:1;background:#f2f5f8;border-radius:12px;padding:12px 6px;text-align:center}
+  .box{flex:1;background:#eaf7fd;border-radius:12px;padding:12px 6px;text-align:center}
   .box b{display:block;font-size:26px}
   .box span{font-size:13px;color:var(--mut)}
   .note{margin-top:16px;font-size:13px;color:var(--mut);text-align:center;line-height:1.7}
@@ -28,14 +29,16 @@
   .err{color:var(--warn)}
   .call{position:fixed;inset:0;background:var(--ok);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;z-index:9;animation:pulse 1s infinite alternate}
   .call .n{font-size:110px;font-weight:900}
+  .call .logo{width:110px;filter:brightness(0) invert(1);margin-bottom:10px}
   .call .t{font-size:30px;font-weight:800;margin:6px 0 30px}
-  .call button{background:#fff;color:var(--ok);max-width:300px}
-  @keyframes pulse{from{background:#16a34a}to{background:#0f7a35}}
-  .in{color:var(--ok);font-size:22px;font-weight:800;text-align:center;margin:10px 0}
+  .call button{background:#fff;color:var(--pink);max-width:300px}
+  @keyframes pulse{from{background:#da2e80}to{background:#01a3dd}}
+  .in{color:var(--pri);font-size:22px;font-weight:800;text-align:center;margin:10px 0}
 </style>
 </head>
 <body>
 <div class="wrap">
+  <img class="logo" src="img/bodyfix_logo_light.png" alt="BODYFIX">
   <div class="brand" id="brand">BODYFIX</div>
   <div class="doc" id="doc"></div>
 
@@ -51,6 +54,7 @@
 </div>
 
 <div class="call" id="call">
+  <img class="logo" src="img/bodyfix_logo_light.png" alt="">
   <div style="font-size:22px">دورك جه 🎉</div>
   <div class="n" id="callN"></div>
   <div class="t" id="callT"></div>

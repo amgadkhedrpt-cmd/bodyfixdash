@@ -7,28 +7,29 @@
 <title>الدور — شاشة الاستقبال</title>
 <style>
   *{box-sizing:border-box}
-  html,body{margin:0;height:100%;background:#0d1b2a;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;overflow:hidden}
-  header{display:flex;justify-content:space-between;align-items:center;padding:2vh 3vw;font-size:3.2vh;font-weight:800;color:#7dd3c7}
+  html,body{margin:0;height:100%;background:#00293b;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;overflow:hidden}
+  header{display:flex;justify-content:space-between;align-items:center;padding:1.5vh 3vw;font-size:3.4vh;font-weight:800;color:#01a3dd}
+  header img{height:7vh;width:auto;vertical-align:middle;margin-left:1.5vw;background:#fff;border-radius:1vh;padding:.5vh 1vh}
   #clock{color:#cbd5e1;font-weight:600}
-  main{display:flex;gap:2vw;padding:0 3vw 3vh;height:calc(100% - 9vh)}
-  .col{flex:1;background:#132a40;border-radius:2vh;padding:3vh 2vw;display:flex;flex-direction:column}
+  main{display:flex;gap:2vw;padding:0 3vw 3vh;height:calc(100% - 10vh)}
+  .col{flex:1;background:#0a3a50;border-top:.8vh solid #01a3dd;border-radius:2vh;padding:3vh 2vw;display:flex;flex-direction:column}
   .dn{font-size:4.2vh;font-weight:800;text-align:center}
-  .now{margin:2.5vh 0;background:#0b6e6e;border-radius:2vh;padding:2vh;text-align:center;transition:background .3s}
+  .now{margin:2.5vh 0;background:#da2e80;border-radius:2vh;padding:2vh;text-align:center;transition:background .3s}
   .now.flash{animation:fl .6s 8 alternate}
-  @keyframes fl{from{background:#0b6e6e}to{background:#16a34a}}
+  @keyframes fl{from{background:#da2e80}to{background:#01a3dd}}
   .now small{display:block;font-size:2.8vh;opacity:.9}
   .now b{display:block;font-size:17vh;line-height:1.05}
   .sub{font-size:2.8vh;color:#94a3b8;margin:1.5vh 0 1vh}
   .chips{display:flex;flex-wrap:wrap;gap:1.2vh}
-  .chip{background:#1f3b57;border-radius:1.4vh;padding:1vh 2.2vh;font-size:5vh;font-weight:800}
-  .chip.in{background:#334155;color:#cbd5e1}
+  .chip{background:#01a3dd;border-radius:1.4vh;padding:1vh 2.2vh;font-size:5vh;font-weight:800}
+  .chip.in{background:#3b0222;color:#f3c1d9}
   .empty{color:#64748b;font-size:3vh}
   #go{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;font-size:4vh;cursor:pointer;z-index:5}
   #stale{position:fixed;bottom:1vh;left:3vw;color:#fbbf24;font-size:2.2vh}
 </style>
 </head>
 <body>
-<header><span id="br">BODYFIX</span><span id="clock"></span></header>
+<header><span><img src="img/bodyfix_logo_light.png" alt=""><span id="br">BODYFIX</span></span><span id="clock"></span></header>
 <main id="main"></main>
 <div id="go">👆 دوس هنا مرة واحدة عشان الصوت يشتغل</div>
 <div id="stale"></div>

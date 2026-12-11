@@ -68,6 +68,7 @@ def build(rows, now, arr=None):
                 p = x.get("patient") or {}
                 h = [h for h in {ph_hash(p.get("phoneNumber")), ph_hash(p.get("phoneNumber2"))} if h]
                 if h: pend.setdefault(qk, []).append({"id": str(x["id"]), "st": "pend", "h": h, "appt": hm(ts(x["start"])),
+                                                      "nm": (p.get("firstName") or "").split(" ")[0][:20],
                                                       "ts": int(ts(x["start"]).timestamp() * 1000)})
             continue
         x = dict(x, _arr=arrival, _med=med, _scan=scan)

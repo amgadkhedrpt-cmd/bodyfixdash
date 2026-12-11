@@ -95,26 +95,43 @@ function doPost(e) {
 function doGet(e) {
   var p = (e && e.parameter) || {}, s = state_(), c = calls_().q, now = Date.now();
   if (p.a === 'me') {
+    /* أكتر من مريض على نفس الموبايل: السكان بيسأل مين وصل (بالاسم الأول) — ids = المواعيد اللي اتعلّم عليها.
+       الرد فيه كل خانات الدور ما عدا hash التليفون، عشان أي تعديل في الصفحة ما يحتاجش تحديث هنا. */
     var h = hash_(p.ph); if (!h) return out_({ ok: false, why: 'phone' });
-    var hits = [], A = null, L = null;
-    Object.keys(s.queues || {}).forEach(function (qk) {
-      var Q = s.queues[qk];
+    var hits = [], A = null, L = null, ids = p.ids ? String(p.ids).split(',') : null;
+    var lock = function () { if (!A) { L = LockService.getScriptLock(); L.waitLock(10000); A = arr_(); } };
+    var Qs = s.queues || {};
+    // كام ميعاد لسه ما سجّلش وصوله على الرقم ده عند الدكتور ده (في الوقت المسموح)
+    var open = 0;
+    if (p.arr === '1' && Qs[p.q]) {
+      lock();
+      (Qs[p.q].pend || []).forEach(function (it) {
+        if ((it.h || []).indexOf(h) < 0 || A.m[it.id]) return;
+        if (!(it.ts && now < it.ts - EARLY_MIN * 60000)) open++;
+      });
+    }
+    Object.keys(Qs).forEach(function (qk) {
+      var Q = Qs[qk];
       (Q.items || []).concat(Q.pend || []).forEach(function (it) {
         if ((it.h || []).indexOf(h) < 0) return;
         var cl = c[qk], st = it.st;
         if (st === 'pend') {
-          if (!A) { L = LockService.getScriptLock(); L.waitLock(10000); A = arr_(); }
+          lock();
           var r = A.m[it.id];
           if (r && r.x) st = 'removed';
           else if (r) st = 'reg';
           else if (p.arr === '1' && p.q === qk) {
             if (it.ts && now < it.ts - EARLY_MIN * 60000) st = 'early';
-            else { A.m[it.id] = { t: now, q: qk }; A.dirty = 1; st = 'reg'; }
+            else if (ids ? ids.indexOf(String(it.id)) >= 0 : open <= 1) { A.m[it.id] = { t: now, q: qk }; A.dirty = 1; st = 'reg'; }
+            else if (!ids) st = 'choose';
           }
         }
-        hits.push({ q: qk, doc: Q.doc, br: Q.br, n: it.n || 0, st: st, pos: it.pos, ahead: it.ahead, eta: it.eta,
-                    appt: it.appt, chk: it.chk, called: !!(it.n && cl && cl.n === it.n && st === 'wait'),
-                    callT: it.n && cl && cl.n === it.n ? cl.t : 0, callK: it.n && cl && cl.n === it.n ? cl.k : 0 });
+        var o = {};
+        Object.keys(it).forEach(function (k) { if (k !== 'h') o[k] = it[k]; });
+        o.q = qk; o.doc = Q.doc; o.br = Q.br; o.n = it.n || 0; o.st = st;
+        o.called = !!(it.n && cl && cl.n === it.n && st === 'wait');
+        o.callT = it.n && cl && cl.n === it.n ? cl.t : 0; o.callK = it.n && cl && cl.n === it.n ? cl.k : 0;
+        hits.push(o);
       });
     });
     if (A) { if (A.dirty) { delete A.dirty; P.setProperty('A', JSON.stringify(A)); } L.releaseLock(); }

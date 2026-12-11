@@ -33,6 +33,7 @@
   .call .t{font-size:30px;font-weight:800;margin:6px 0 30px}
   .call button{background:#fff;color:var(--pink);max-width:300px}
   @keyframes pulse{from{background:#da2e80}to{background:#01a3dd}}
+  .tk+.tk{border-top:2px dashed #e3e8ef;margin-top:16px;padding-top:16px}
   .in{color:var(--pri);font-size:22px;font-weight:800;text-align:center;margin:10px 0}
 </style>
 </head>
@@ -93,48 +94,68 @@ async function cfg(){
   URL_=(j&&j.url)||''; return URL_;
 }
 
-async function check(arr){
+async function check(arr,ids){
   clearTimeout(timer);
   try{
     var u=await cfg();
     if(!u){ show('<div class="msg err">النظام لسه ما اتشغلش — اسأل الاستقبال.</div>'); return; }
-    var j=await (await fetch(u+'?a=me&ph='+encodeURIComponent(ph)+(arr&&D&&B?'&arr=1&q='+encodeURIComponent(D+'|'+B):''),{cache:'no-store'})).json();
+    var j=await (await fetch(u+'?a=me&ph='+encodeURIComponent(ph)+(arr&&D&&B?'&arr=1&q='+encodeURIComponent(D+'|'+B)+(ids?'&ids='+encodeURIComponent(ids):''):''),{cache:'no-store'})).json();
     lastOk=Date.now(); render(j);
   }catch(e){ $('upd').textContent='⚠️ مش قادرين نوصل دلوقتي — بنحاول تاني…'; }
   timer=setTimeout(check, document.hidden?30000:12000);
 }
 function show(h){ $('ask').style.display='none'; $('res').style.display='block'; $('res').innerHTML=h; }
 
+function nmOf(h){ return h.nm?esc(h.nm):''; }
 function render(j){
   var age=j.at?Math.round((Date.now()-new Date(j.at).getTime())/60000):999;
   $('upd').textContent=age<5?'بيتحدث لوحده كل شوية':'⚠️ آخر تحديث من '+age+' دقيقة';
   if(j.why==='phone'){ $('ask').style.display='block'; $('res').style.display='none'; $('upd').textContent='اكتب الرقم كامل (11 رقم).'; return; }
   var hits=(j.hits||[]);
   var mine=hits.filter(function(h){ return (!D||h.q.indexOf(D+'|')===0)&&(!B||h.br===B); });
-  var act=mine.filter(function(h){ return h.st==='wait'||h.st==='in'; });
-  var h=act[0]||mine[0];
   var again='<button class="sec" onclick="reset()">رقم تاني؟</button>';
-  if(!h){
+  if(!mine.length){
     var other=hits.filter(function(x){ return x.st!=='removed'; })[0];
-    show('<div class="msg">'+(other?'حجزك النهارده مع <b>'+esc(other.doc)+'</b>'+(other.br!==B?' في <b>'+esc(BRN[other.br]||'')+'</b>':'')+'.<br>اعمل سكان للكود بتاعه.':
+    show('<div class="msg">'+(other?'حجز'+(other.nm?' <b>'+nmOf(other)+'</b>':'ك')+' النهارده مع <b>'+esc(other.doc)+'</b>'+(other.br!==B?' في <b>'+esc(BRN[other.br]||'')+'</b>':'')+'.<br>اعمل سكان للكود بتاعه.':
          'مش لاقيين حجز النهارده'+(DOCN[D]?' مع '+DOCN[D]:'')+' بالرقم ده.<br><b>كلّم الاستقبال.</b>')+'</div>'+again);
     return;
   }
-  if(h.st==='reg'){ show('<div class="msg">✅ اتسجل وصولك<br>بنحسب دورك… ثواني</div>'); return; }
-  if(h.st==='early'){ show('<div class="msg">ميعادك النهارده الساعة <b>'+esc(h.appt)+'</b>.<br>اعمل سكان لما توصل المركز (من ساعة قبل ميعادك).</div>'+again); return; }
-  if(h.st==='removed'){ show('<div class="msg">كلّم الاستقبال يسجّل وصولك.</div>'+again); return; }
-  if(h.st==='pend'){ show('<div class="msg">ميعادك النهارده الساعة <b>'+esc(h.appt)+'</b>.<br>لما توصل دوس «سجّل وصولي».</div><button onclick="check(1)">سجّل وصولي</button>'+again); return; }
-  var head='<div class="lbl">رقمك</div><div class="num">'+esc(h.n)+'</div>';
-  if(h.st==='in'){ hideCall(); show(head+'<div class="in">✅ انت جوه دلوقتي — ألف سلامة</div>'); return; }
-  show(head+
-    '<div class="row"><div class="box"><b>'+esc(h.ahead)+'</b><span>قدامك</span></div>'+
-    '<div class="box"><b style="font-size:18px;padding:5px 0">'+esc(minsTxt(h.eta))+'</b><span>الوقت التقريبي</span></div></div>'+
-    '<div class="note">'+(h.appt?'ميعادك '+esc(h.appt)+' · ':'')+'وصلت '+esc(h.chk)+'<br>الوقت تقريبي وممكن يتغير.</div>'+
-    '<button class="sec" onclick="reset()">رقم تاني؟</button>');
-  var ck=String(j.at||'').slice(0,10)+'|'+h.q+'|'+h.callK; if(h.called&&ck!==ackK) showCall(h,ck); else hideCall();
+  /* أكتر من مريض على نفس الرقم ولسه ما اختارش مين وصل */
+  var choose=mine.filter(function(h){ return h.st==='choose'; });
+  if(choose.length){
+    show('<div class="msg" style="margin-bottom:10px">على الرقم ده أكتر من حجز النهارده.<br><b>مين اللي وصل؟</b></div>'+
+      choose.map(function(h){ return '<label style="display:flex;align-items:center;gap:10px;font-size:19px;padding:10px 6px;border-top:1px solid #eef1f5"><input type="checkbox" class="pick" value="'+esc(h.id)+'" style="width:24px;height:24px"> <b>'+(nmOf(h)||'—')+'</b> <span style="color:var(--mut);font-size:15px">ميعاد '+esc(h.appt)+'</span></label>'; }).join('')+
+      '<button onclick="pickGo()">سجّل وصول اللي اخترتهم</button>'+again);
+    return;
+  }
+  var act=mine.filter(function(h){ return h.st==='wait'||h.st==='in'; }).sort(function(a,b){ return a.n-b.n; });
+  var html='', many=act.length>1;
+  act.forEach(function(h){
+    var who=nmOf(h)?'<div class="lbl" style="font-size:16px;color:var(--ink)"><b>'+nmOf(h)+'</b></div>':'';
+    if(h.st==='in'){ html+='<div class="tk">'+who+'<div class="lbl">رقم</div><div class="num"'+(many?' style="font-size:56px"':'')+'>'+esc(h.n)+'</div><div class="in">✅ جوه دلوقتي — ألف سلامة</div></div>'; return; }
+    html+='<div class="tk">'+who+'<div class="lbl">'+(many?'رقم':'رقمك')+'</div><div class="num"'+(many?' style="font-size:56px"':'')+'>'+esc(h.n)+'</div>'+
+      '<div class="row"><div class="box"><b>'+esc(h.ahead)+'</b><span>قدام'+(many?'ه':'ك')+'</span></div>'+
+      '<div class="box"><b style="font-size:18px;padding:5px 0">'+esc(minsTxt(h.eta))+'</b><span>الوقت التقريبي</span></div></div>'+
+      '<div class="note">'+(h.appt?'الميعاد '+esc(h.appt)+' · ':'')+'وصل '+esc(h.chk)+'</div></div>';
+  });
+  mine.forEach(function(h){
+    var who=nmOf(h)?'<b>'+nmOf(h)+'</b> ':'';
+    if(h.st==='reg') html+='<div class="msg tk">✅ اتسجل وصول '+(who||'ك ')+'— بنحسب الدور… ثواني</div>';
+    else if(h.st==='early') html+='<div class="msg tk">'+(who||'ميعادك ')+(who?'ميعاده ':'')+'النهارده الساعة <b>'+esc(h.appt)+'</b>.<br>السكان بيتقبل من ساعة قبل الميعاد.</div>';
+    else if(h.st==='removed') html+='<div class="msg tk">'+who+'كلّم الاستقبال يسجّل الوصول.</div>';
+    else if(h.st==='pend') html+='<div class="msg tk">'+(who?who+'— ':'')+'ميعاد '+esc(h.appt)+'<button onclick="check(1,\''+esc(h.id||'')+'\')">'+(act.length?'وصل كمان':'سجّل وصولي')+'</button></div>';
+  });
+  show(html+(act.length?'<div class="note">الوقت تقريبي وممكن يتغير.</div>':'')+again);
+  var c=act.filter(function(h){ return h.called&&(String(j.at||'').slice(0,10)+'|'+h.q+'|'+h.callK)!==ackK; })[0];
+  if(c) showCall(c,String(j.at||'').slice(0,10)+'|'+c.q+'|'+c.callK); else hideCall();
+}
+function pickGo(){
+  var ids=[].slice.call(document.querySelectorAll('.pick:checked')).map(function(x){ return x.value; });
+  if(!ids.length){ $('upd').textContent='علّم على اللي وصل.'; return; }
+  show('<div class="msg">لحظة…</div>'); check(1,ids.join(','));
 }
 function showCall(h,ck){
-  $('callN').textContent=h.n; $('callT').textContent='اتفضل لـ '+(h.doc||'الدكتور');
+  $('callN').textContent=h.n; $('callT').textContent=(h.nm?h.nm+' — ':'')+'اتفضل لـ '+(h.doc||'الدكتور');
   if($('call').style.display!=='flex'){
     $('call').style.display='flex';
     try{ if(document.hidden&&window.Notification&&Notification.permission==='granted') new Notification('دورك جه — رقم '+h.n,{body:'اتفضل لـ '+(h.doc||'الدكتور')}); }catch(e){}

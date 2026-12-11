@@ -64,7 +64,7 @@ def build(rows, now, arr=None):
         med = ts(x.get("checked"))
         arrival = min([d for d in (med, scan) if d], default=None)
         if not arrival:
-            if x.get("status") not in ("COMPLETED", "INPROGRESS") and not x.get("started"):
+            if x.get("status") not in ("COMPLETED", "INPROGRESS"):
                 p = x.get("patient") or {}
                 h = [h for h in {ph_hash(p.get("phoneNumber")), ph_hash(p.get("phoneNumber2"))} if h]
                 if h: pend.setdefault(qk, []).append({"id": str(x["id"]), "st": "pend", "h": h, "appt": hm(ts(x["start"])),
@@ -87,8 +87,9 @@ def build(rows, now, arr=None):
                  "id": str(x["id"]), "_s": start, "_c": chk, "_d": dur, "_st": ts(x.get("started"))}
             if not x["_med"]:      # وصل بالسكان ولسه ما اتعملوش Check In على Medicolize
                 o["via"] = "scan"; o["sw"] = max(0, int((now - x["_scan"]).total_seconds() // 60))
-            if st == "COMPLETED" or x.get("ended"): continue
-            if st == "INPROGRESS" or x.get("started"): o["st"] = "in"; inside.append(o)
+            # الحالة الحالية على Medicolize هي اللي بتحكم (ساعة الدخول بتفضل متسجلة لو الحالة اترجعت Checked In)
+            if st == "COMPLETED": continue
+            if st == "INPROGRESS": o["st"] = "in"; inside.append(o)
             else: o["st"] = "wait"; wait.append(o)
         # الترتيب: اللي في ميعاده (وصل قبل ميعاده + 15 دقيقة) بميعاده؛ المتأخر بعد كل اللي كانوا موجودين في ميعادهم ساعة وصوله
         on_time = lambda o: o["_s"] is None or o["_c"] <= o["_s"] + timedelta(minutes=LATE_MIN)

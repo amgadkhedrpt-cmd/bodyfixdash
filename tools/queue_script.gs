@@ -30,7 +30,8 @@ function auth_(k) {
     var j = JSON.parse(r.getContentText());
     // المفتاح الغلط هناك بيرجع error = unauthorized؛ أي رد تاني (حتى «مش موجود») معناه إن المفتاح اتقبل
     if (j && !/unauth/i.test(String(j.error || j.err || ''))) { P.setProperty('KEY', k); return true; }
-  } catch (e) {}
+    P.setProperty('LAST_AUTH', 'main store said: ' + String(j && (j.error || j.err) || '').slice(0, 60));
+  } catch (e) { P.setProperty('LAST_AUTH', 'check failed: ' + String(e).slice(0, 120)); }
   C.put(bad, '1', 600);
   return false;
 }
@@ -131,5 +132,5 @@ function doGet(e) {
     });
     return out_({ ok: true, at: s.at, now: now, queues: res });
   }
-  return out_({ ok: true, at: s.at });
+  return out_({ ok: true, at: s.at, auth: P.getProperty('LAST_AUTH') || '' });
 }

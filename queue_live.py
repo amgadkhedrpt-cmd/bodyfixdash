@@ -168,7 +168,7 @@ def main():
                 n_read += 1
                 req = U.Request(url, data=json.dumps({"action": "arr", "key": KEY}).encode(), headers={"Content-Type": "text/plain;charset=utf-8"})
                 ja = json.loads(U.urlopen(req, timeout=60).read())
-                if not ja.get("ok"): raise RuntimeError("store rejected")
+                if not ja.get("ok"): raise RuntimeError("store rejected arr: " + str(ja.get("err") or "")[:60])
                 data = {"at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "date": day, "queues": build(rows, now, ja.get("a") or {})}
                 body = json.dumps(data["queues"], ensure_ascii=False, sort_keys=True)
                 if body != last_sent or time.time() - last_t > 120:      # نبض كل دقيقتين حتى لو مفيش جديد
@@ -176,16 +176,18 @@ def main():
                                     headers={"Content-Type": "text/plain;charset=utf-8"})
                     try: ok = json.loads(U.urlopen(req, timeout=60).read()).get("ok")
                     except Exception: ok = False
-                    if not ok: raise RuntimeError("store rejected")
+                    if not ok: raise RuntimeError("store rejected push")
                     last_sent, last_t, n_push = body, time.time(), n_push + 1
                 fails = 0
             except Exception as e:
                 fails += 1
-                print(f"read/push failed ({type(e).__name__}) #{fails}")
+                print(f"read/push failed ({type(e).__name__}: {str(e)[:80] if isinstance(e, RuntimeError) else ''}) #{fails}")
                 if fails >= 5: break
+            if os.environ.get("QONCE") == "1": break          # تشغيلة اختبار: لفة واحدة بس
             time.sleep(max(5, EVERY - (time.time() - t1)))
         br.close()
     print(f"RESULT: ok — {n_read} reads, {n_push} pushes, {time.time() - T0:.0f}s")
+    if n_read and not n_push: sys.exit(1)
 
 
 if __name__ == "__main__":

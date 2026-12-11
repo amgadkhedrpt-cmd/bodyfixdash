@@ -33,11 +33,13 @@
 <main id="main"></main>
 <div id="go">👆 دوس هنا مرة واحدة عشان الصوت يشتغل</div>
 <div id="stale"></div>
+<a id="pick" href="tv/?pick" style="position:fixed;bottom:1vh;right:3vw;color:#64748b;font-size:2vh;text-decoration:none;display:none">تغيير الفرع</a>
 <script>
 var P=new URLSearchParams(location.search), B=P.get('b')||'haram';
 var BRN={haram:'BODYFIX Center',dokki:'FIX ZONE'}, ORDER=['amgad','alaa'], DOCN={amgad:'د. أمجد خضر',alaa:'د. آلاء حرفوش'};
 var URL_='', AC=null, seen={}, first=true;
 document.getElementById('br').textContent=BRN[B]||B;
+if(P.get('tv')) document.getElementById('pick').style.display='block';
 function $(i){ return document.getElementById(i); }
 $('go').onclick=function(){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); AC.resume(); }catch(e){} $('go').style.display='none'; };
 function chime(){

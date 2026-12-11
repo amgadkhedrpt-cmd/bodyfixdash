@@ -183,9 +183,11 @@ def main():
                 fails += 1
                 print(f"read/push failed ({type(e).__name__}) #{fails}")
                 if fails >= 5: break
+            if os.environ.get("QONCE") == "1": break          # تشغيلة اختبار: لفة واحدة بس
             time.sleep(max(5, EVERY - (time.time() - t1)))
         br.close()
     print(f"RESULT: ok — {n_read} reads, {n_push} pushes, {time.time() - T0:.0f}s")
+    if n_read and not n_push: sys.exit(1)
 
 
 if __name__ == "__main__":

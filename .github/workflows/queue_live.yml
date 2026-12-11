@@ -5,6 +5,8 @@ on:
   schedule:
     - cron: '0 8,13,18 * * 0-4,6'   # احتياطي: 10 الصبح · 3 · 8 بالليل بتوقيت مصر — الجمعة إجازة
   workflow_dispatch:
+    inputs:
+      once: { description: 'اختبار: لفة واحدة بس', required: false, default: '0' }
 permissions:
   contents: read
 concurrency:
@@ -36,4 +38,5 @@ jobs:
           SHEET_URL: ''
           SHEET_KEY: ''
           QKEY: ${{ secrets.SHEET_KEY }}
+          QONCE: ${{ inputs.once || '0' }}
         run: python queue_live.py

@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-12T16:24:34.158614+00:00",
+  "last_updated": "2026-12-12T16:33:21.495119+00:00",
   "total": 23000,
   "doctors": [
     "Abeer",
@@ -53,7 +53,7 @@
     "FIX ZONE"
   ],
   "by_type": {
-    "جلسة علاج طبيعي": 11140,
+    "جلسة علاج طبيعي": 11139,
     "متابعه": 2201,
     "متابعة تغذيه": 1941,
     "متابعه انقطاع": 1138,
@@ -61,7 +61,7 @@
     "تقييم الجلسه الأخيره": 876,
     "منقطع نهائي": 721,
     "كشف علاج طبيعي": 702,
-    "الغاء مفاجئ": 505,
+    "الغاء مفاجئ": 506,
     "حقن مونجارو": 426,
     "موعد محجوز": 412,
     "جلسه منزليه": 222,
@@ -93,16 +93,16 @@
     "مساج فقرات": 1
   },
   "by_status": {
-    "Completed": 15109,
+    "Completed": 15112,
     "Canceled": 3874,
-    "No Show": 1617,
+    "No Show": 1618,
     "Waiting List": 989,
-    "Open": 788,
+    "Open": 783,
     "Note": 432,
-    "Confirmed": 166,
-    "In Progress": 15,
-    "Checked In": 7,
-    "Delayed": 3
+    "Confirmed": 170,
+    "In Progress": 14,
+    "Checked In": 6,
+    "Delayed": 2
   },
   "by_date": {
     "2027-08-15": {
@@ -640,12 +640,12 @@
       }
     },
     "2026-12-13": {
-      "total": 236,
+      "total": 237,
       "doctors": {
         "Follow up": 37,
         "Dr. Alaa Harfoush": 35,
         "Hisham": 10,
-        "Dr Amgad Khedr": 25,
+        "Dr Amgad Khedr": 26,
         "Dr. Mohammad Reda": 4,
         "Mohammad Alaa": 9,
         "Dr. Ahmad Ibrahim": 6,
@@ -669,10 +669,10 @@
       }
     },
     "2026-12-12": {
-      "total": 211,
+      "total": 210,
       "doctors": {
         "Follow up": 58,
-        "Dr Amgad Khedr": 5,
+        "Dr Amgad Khedr": 4,
         "Rawan Wessam": 9,
         "Dr. Ahmad Mokhtar": 9,
         "Sayed Galal": 9,
@@ -2639,6 +2639,17 @@
       "phone": "+2_01034053077"
     },
     {
+      "id": "44938c79-bf49-441e-bb16-9bec8415ce30",
+      "start": "2026-12-12T17:00:00.000Z",
+      "end": "2026-12-12T18:30:00.000Z",
+      "status": "Confirmed",
+      "type": "جلسة علاج طبيعي",
+      "doctor": "Doaa Tarek",
+      "branch": "FIX ZONE",
+      "patient": "هبه محمد النوبي فاضل",
+      "phone": "+2_01005649003"
+    },
+    {
       "id": "42306eb9-8c0d-41ac-a5fa-8b543f98f339",
       "start": "2026-12-12T17:00:00.000Z",
       "end": "2026-12-12T18:30:00.000Z",
@@ -2697,7 +2708,7 @@
       "id": "d1ae8273-55cb-4b2b-ac04-571de1992942",
       "start": "2026-12-12T16:30:00.000Z",
       "end": "2026-12-12T17:00:00.000Z",
-      "status": "Checked In",
+      "status": "In Progress",
       "type": "كشف علاج طبيعي",
       "doctor": "Dr. Adel Ashraf",
       "branch": "BODYFIX Center",
@@ -2725,17 +2736,6 @@
       "branch": "FIX ZONE",
       "patient": "سفر بن محيسن الحارثي",
       "phone": "+966_508488818"
-    },
-    {
-      "id": "44938c79-bf49-441e-bb16-9bec8415ce30",
-      "start": "2026-12-12T16:30:00.000Z",
-      "end": "2026-12-12T18:00:00.000Z",
-      "status": "Confirmed",
-      "type": "جلسة علاج طبيعي",
-      "doctor": "Doaa Tarek",
-      "branch": "FIX ZONE",
-      "patient": "هبه محمد النوبي فاضل",
-      "phone": "+2_01005649003"
     },
     {
       "id": "0bfe5bb6-c5d9-45c4-873e-6c08324c199a",
@@ -3003,12 +3003,13 @@
       "id": "323d4c78-7536-497a-aab2-5a022b2ee27b",
       "start": "2026-12-12T16:00:00.000Z",
       "end": "2026-12-12T17:00:00.000Z",
-      "status": "Delayed",
-      "type": "جلسة علاج طبيعي",
+      "status": "No Show",
+      "type": "الغاء مفاجئ",
       "doctor": "Dr. Ahmad Mokhtar",
       "branch": "BODYFIX Center",
       "patient": "البرعي باشر بخيت حمدان",
-      "phone": "+2_01022425109"
+      "phone": "+2_01022425109",
+      "note": "مش بيرد مرتين"
     },
     {
       "id": "2e943e16-14b7-4716-a3f2-a2aa862c019f",
@@ -3026,7 +3027,7 @@
       "id": "0561f46d-84c8-421d-848c-e0e361ceb626",
       "start": "2026-12-12T16:00:00.000Z",
       "end": "2026-12-12T17:00:00.000Z",
-      "status": "In Progress",
+      "status": "Completed",
       "type": "جلسه تصريف ليمفاوي",
       "doctor": "Doaa Tarek",
       "branch": "FIX ZONE",
@@ -3163,7 +3164,7 @@
       "id": "929057dd-d0f1-4cee-8a45-165e49b4c47e",
       "start": "2026-12-12T15:00:00.000Z",
       "end": "2026-12-12T16:30:00.000Z",
-      "status": "In Progress",
+      "status": "Completed",
       "type": "جلسة علاج طبيعي",
       "doctor": "Doaa Tarek",
       "branch": "FIX ZONE",
@@ -3350,18 +3351,6 @@
       "branch": "FIX ZONE",
       "patient": "عمر عبده ابراهيم حسين",
       "phone": "+967_784336920"
-    },
-    {
-      "id": "7fd617cf-84dd-4202-b777-058853800922",
-      "start": "2026-12-12T14:30:00.000Z",
-      "end": "2026-12-12T14:45:00.000Z",
-      "status": "Open",
-      "type": "تقييم الجلسه الأخيره",
-      "doctor": "Dr Amgad Khedr",
-      "branch": "BODYFIX Center",
-      "patient": "عشيري دسوقي عبد العزيز محمد",
-      "phone": "+2_01002170610",
-      "note": "اول جلسه من الباقه الجديده"
     },
     {
       "id": "1b727947-43ad-474d-932f-20469f31a267",
@@ -3551,7 +3540,7 @@
       "id": "654de74f-18a8-4e5d-a782-f0091c4b364e",
       "start": "2026-12-12T14:00:00.000Z",
       "end": "2026-12-12T14:15:00.000Z",
-      "status": "In Progress",
+      "status": "Completed",
       "type": "تقييم الجلسه الأخيره",
       "doctor": "Dr Amgad Khedr",
       "branch": "BODYFIX Center",
@@ -4142,7 +4131,7 @@
       "id": "c60e6e24-1a8d-4359-b63f-69e7a7d3fde6",
       "start": "2026-12-12T11:45:00.000Z",
       "end": "2026-12-12T12:00:00.000Z",
-      "status": "Confirmed",
+      "status": "In Progress",
       "type": "تقرير بالحاله",
       "doctor": "Dr. Adel Ashraf",
       "branch": "BODYFIX Center",

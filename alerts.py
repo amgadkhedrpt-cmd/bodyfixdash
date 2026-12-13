@@ -1571,6 +1571,8 @@ def build_alerts(appointments, now=None, packages=None):
                    (a["status"] in ATTENDED or (a["start"].date() >= today and a["status"] in LIVE_TODAY)) for a in appts):
                 continue
             nx = min((a for a in appts if a["start"].date() >= today and a["status"] in LIVE_TODAY), key=lambda a: a["start"], default=None)
+            if nx and nx["branch"] != "FIX ZONE":
+                continue   # كشف في الدقي بس بيكمّل في الهرم → تقييمه في الهرم (بيظهر في eval_pending على فرع الهرم) مش في زيارة الدقي
             amgad_eval.append({"name": ex["name"], "phone": ex["phone"], "pid": ex["pid"], "branch": "FIX ZONE",
                                "kashf": {"date": ed.isoformat(), "doctor": ex["doctor"]},
                                "after": len({a["start"].date() for a in appts if a["status"] in ATTENDED and ed < a["start"].date() <= today}),
@@ -1594,9 +1596,8 @@ def build_alerts(appointments, now=None, packages=None):
                 ed = ex["start"].date()
                 if not any(a["type"] in EVAL_TYPES and is_amg(a) and a["start"].date() > ed and
                            (a["status"] in ATTENDED or (a["start"].date() >= today and a["status"] in LIVE_TODAY)) for a in appts):
-                    item["kashf_other"] = {"date": ed.isoformat(), "doctor": ex["doctor"],
+                    item["kashf_other"] = {"date": ed.isoformat(), "doctor": ex["doctor"], "branch": ex["branch"],
                                            "after": len({a["start"].date() for a in appts if a["status"] in ATTENDED and ed < a["start"].date() <= today})}
-                    item["branch"] = ex["branch"]
             # 2) 6 جلسات من غير تقييم (الكورس الحالي)
             pdays = sorted({a["start"].date() for a in appts if _is_pt(a["type"]) and a["status"] in ATTENDED and a["start"].date() <= today})
             if pdays and pdays[-1] >= lim_act and not any(a["type"] in EVAL_TYPES and a["start"].date() >= today and a["status"] in LIVE_TODAY for a in appts):
@@ -1610,9 +1611,11 @@ def build_alerts(appointments, now=None, packages=None):
                 n = sum(1 for d in pdays if d >= frm and not (last_ev and d == last_ev["start"].date()))
                 if n + (1 if nx and _is_pt(nx["type"]) else 0) >= EVAL_DUE_N:
                     item["n6"] = n
-                    item.setdefault("branch", max((a for a in appts if a["start"].date() <= today), key=lambda a: a["start"])["branch"])
             if not item:
                 continue
+            # الفرع = فرع ميعاده الجاي، وإلا آخر جلسة حضرها — مش فرع الكشف (اللي كشف في فرع وبيكمّل في التاني كان بيروح لسكرتيرة الفرع الغلط)
+            last_att = max((a for a in appts if a["status"] in ATTENDED and a["start"].date() <= today), key=lambda a: a["start"], default=None)
+            item["branch"] = (nx or last_att or max((a for a in appts if a["start"].date() <= today), key=lambda a: a["start"], default=None) or ex or appts[0])["branch"]
             ref = ex if item.get("kashf_other") else max((a for a in appts if a["start"].date() <= today), key=lambda a: a["start"])
             item["last"] = max((a["start"].date() for a in appts if a["status"] in ATTENDED and a["start"].date() <= today), default=today).isoformat()   # آخر حضور — عشان العدد الفعلي (اللي لسه بييجي)
             item.update({"name": ref["name"], "phone": ref["phone"], "pid": ref["pid"], "bad": any(a.get("bad") for a in appts),

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>شاشة الدور — BODYFIX</title>
+<style>
+  html,body{margin:0;height:100%;background:#00293b;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+  .w{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4vh}
+  img{height:18vh;background:#fff;border-radius:2vh;padding:1.5vh 2vh}
+  h1{font-size:5vh;margin:0}
+  .b{display:flex;gap:4vw}
+  button{font-size:5vh;font-weight:800;border:0;border-radius:2vh;padding:4vh 6vw;cursor:pointer;color:#fff;font-family:inherit}
+  button:focus{outline:1vh solid #fff;outline-offset:.6vh}
+  #h{background:#da2e80} #d{background:#01a3dd}
+  p{font-size:2.6vh;color:#94a3b8;margin:0}
+</style>
+</head>
+<body>
+<div class="w" id="w" style="display:none">
+  <img src="../img/bodyfix_logo_light.png" alt="BODYFIX">
+  <h1>شاشة الدور — اختار الفرع</h1>
+  <div class="b"><button id="h" autofocus>الهرم</button><button id="d">الدقي</button></div>
+  <p>التلفزيون هيفتكر الفرع — المرة الجاية الشاشة هتفتح على طول</p>
+</div>
+<script>
+/* 📺 لينك ثابت لشاشة الدور: أول مرة اختيار الفرع، وبعد كده بيفتح qboard.html للفرع ده على طول (?pick = اختيار تاني) */
+function go(b){ try{ localStorage.setItem('bf_tv_b',b); }catch(e){} location.replace('../qboard.html?b='+b+'&tv=1'); }
+var saved=''; try{ saved=localStorage.getItem('bf_tv_b')||''; }catch(e){}
+if(saved&&location.search.indexOf('pick')<0) go(saved);
+else { document.getElementById('w').style.display='flex'; document.getElementById('h').onclick=function(){go('haram');}; document.getElementById('d').onclick=function(){go('dokki');}; }
+</script>
+</body>
+</html>

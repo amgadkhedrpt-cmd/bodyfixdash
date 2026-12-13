@@ -78,13 +78,23 @@ def flags(p):
     return f
 
 
+# ⏱️ لو شيت جوجل بطيء: أقصى وقت ضايع على محاولات فاشلة (مهلة / خطأ) في السحب كله 3 دقايق — بعدها بنسيب التحصيل للسحب الجاي
+#    (كان بيفضل يحاول ربع ساعة، والسحب كله بيتأخر والسحبات اللي وراه بتستنى في الطابور)
+SHEET_BUDGET = 180
+_SHEET_WAIT = [0.0]
+
+
 def sheet(body):
     body["key"] = KEY
     err = None
     for n in range(5):
+        left = SHEET_BUDGET - _SHEET_WAIT[0]
+        if left <= 5:
+            raise SystemExit("SHEET SLOW: الشيت ما ردش في %d ثانية — التحصيل هيتحدث في السحب الجاي (%s)" % (SHEET_BUDGET, err or "-"))
+        t0 = time.time()
         try:
             req = U.Request(SHEET, data=json.dumps(body).encode(), headers={"Content-Type": "text/plain;charset=utf-8"})
-            j = json.loads(U.urlopen(req, timeout=90).read())
+            j = json.loads(U.urlopen(req, timeout=min(90, left)).read())
             if j.get("error") == "unauthorized":
                 raise SystemExit("SHEET ERROR: unauthorized (check SHEET_KEY)")
             if j.get("ok", True) and not j.get("error"):
@@ -94,7 +104,9 @@ def sheet(body):
             raise
         except Exception as e:
             err = str(e)[:120]
-        time.sleep(3 * (n + 1))
+        _SHEET_WAIT[0] += time.time() - t0
+        time.sleep(min(3 * (n + 1), max(0, SHEET_BUDGET - _SHEET_WAIT[0])))
+        _SHEET_WAIT[0] += min(3 * (n + 1), max(0, SHEET_BUDGET - _SHEET_WAIT[0]))
     raise SystemExit("SHEET ERROR after retries: %s" % err)
 
 

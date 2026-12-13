@@ -17371,7 +17371,7 @@ function wlRender(){
     wait[a.g].push({h:st.getHours(),m:st.getMinutes(),doc:nm(a.doctor)});
   });
   var free={M:[],F:[]};
-  if(wait.M.length||wait.F.length){
+  {
     var old=MED_SUMMARY, res=[];
     MED_SUMMARY=Object.assign({},old||{},{today_date:d.date,today_appointments:d.appts});
     try{ res=manaFreeSlots({date:d.date,br:br})||[]; }catch(e){ res=[]; }
@@ -17385,20 +17385,39 @@ function wlRender(){
       free[r.gender==='female'?'F':'M'].push({doc:r.nameAr||r.name,hs:hs});
     });
   }
-  var html='', any=false;
+  /* ساعات ورا بعض تتلم: 4–6م بدل 4م، 5م، 6م */
+  var fmtR=function(hs){ var out=[], i=0; while(i<hs.length){ var j=i; while(j+1<hs.length&&hs[j+1]===hs[j]+1) j++;
+      var a=hs[i], b=hs[j], sa=a>=12?'م':'ص', sb=b>=12?'م':'ص';
+      out.push(i===j?fmtH(a):((a%12||12)+(sa===sb?'':sa)+'–'+fmtH(b))); i=j+1; } return out.join('، '); };
+  var html='', any=false, shownG={};
   [['M','👨 رجالة','var(--male)','دكتور'],['F','👩 ستات','var(--fem)','دكتورة']].forEach(function(g){
-    var w=wait[g[0]], f=free[g[0]]; if(!w.length||!f.length) return; any=true;
+    var w=wait[g[0]], f=free[g[0]]; if(!w.length||!f.length) return; any=true; shownG[g[0]]=1;
     w.sort(function(a,b){ return a.h-b.h||a.m-b.m; });
     html+='<div style="margin-top:6px"><b style="color:'+g[2]+'">'+g[1]+' — ويتنج ('+w.length+'):</b> '+
       w.map(function(x){ return '<bdi>'+fmtH(x.h)+(x.m?':'+String(x.m).padStart(2,'0'):'')+' عند <bdi>'+x.doc+'</bdi></bdi>'; }).join(' · ')+
       '<br><span style="color:var(--g);font-weight:700">🔓 فاضي:</span> '+
       f.map(function(x){ return '<bdi><bdi>'+x.doc+'</bdi> ('+x.hs.map(fmtH).join('، ')+')</bdi>'; }).join(' · ')+'</div>';
   });
-  if(!any){ el.style.display='none'; return; }
-  var at=new Date(d.at);
-  el.innerHTML='<div style="font-weight:800;font-size:.74rem">🔔 فيه ويتنج وفيه دكاترة فاضيين — '+(CURRENT_BRANCH==='haram'?'الهرم':'الدقي')+
+  /* 🟢 دكاترة فاضيين ومفيش ويتنج يتسكّن عندهم (أو مفيش ويتنج خالص) — مختصر */
+  var gl='';
+  [['M','👨','var(--male)'],['F','👩','var(--fem)']].forEach(function(g){
+    if(shownG[g[0]]||!free[g[0]].length) return;
+    gl+='<div style="margin-top:4px"><b style="color:'+g[2]+'">'+g[1]+'</b> '+free[g[0]].map(function(x){ return '<bdi><bdi>'+x.doc+'</bdi> <b>'+fmtR(x.hs)+'</b></bdi>'; }).join(' · ')+'</div>';
+  });
+  var at=new Date(d.at), atT=at.getHours()+':'+String(at.getMinutes()).padStart(2,'0'), brT=(CURRENT_BRANCH==='haram'?'الهرم':'الدقي');
+  var gBox=function(head,tail){ return '<div style="margin-top:'+(any?'6px':'0')+';padding:8px 11px;border-radius:9px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.4)">'+head+gl+tail+'</div>'; };
+  if(!any){
+    if(!gl){ el.style.display='none'; return; }
+    el.style.background='transparent'; el.style.border='0'; el.style.padding='0';
+    el.innerHTML=gBox('<div style="font-weight:800;font-size:.74rem">🔓 دكاترة فاضيين النهارده — '+brT+' <span style="font-weight:400;font-size:.58rem;color:var(--mute)">(من Medicolize الساعة '+atT+')</span></div>',
+      '<div style="font-size:.58rem;color:var(--mute);margin-top:5px">املي الفاضي: مالهمش ميعاد جاي · ويتنج بكره · حد عايز يقدّم ميعاده.</div>');
+    el.style.display='block'; return;
+  }
+  el.style.background='transparent'; el.style.border='0'; el.style.padding='0';
+  el.innerHTML='<div style="padding:9px 12px;border-radius:9px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.45)"><div style="font-weight:800;font-size:.74rem">🔔 فيه ويتنج وفيه دكاترة فاضيين — '+(CURRENT_BRANCH==='haram'?'الهرم':'الدقي')+
     ' <span style="font-weight:400;font-size:.58rem;color:var(--mute)">(من Medicolize الساعة '+at.getHours()+':'+String(at.getMinutes()).padStart(2,'0')+')</span></div>'+html+
-    '<div style="font-size:.58rem;color:var(--mute);margin-top:5px">سكّني الويتنج في الفاضي: أي راجل مع أي دكتور فاضي، وأي ست مع أي دكتورة فاضية.</div>';
+    '<div style="font-size:.58rem;color:var(--mute);margin-top:5px">سكّني الويتنج في الفاضي: أي راجل مع أي دكتور فاضي، وأي ست مع أي دكتورة فاضية.</div></div>'+
+    (gl?gBox('<b style="font-size:.66rem">🔓 فاضي كمان:</b>',''):'');
   el.style.display='block';
 }
 setTimeout(wlLoad,4000);

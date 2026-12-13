@@ -4066,6 +4066,37 @@ function ceilHour(d){
   if(mins > 0) hrs = (hrs + 1) % 24;
   return hrs;
 }
+/* الساعة مشغولة بس لما الـ 60 دقيقة كلهم محجوزين (د. أمجد 13/12) — بالدقايق الفعلية من بداية ونهاية كل ميعاد نشط */
+function busyFullHours(appts, active){
+  var cov={}, out={};
+  (appts||[]).forEach(function(a){
+    if(!a||!a.start) return;
+    if(active.indexOf((a.status||'').trim())<0) return;
+    var sd=new Date(a.start), ed=a.end?new Date(a.end):null; if(isNaN(sd)) return;
+    var s0=sd.getHours()*60+sd.getMinutes(), e0=(ed&&!isNaN(ed)&&ed>sd)?s0+Math.round((ed-sd)/60000):s0+60;
+    for(var m=s0;m<e0&&m<1440;m++){ var hh=Math.floor(m/60); (cov[hh]=cov[hh]||{})[m]=1; }
+  });
+  Object.keys(cov).forEach(function(hh){ if(Object.keys(cov[hh]).length>=60) out[hh]=true; });
+  return out;
+}
+/* ساعة فاضية بس فيها حاجة محجوزة جزء منها → «فيه شوك ويف 8:00–8:15» (د. أمجد 13/12) */
+function partHourNotes(appts, active){
+  var tm=function(d){ return (d.getHours()%12||12)+':'+String(d.getMinutes()).padStart(2,'0'); }, out={}, full=busyFullHours(appts, active);
+  (appts||[]).forEach(function(a){
+    if(!a||!a.start) return;
+    if(active.indexOf((a.status||'').trim())<0) return;
+    var sd=new Date(a.start), ed=a.end?new Date(a.end):null; if(isNaN(sd)) return;
+    if(!(ed&&!isNaN(ed)&&ed>sd)) ed=new Date(sd.getTime()+3600000);
+    var t=String(a.type||'').trim()||'ميعاد'; if(t.length>22) t=t.slice(0,21)+'…';
+    var txt=t+' '+tm(sd)+'–'+tm(ed);
+    for(var h=sd.getHours(); h<=Math.min(23,new Date(ed.getTime()-60000).getHours()); h++){
+      if(full[h]) continue; (out[h]=out[h]||[]); if(out[h].indexOf(txt)<0) out[h].push(txt);
+    }
+  });
+  Object.keys(out).forEach(function(h){ out[h]=out[h].join('، '); });
+  return out;
+}
+function fhNote(r,h){ var n=r&&r.part&&r.part[h]; return n?' <span style="font-weight:400;font-size:.88em;opacity:.8">(فيه '+String(n).replace(/[&<>]/g,'')+')</span>':''; }
 function fmt12hDate(d){
   if(!d)return'';
   var hr = ceilHour(d);
@@ -6269,10 +6300,9 @@ function manaFreeSlots(opt) {
       if (!a.start) return;
       var st = (a.status||'').trim();
       if (ACTIVE_FOR_FREE.indexOf(st) < 0) return;
-      var h = ceilHour(new Date(a.start));
-      bookedHours[h] = true;
-      if (OPEN_STATUSES.indexOf(st) >= 0) openHours[h] = true;
+      if (OPEN_STATUSES.indexOf(st) >= 0) openHours[ceilHour(new Date(a.start))] = true;
     });
+    bookedHours = busyFullHours(appts, ACTIVE_FOR_FREE);
     var freeHours = shiftHours.filter(function(h){ return !bookedHours[h]; });
     var filteredFreeHours = freeHours;
     if (tf || tt) {
@@ -6294,6 +6324,7 @@ function manaFreeSlots(opt) {
       openHours:   Object.keys(openHours).map(Number),
       freeHours:   freeHours,
       filteredFreeHours: filteredFreeHours,
+      part:        partHourNotes(appts, ACTIVE_FOR_FREE),
       totalAppts:  appts.length,
       attCode:     attStatusM.code || null,
       attNote:     attStatusM.note || null,
@@ -6384,7 +6415,7 @@ function manaFreeSlots(opt) {
     if (r.filteredFreeHours.length) {
       html += '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px">';
       r.filteredFreeHours.sort(function(a,b){return a-b;}).forEach(function(h){
-        html += '<span style="background:rgba(16,185,129,.12);color:var(--g);border:1px solid rgba(16,185,129,.25);border-radius:6px;padding:3px 8px;font-size:.62rem;font-weight:700">🔓 '+fmtH(h)+'</span>';
+        html += '<span style="background:rgba(16,185,129,.12);color:var(--g);border:1px solid rgba(16,185,129,.25);border-radius:6px;padding:3px 8px;font-size:.62rem;font-weight:700">🔓 '+fmtH(h)+fhNote(r,h)+'</span>';
       });
       html += '</div>';
     }
@@ -6736,7 +6767,7 @@ function _syncFreeResults(results) {
       html+='<div style="display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.15);border-radius:8px;padding:6px 10px">';
       html+='<span style="font-size:.64rem;font-weight:700;color:'+gCol+'">'+(r.gender==='female'?'♀':'♂')+' '+(r.nameAr||r.name)+'</span>';
       html+='<div style="display:flex;gap:4px;flex-wrap:wrap;flex:1">';
-      fh.sort(function(a,b){return a-b;}).forEach(function(h){html+='<span style="background:rgba(16,185,129,.15);color:var(--g);border:1px solid rgba(16,185,129,.2);border-radius:4px;padding:1px 6px;font-size:.58rem;font-weight:700">🔓'+fmtH(h)+'</span>';});
+      fh.sort(function(a,b){return a-b;}).forEach(function(h){html+='<span style="background:rgba(16,185,129,.15);color:var(--g);border:1px solid rgba(16,185,129,.2);border-radius:4px;padding:1px 6px;font-size:.58rem;font-weight:700">🔓'+fmtH(h)+fhNote(r,h)+'</span>';});
       if(r.openHours&&r.openHours.length)r.openHours.sort(function(a,b){return a-b;}).forEach(function(h){html+='<span style="background:rgba(251,191,36,.12);color:var(--am);border:1px solid rgba(251,191,36,.2);border-radius:4px;padding:1px 6px;font-size:.58rem">⚠️'+fmtH(h)+'</span>';});
       html+='<span style="font-size:.56rem;color:var(--g);font-weight:700">'+fh.length+'↓</span>';
       html+='</div></div>';
@@ -6901,13 +6932,7 @@ function buildFreeSlotsBanner() {
     if (!shiftHours.length) return;
     /* دور على مواعيد الدكتور في medicolize */
     var appts = _getApptsBnr(docName, docEn);
-    var bookedHours = {};
-    appts.forEach(function(a){
-      if (!a.start) return;
-      var st = (a.status||'').trim();
-      if (MANA_ACTIVE.indexOf(st)<0) return;
-      bookedHours[ceilHour(new Date(a.start))] = true;
-    });
+    var bookedHours = busyFullHours(appts, MANA_ACTIVE);
     var openHrs = {};
     appts.forEach(function(a){
       if (!a.start) return;
@@ -6917,7 +6942,7 @@ function buildFreeSlotsBanner() {
     var freeHours = shiftHours.filter(function(h){ return !bookedHours[h]; });
     if (!freeHours.length) return;
     var docAr = (typeof DOC_MAP!=='undefined'&&DOC_MAP[docName])?DOC_MAP[docName]:null;
-    results.push({ name:docName, nameAr:docAr, gender:drDoc.gender, freeHours:freeHours, openHours:Object.keys(openHrs).map(Number), attCode:attStatus.code||null, attNote:attStatus.note||null });
+    results.push({ part:partHourNotes(appts, MANA_ACTIVE), name:docName, nameAr:docAr, gender:drDoc.gender, freeHours:freeHours, openHours:Object.keys(openHrs).map(Number), attCode:attStatus.code||null, attNote:attStatus.note||null });
   });
   results.sort(function(a,b){ return b.freeHours.length-a.freeHours.length; });
   var totalFree = results.reduce(function(s,r){return s+r.freeHours.length;},0);
@@ -6939,7 +6964,7 @@ function buildFreeSlotsBanner() {
     html += '<span style="font-size:.64rem;font-weight:700;color:'+gCol+'">'+(r.gender==='female'?'♀':'♂')+' '+(r.nameAr||r.name)+'</span>';
     html += '<div style="display:flex;gap:4px;flex-wrap:wrap;flex:1">';
     r.freeHours.sort(function(a,b){return a-b;}).forEach(function(h){
-      html += '<span style="background:rgba(16,185,129,.15);color:var(--g);border:1px solid rgba(16,185,129,.2);border-radius:4px;padding:1px 6px;font-size:.58rem;font-weight:700">🔓'+fmtH(h)+'</span>';
+      html += '<span style="background:rgba(16,185,129,.15);color:var(--g);border:1px solid rgba(16,185,129,.2);border-radius:4px;padding:1px 6px;font-size:.58rem;font-weight:700">🔓'+fmtH(h)+fhNote(r,h)+'</span>';
     });
     if (r.openHours && r.openHours.length) {
       r.openHours.sort(function(a,b){return a-b;}).forEach(function(h){
@@ -17382,7 +17407,7 @@ function wlRender(){
       if(!d.appts.some(function(a){ return a.doctor===r.name&&a.status!=='Waiting List'&&a.status!=='Canceled'; })) return;   /* مالوش ولا ميعاد النهارده = مش شغال (أو ساب) */
       var hs=(r.filteredFreeHours||r.freeHours||[]).filter(function(h){ return h>nowH; }).sort(function(a,b){return a-b;});
       if(!hs.length) return;
-      free[r.gender==='female'?'F':'M'].push({doc:r.nameAr||r.name,hs:hs});
+      free[r.gender==='female'?'F':'M'].push({doc:r.nameAr||r.name,hs:hs,part:r.part||{}});
     });
   }
   /* ساعات ورا بعض تتلم: 4–6م بدل 4م، 5م، 6م */
@@ -17396,13 +17421,13 @@ function wlRender(){
     html+='<div style="margin-top:6px"><b style="color:'+g[2]+'">'+g[1]+' — ويتنج ('+w.length+'):</b> '+
       w.map(function(x){ return '<bdi>'+fmtH(x.h)+(x.m?':'+String(x.m).padStart(2,'0'):'')+' عند <bdi>'+x.doc+'</bdi></bdi>'; }).join(' · ')+
       '<br><span style="color:var(--g);font-weight:700">🔓 فاضي:</span> '+
-      f.map(function(x){ return '<bdi><bdi>'+x.doc+'</bdi> ('+x.hs.map(fmtH).join('، ')+')</bdi>'; }).join(' · ')+'</div>';
+      f.map(function(x){ return '<bdi><bdi>'+x.doc+'</bdi> ('+x.hs.map(function(h){ return fmtH(h)+fhNote(x,h); }).join('، ')+')</bdi>'; }).join(' · ')+'</div>';
   });
   /* 🟢 دكاترة فاضيين ومفيش ويتنج يتسكّن عندهم (أو مفيش ويتنج خالص) — مختصر */
   var gl='';
   [['M','👨','var(--male)'],['F','👩','var(--fem)']].forEach(function(g){
     if(shownG[g[0]]||!free[g[0]].length) return;
-    gl+='<div style="margin-top:4px"><b style="color:'+g[2]+'">'+g[1]+'</b> '+free[g[0]].map(function(x){ return '<bdi><bdi>'+x.doc+'</bdi> <b>'+fmtR(x.hs)+'</b></bdi>'; }).join(' · ')+'</div>';
+    gl+='<div style="margin-top:4px"><b style="color:'+g[2]+'">'+g[1]+'</b> '+free[g[0]].map(function(x){ return '<bdi><bdi>'+x.doc+'</bdi> <b>'+fmtR(x.hs.filter(function(h){ return !x.part[h]; }))+'</b>'+x.hs.filter(function(h){ return x.part[h]; }).map(function(h){ return ' <b>'+fmtH(h)+'</b>'+fhNote(x,h); }).join('')+'</bdi>'; }).join(' · ')+'</div>';
   });
   var at=new Date(d.at), atT=at.getHours()+':'+String(at.getMinutes()).padStart(2,'0'), brT=(CURRENT_BRANCH==='haram'?'الهرم':'الدقي');
   var gBox=function(head,tail){ return '<div style="margin-top:'+(any?'6px':'0')+';padding:8px 11px;border-radius:9px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.4)">'+head+gl+tail+'</div>'; };

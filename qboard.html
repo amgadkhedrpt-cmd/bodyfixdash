@@ -24,7 +24,7 @@
   .chip{background:#01a3dd;border-radius:1.4vh;padding:1vh 2.2vh;font-size:5vh;font-weight:800}
   .chip.in{background:#3b0222;color:#f3c1d9}
   .empty{color:#64748b;font-size:3vh}
-  #go{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;font-size:4vh;cursor:pointer;z-index:5}
+  #go{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;font-size:4vh;cursor:pointer;z-index:5}
   #stale{position:fixed;bottom:1vh;left:3vw;color:#fbbf24;font-size:2.2vh}
 </style>
 </head>
@@ -35,7 +35,8 @@
 <div id="stale"></div>
 <a id="pick" href="tv/?pick" style="position:fixed;bottom:1vh;right:3vw;color:#64748b;font-size:2vh;text-decoration:none;display:none">تغيير الفرع</a>
 <script>
-var P=new URLSearchParams(location.search), B=P.get('b')||'haram';
+function qp(k){ var m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):''; }
+var P={get:qp}, B=P.get('b')||'haram';
 var BRN={haram:'BODYFIX Center',dokki:'FIX ZONE'}, ORDER=['amgad','alaa'], DOCN={amgad:'د. أمجد خضر',alaa:'د. آلاء حرفوش'};
 var URL_='', AC=null, seen={}, first=true;
 document.getElementById('br').textContent=BRN[B]||B;
@@ -52,13 +53,21 @@ function chime(){
 }
 function tick(){ var d=new Date(); $('clock').textContent=d.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'}); }
 setInterval(tick,10000); tick();
-async function load(){
+/* XMLHttpRequest مش fetch/async — عشان متصفحات التلفزيونات القديمة */
+function getJSON(u,ok,bad){
   try{
-    if(!URL_){ var c=await (await fetch('data/queue_cfg.json?'+Date.now(),{cache:'no-store'})).json(); URL_=(c&&c.url)||''; }
-    if(!URL_){ $('main').innerHTML='<div class="empty">النظام لسه ما اتشغلش</div>'; return; }
-    var j=await (await fetch(URL_+'?a=board&b='+encodeURIComponent(B),{cache:'no-store'})).json();
-    render(j);
-  }catch(e){ $('stale').textContent='⚠️ مش قادرين نوصل — بنحاول تاني'; }
+    var x=new XMLHttpRequest(); x.open('GET',u,true); x.timeout=20000;
+    x.onload=function(){ try{ ok(JSON.parse(x.responseText)); }catch(e){ bad&&bad(); } };
+    x.onerror=x.ontimeout=function(){ bad&&bad(); }; x.send();
+  }catch(e){ bad&&bad(); }
+}
+function load(){
+  var fail=function(){ $('stale').textContent='⚠️ مش قادرين نوصل — بنحاول تاني'; };
+  if(!URL_){
+    getJSON('data/queue_cfg.json?'+Date.now(),function(c){ URL_=(c&&c.url)||''; if(URL_) load(); else $('main').innerHTML='<div class="empty">النظام لسه ما اتشغلش</div>'; },fail);
+    return;
+  }
+  getJSON(URL_+'?a=board&b='+encodeURIComponent(B)+'&_='+Date.now(),function(j){ try{ render(j); }catch(e){ fail(); } },fail);
 }
 function render(j){
   var age=j.at?Math.round((Date.now()-new Date(j.at).getTime())/60000):999;

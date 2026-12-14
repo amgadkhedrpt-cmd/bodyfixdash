@@ -45,51 +45,33 @@ def pages():
         return None
 
 
+EXT_URL = "https://raw.githubusercontent.com/amgadkhedrpt-cmd/bodyfixdash/main/tools/mz_ext/"
+EXT_DIR = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "bodyfix_login", "ext")
+
+
 def main():
+    # Cloudflare بيرفض أي نافذة بيفتحها برنامج — فبنستخدم إضافة صغيرة في الـ Chrome العادي بتاع أمجد:
+    # بيدخل بنفسه، ويدوس على الإضافة، فتنسخ الجلسة متشفّرة. الملف ده بس بينزّل الإضافة ويفتح صفحة الإضافات.
+    os.makedirs(EXT_DIR, exist_ok=True)
+    for f in ("manifest.json", "popup.html", "popup.js"):
+        with urllib.request.urlopen(EXT_URL + f + "?t=%d" % time.time(), timeout=30) as r:
+            open(os.path.join(EXT_DIR, f), "wb").write(r.read())
+    subprocess.run("clip", input=EXT_DIR.encode("utf-16le"), check=True)
     print("=" * 60)
-    print(" BODYFIX - Medicolize login")
-    print(" 1) A normal Chrome window opens on Medicolize.")
-    print(" 2) Log in yourself + tick 'Remember me'.")
-    print(" 3) Wait here - this window does the rest.")
+    print(" BODYFIX - Medicolize (Chrome extension)")
+    print(" Extension folder (already copied - just paste):")
+    print("   " + EXT_DIR)
+    print("")
+    print(" FIRST TIME ONLY, in the Chrome page that opens:")
+    print("  1) Turn ON 'Developer mode' (top right)")
+    print("  2) 'Load unpacked' -> paste (Ctrl+V) in the folder box -> Select Folder")
+    print("  3) Pin it: puzzle icon (top right) -> pin 'BODYFIX - Medicolize'")
+    print("")
+    print(" EVERY TIME: log in to Medicolize yourself (Remember me),")
+    print(" click the BODYFIX icon -> copy -> paste in GitHub -> Run workflow")
     print("=" * 60)
     exe = find_browser()
-    if not exe:
-        print("!! Chrome / Edge not found."); return 1
-    os.makedirs(PROF, exist_ok=True)
-    # متصفح عادي (مش متحكَّم فيه): أمجد بيدخل بنفسه. الأداة بتبص على عناوين الصفحات بس لحد ما يدخل،
-    # وبعدها بس بتتوصل عشان تاخد الجلسة.
-    proc = subprocess.Popen([exe, f"--remote-debugging-port={PORT}", f"--user-data-dir={PROF}",
-                             "--no-first-run", "--no-default-browser-check", "--new-window", SITE + "/auth/login"])
-    t0 = time.time()
-    while True:
-        if time.time() - t0 > 15 * 60:
-            print("!! 15 minutes passed without login."); return 1
-        u = pages()
-        if u is None and proc.poll() is not None and time.time() - t0 > 20:
-            print("!! The browser was closed before login."); return 1
-        if u and any("medicolize.com" in x and "/auth" not in x for x in u): break
-        time.sleep(2)
-    print("Logged in - saving the session...")
-    time.sleep(6)
-    with sync_playwright() as p:
-        b = p.chromium.connect_over_cdp(f"http://127.0.0.1:{PORT}")
-        st = b.contexts[0].storage_state()
-        b.close()
-    try: proc.terminate()
-    except Exception: pass
-    st = {"cookies": [c for c in st.get("cookies", []) if "medicolize" in c.get("domain", "")],
-          "origins": [o for o in st.get("origins", []) if "medicolize" in o.get("origin", "")]}
-    if not st["cookies"] and not st["origins"]:
-        print("!! Nothing to save - try again."); return 1
-    box = json.dumps({"mz_state": st, "at": int(time.time())})
-    s = json.dumps(seal(json.loads(box)), separators=(",", ":"))
-    if len(s) > 60000:
-        print("!! Session too big (%d). Tell Claude." % len(s)); return 1
-    subprocess.run("clip", input=s.encode("ascii"), check=True)
-    print("")
-    print("OK - copied (encrypted). Now in the GitHub page that opens:")
-    print("   Run workflow  ->  paste (Ctrl+V) in the box  ->  Run workflow")
-    webbrowser.open(GH)
+    if exe: subprocess.Popen([exe, "chrome://extensions"])
     return 0
 
 

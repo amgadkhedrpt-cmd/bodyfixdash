@@ -101,10 +101,12 @@ function getJSON(u,ok,bad){
     x.onerror=x.ontimeout=function(){ bad&&bad(); }; x.send();
   }catch(e){ bad&&bad(); }
 }
+var CFGT=0;
 function load(){
   var fail=function(){ $('stale').textContent='⚠️ مش قادرين نوصل — بنحاول تاني'; };
+  if(URL_ && Date.now()-CFGT>120000){ CFGT=Date.now(); getJSON('data/queue_cfg.json?'+Date.now(),function(c){ if(c&&c.url) URL_=c.url; }); }  // المخزن لو اتنقل، الشاشة بتمشي وراه لوحدها
   if(!URL_){
-    getJSON('data/queue_cfg.json?'+Date.now(),function(c){ URL_=(c&&c.url)||''; if(URL_) load(); else $('main').innerHTML='<div class="empty">النظام لسه ما اتشغلش</div>'; },fail);
+    getJSON('data/queue_cfg.json?'+Date.now(),function(c){ URL_=(c&&c.url)||''; CFGT=Date.now(); if(URL_) load(); else $('main').innerHTML='<div class="empty">النظام لسه ما اتشغلش</div>'; },fail);
     return;
   }
   getJSON(URL_+'?a=board&b='+encodeURIComponent(B)+(TOK?'&t='+TOK:'')+'&_='+Date.now(),function(j){ try{ render(j); }catch(e){ fail(); } },fail);

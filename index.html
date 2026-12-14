@@ -17460,9 +17460,10 @@ setInterval(wlRender,30*1000);
 var QD={url:'', d:null, open:false, t:0, kickT:0, err:''};
 var QD_DOC={amgad:'د. أمجد خضر',alaa:'د. آلاء حرفوش'}, QD_BR={haram:'الهرم',dokki:'الدقي'};
 function qdEsc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+// رابط مخزن الدور بيتقري تاني كل دقيقتين — لو المخزن اتنقل، الصفحة المفتوحة بتمشي وراه لوحدها من غير تحديث
 async function qdCfg(){
-  if(QD.url) return QD.url;
-  try{ var j=await (await fetch('data/queue_cfg.json?'+Date.now(),{cache:'no-store'})).json(); QD.url=(j&&j.url)||''; }catch(e){}
+  if(QD.url && Date.now()-(QD.cfgT||0)<120000) return QD.url;
+  try{ var j=await (await fetch('data/queue_cfg.json?'+Date.now(),{cache:'no-store'})).json(); if(j&&j.url){ QD.url=j.url; QD.cfgT=Date.now(); } }catch(e){}
   return QD.url;
 }
 function qdOn(){ var c=bfSheetCfg(); return !!(c&&c.url&&c.key); }
@@ -17540,7 +17541,7 @@ function qdRender(){
 async function qdCall(k,n,btn){
   try{
     btn.disabled=true; btn.textContent='…';
-    var r=await fetch(QD.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'call',key:bfSheetCfg().key,q:k,n:n})});
+    var r=await fetch(await qdCfg(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'call',key:bfSheetCfg().key,q:k,n:n})});
     var j=await r.json(); if(!j.ok) throw 0;
     if(QD.d){ QD.d.calls=QD.d.calls||{}; QD.d.calls[k]=j.call; }
     qdRender();
@@ -17557,7 +17558,7 @@ function qdTvcHtml(){
 async function qdTvCode(btn){
   try{
     btn.disabled=true;
-    var r=await fetch(QD.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'tvcode',key:bfSheetCfg().key})});
+    var r=await fetch(await qdCfg(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'tvcode',key:bfSheetCfg().key})});
     var j=await r.json(); if(!j.ok||!j.code) throw 0;
     QD.tvc={code:j.code,exp:Date.now()+600000};
     document.getElementById('qd-tvc').innerHTML=qdTvcHtml();
@@ -17567,7 +17568,7 @@ async function qdTvCode(btn){
 async function qdTvOff(btn){
   if(!confirm('تفك ربط كل الشاشات؟ (هترجع تعرض أرقام بس لحد ما تتربط تاني)')) return;
   try{
-    var r=await fetch(QD.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'tvoff',key:bfSheetCfg().key})});
+    var r=await fetch(await qdCfg(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'tvoff',key:bfSheetCfg().key})});
     var j=await r.json(); if(!j.ok) throw 0; btn.textContent='✓ اتفكّ الربط';
   }catch(e){ btn.textContent='⚠️ تاني'; }
 }
@@ -17575,7 +17576,7 @@ async function qdRm(id,btn){
   if(!confirm('تشيليه من الدور؟ (لو وصل بعد كده، Check In على Medicolize بيرجّعه)')) return;
   try{
     btn.disabled=true;
-    var r=await fetch(QD.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'rm',key:bfSheetCfg().key,id:id})});
+    var r=await fetch(await qdCfg(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'rm',key:bfSheetCfg().key,id:id})});
     var j=await r.json(); if(!j.ok) throw 0;
     btn.textContent='✓ هيتشال خلال دقيقة';
   }catch(e){ btn.disabled=false; btn.textContent='⚠️ تاني'; }

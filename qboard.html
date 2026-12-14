@@ -71,7 +71,7 @@ function pairGo(){
   if(c.length!==6){ $('pmsg').textContent='الكود 6 أرقام'; return; }
   if(!URL_){ $('pmsg').textContent='استنى ثانية وجرب تاني'; return; }
   $('pmsg').textContent='…';
-  getJSON(URL_+'?a=pair&b='+encodeURIComponent(B)+'&c='+c+'&_='+Date.now(),function(j){
+  getJSON(URL_+'?a=pair&b='+encodeURIComponent(B)+'&pc='+c+'&_='+Date.now(),function(j){
     if(j&&j.ok&&j.t){ TOK=j.t; try{ localStorage.setItem('bf_tv_t',TOK); }catch(e){} pairHide(); $('lnk').style.display='none'; load(); }
     else $('pmsg').textContent=j&&j.why==='wait'?'محاولات كتير — استنى 10 دقايق':'الكود غلط أو خلص — اطلب كود جديد';
   },function(){ $('pmsg').textContent='مش قادرين نوصل — جرب تاني'; });

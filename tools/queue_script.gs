@@ -12,7 +12,7 @@
    - GET a=me (المريض، من غير مفتاح): بالتليفون → رقمه ودوره بس، من غير أسامي.
            arr=1&q=دكتور|فرع (السكان) → بيسجّل وصوله لو ميعاده النهارده ومش قبل ميعاده بأكتر من ساعة.
    - tvcode (من الداشبورد، بالمفتاح): كود ربط شاشة (6 أرقام، 10 دقايق) · tvoff: فك ربط كل الشاشات.
-   - GET a=pair&c=الكود (التلفزيون): بيبدّل الكود بتوكن الشاشة (بيتحفظ على التلفزيون).
+   - GET a=pair&pc=الكود (مش c — جوجل بيرفضها) (التلفزيون): بيبدّل الكود بتوكن الشاشة (بيتحفظ على التلفزيون).
    - GET a=board (شاشة الاستقبال): أرقام بس — ومعاها الاسم الثنائي (nm2) لو معاها توكن شاشة مربوطة (t=). */
 var P = PropertiesService.getScriptProperties();
 
@@ -148,7 +148,7 @@ function doGet(e) {
   if (p.a === 'pair') {
     var C = CacheService.getScriptCache(), tries = +(C.get('tvc_tries') || 0);
     if (tries > 30) return out_({ ok: false, why: 'wait' });
-    var code = String(p.c || '').replace(/[^0-9]/g, '');
+    var code = String(p.pc || p.c || '').replace(/[^0-9]/g, '');
     if (!code || !C.get('tvc_' + code)) { C.put('tvc_tries', String(tries + 1), 600); return out_({ ok: false, why: 'code' }); }
     C.remove('tvc_' + code);
     var TV = read_('TV', {}), tok = Utilities.getUuid().replace(/-/g, '');

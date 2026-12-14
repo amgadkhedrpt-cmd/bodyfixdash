@@ -385,6 +385,13 @@ async def do_login(context, page):
                     await loc.click(); print(f"[{ts()}] Login clicked"); break
             except: continue
         await page.wait_for_timeout(6000)
+        # Medicolize ساعات بطيء جداً: نستنى لحد ما يسيب صفحة الدخول أو يطلب كود (لحد 45 ثانية)
+        for _ in range(13):
+            if "/auth/login" not in page.url: break
+            try:
+                if "verification" in (await page.inner_text("body")).lower(): break
+            except Exception: pass
+            await page.wait_for_timeout(3000)
 
         # ── كود التحقق (Medicolize بتبعته على الإيميل) ──
         if "/auth/login" in page.url:

@@ -11,7 +11,9 @@
    - staff (من الداشبورد، بالمفتاح): الدور بالأسامي الأولى للسكرتيرة.
    - GET a=me (المريض، من غير مفتاح): بالتليفون → رقمه ودوره بس، من غير أسامي.
            arr=1&q=دكتور|فرع (السكان) → بيسجّل وصوله لو ميعاده النهارده ومش قبل ميعاده بأكتر من ساعة.
-   - GET a=board (شاشة الاستقبال، من غير مفتاح): أرقام بس. */
+   - tvcode (من الداشبورد، بالمفتاح): كود ربط شاشة (6 أرقام، 10 دقايق) · tvoff: فك ربط كل الشاشات.
+   - GET a=pair&c=الكود (التلفزيون): بيبدّل الكود بتوكن الشاشة (بيتحفظ على التلفزيون).
+   - GET a=board (شاشة الاستقبال): أرقام بس — ومعاها الاسم الثنائي (nm2) لو معاها توكن شاشة مربوطة (t=). */
 var P = PropertiesService.getScriptProperties();
 
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
@@ -87,6 +89,12 @@ function doPost(e) {
       P.setProperty('A', JSON.stringify(a));
       return out_({ ok: true });
     }
+    if (b.action === 'tvcode') {
+      var code = String(100000 + Math.floor(Math.random() * 900000));
+      CacheService.getScriptCache().put('tvc_' + code, '1', 600);
+      return out_({ ok: true, code: code });
+    }
+    if (b.action === 'tvoff') { P.deleteProperty('TV'); return out_({ ok: true }); }
     if (b.action === 'staff') return out_({ ok: true, q: state_(), calls: calls_().q, now: Date.now() });
     return out_({ ok: false, err: 'unknown action' });
   } finally { L.releaseLock(); }
@@ -127,7 +135,7 @@ function doGet(e) {
           }
         }
         var o = {};
-        Object.keys(it).forEach(function (k) { if (k !== 'h') o[k] = it[k]; });
+        Object.keys(it).forEach(function (k) { if (k !== 'h' && k !== 'nm2') o[k] = it[k]; });
         o.q = qk; o.doc = Q.doc; o.br = Q.br; o.n = it.n || 0; o.st = st;
         o.called = !!(it.n && cl && cl.n === it.n && st === 'wait');
         o.callT = it.n && cl && cl.n === it.n ? cl.t : 0; o.callK = it.n && cl && cl.n === it.n ? cl.k : 0;
@@ -137,8 +145,21 @@ function doGet(e) {
     if (A) { if (A.dirty) { delete A.dirty; P.setProperty('A', JSON.stringify(A)); } L.releaseLock(); }
     return out_({ ok: hits.length > 0, why: hits.length ? '' : 'notfound', at: s.at, now: now, hits: hits });
   }
+  if (p.a === 'pair') {
+    var C = CacheService.getScriptCache(), tries = +(C.get('tvc_tries') || 0);
+    if (tries > 30) return out_({ ok: false, why: 'wait' });
+    var code = String(p.c || '').replace(/[^0-9]/g, '');
+    if (!code || !C.get('tvc_' + code)) { C.put('tvc_tries', String(tries + 1), 600); return out_({ ok: false, why: 'code' }); }
+    C.remove('tvc_' + code);
+    var TV = read_('TV', {}), tok = Utilities.getUuid().replace(/-/g, '');
+    TV[tok] = { t: now, b: String(p.b || '').slice(0, 10) };
+    var ks = Object.keys(TV).sort(function (a, b) { return TV[b].t - TV[a].t; });
+    ks.slice(20).forEach(function (k) { delete TV[k]; });
+    P.setProperty('TV', JSON.stringify(TV));
+    return out_({ ok: true, t: tok });
+  }
   if (p.a === 'board') {
-    var res = [];
+    var res = [], tvOk = !!(p.t && read_('TV', {})[p.t]);
     Object.keys(s.queues || {}).forEach(function (qk) {
       var Q = s.queues[qk]; if (p.b && Q.br !== p.b) return;
       var cl = c[qk];
@@ -146,8 +167,9 @@ function doGet(e) {
                  wait: (Q.items || []).filter(function (i) { return i.st === 'wait'; }).map(function (i) { return i.n; }),
                  inside: (Q.items || []).filter(function (i) { return i.st === 'in'; }).map(function (i) { return i.n; }),
                  call: cl && now - cl.t < 15 * 60000 ? { n: cl.n, t: cl.t, k: cl.k } : null });
+      if (tvOk) { var nm = {}; (Q.items || []).forEach(function (i) { if (i.n) nm[i.n] = i.nm2 || i.nm || ''; }); res[res.length - 1].nm = nm; }
     });
-    return out_({ ok: true, at: s.at, now: now, queues: res });
+    return out_({ ok: true, at: s.at, now: now, queues: res, tv: !p.t ? '' : (tvOk ? 'ok' : 'off') });
   }
   return out_({ ok: true, at: s.at, auth: P.getProperty('LAST_AUTH') || '' });
 }

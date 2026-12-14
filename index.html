@@ -17530,6 +17530,8 @@ function qdRender(){
     h+='</div>';
   });
   var base=location.origin+location.pathname.replace(/[^\/]*$/,'');
+  h+='<div style="font-size:12px;margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button onclick="qdTvCode(this)" style="border:1px solid #01a3dd;background:none;color:#01a3dd;border-radius:8px;padding:5px 10px;font-weight:700;cursor:pointer;font-family:inherit">📺 كود ربط شاشة (عشان الأسامي تظهر عليها)</button>'+
+    '<span id="qd-tvc"></span><button onclick="qdTvOff(this)" style="border:0;background:none;color:#94a3b8;cursor:pointer;font-family:inherit;font-size:11px">فك ربط كل الشاشات</button></div>';
   h+='<details style="font-size:12px;margin-top:8px"><summary style="cursor:pointer">🔗 لينكات الـ QR وشاشة الاستقبال</summary><div style="direction:ltr;text-align:left;line-height:1.9;margin-top:6px">'+
     ['haram','dokki'].map(function(b){ return QD_BR[b]+': <br>'+['amgad','alaa'].map(function(dc){ var u=base+'q.html?d='+dc+'&b='+b; return '<a href="'+u+'" target="_blank">'+u+'</a>'; }).join('<br>')+'<br>🖥️ <a href="'+base+'qboard.html?b='+b+'" target="_blank">'+base+'qboard.html?b='+b+'</a>'; }).join('<br><br>')+
     '</div></details></div>';
@@ -17543,6 +17545,23 @@ async function qdCall(k,n,btn){
     if(QD.d){ QD.d.calls=QD.d.calls||{}; QD.d.calls[k]=j.call; }
     qdRender();
   }catch(e){ btn.disabled=false; btn.textContent='⚠️ تاني'; }
+}
+/* 📺 ربط شاشة الاستقبال: كود 6 أرقام (10 دقايق) يتكتب على التلفزيون مرة واحدة → الشاشة دي بس تعرض الاسم الثنائي جنب الرقم */
+async function qdTvCode(btn){
+  try{
+    btn.disabled=true;
+    var r=await fetch(QD.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'tvcode',key:bfSheetCfg().key})});
+    var j=await r.json(); if(!j.ok||!j.code) throw 0;
+    document.getElementById('qd-tvc').innerHTML='الكود: <b style="font-size:18px;letter-spacing:2px">'+qdEsc(j.code)+'</b> — اكتبه على التلفزيون («🔐 اربط الشاشة») خلال 10 دقايق';
+  }catch(e){ document.getElementById('qd-tvc').textContent='⚠️ ما نفعش — لو مخزن الدور لسه ما اتحدثش، لازم يتعمل له نسخة جديدة'; }
+  btn.disabled=false;
+}
+async function qdTvOff(btn){
+  if(!confirm('تفك ربط كل الشاشات؟ (هترجع تعرض أرقام بس لحد ما تتربط تاني)')) return;
+  try{
+    var r=await fetch(QD.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'tvoff',key:bfSheetCfg().key})});
+    var j=await r.json(); if(!j.ok) throw 0; btn.textContent='✓ اتفكّ الربط';
+  }catch(e){ btn.textContent='⚠️ تاني'; }
 }
 async function qdRm(id,btn){
   if(!confirm('تشيليه من الدور؟ (لو وصل بعد كده، Check In على Medicolize بيرجّعه)')) return;

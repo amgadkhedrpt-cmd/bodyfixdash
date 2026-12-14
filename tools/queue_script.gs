@@ -15,6 +15,7 @@
    - GET a=pair&pc=الكود (مش c — جوجل بيرفضها) (التلفزيون): بيبدّل الكود بتوكن الشاشة (بيتحفظ على التلفزيون).
    - GET a=board (شاشة الاستقبال): أرقام بس — ومعاها الاسم الثنائي (nm2) لو معاها توكن شاشة مربوطة (t=). */
 var P = PropertiesService.getScriptProperties();
+var VER = 3;   // نسخة الكود — بتظهر في رد الشاشة عشان نعرف المخزن اتحدث ولا لأ
 
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function key_() { return P.getProperty('KEY') || ''; }
@@ -91,7 +92,9 @@ function doPost(e) {
     }
     if (b.action === 'tvcode') {
       var code = String(100000 + Math.floor(Math.random() * 900000));
-      CacheService.getScriptCache().put('tvc_' + code, '1', 600);
+      var TVC = read_('TVC', {}), tn = Date.now();
+      Object.keys(TVC).forEach(function (k) { if (TVC[k] < tn) delete TVC[k]; });
+      TVC[code] = tn + 600000; P.setProperty('TVC', JSON.stringify(TVC));
       return out_({ ok: true, code: code });
     }
     if (b.action === 'tvoff') { P.deleteProperty('TV'); return out_({ ok: true }); }
@@ -149,8 +152,9 @@ function doGet(e) {
     var C = CacheService.getScriptCache(), tries = +(C.get('tvc_tries') || 0);
     if (tries > 30) return out_({ ok: false, why: 'wait' });
     var code = String(p.pc || p.c || '').replace(/[^0-9]/g, '');
-    if (!code || !C.get('tvc_' + code)) { C.put('tvc_tries', String(tries + 1), 600); return out_({ ok: false, why: 'code' }); }
-    C.remove('tvc_' + code);
+    var TVC = read_('TVC', {});
+    if (!code || !(TVC[code] > now)) { C.put('tvc_tries', String(tries + 1), 600); return out_({ ok: false, why: 'code', v: VER }); }
+    delete TVC[code]; P.setProperty('TVC', JSON.stringify(TVC));
     var TV = read_('TV', {}), tok = Utilities.getUuid().replace(/-/g, '');
     TV[tok] = { t: now, b: String(p.b || '').slice(0, 10) };
     var ks = Object.keys(TV).sort(function (a, b) { return TV[b].t - TV[a].t; });
@@ -169,7 +173,7 @@ function doGet(e) {
                  call: cl && now - cl.t < 15 * 60000 ? { n: cl.n, t: cl.t, k: cl.k } : null });
       if (tvOk) { var nm = {}; (Q.items || []).forEach(function (i) { if (i.n) nm[i.n] = i.nm2 || i.nm || ''; }); res[res.length - 1].nm = nm; }
     });
-    return out_({ ok: true, at: s.at, now: now, queues: res, tv: !p.t ? '' : (tvOk ? 'ok' : 'off') });
+    return out_({ ok: true, at: s.at, now: now, queues: res, v: VER, tv: !p.t ? '' : (tvOk ? 'ok' : 'off') });
   }
   return out_({ ok: true, at: s.at, auth: P.getProperty('LAST_AUTH') || '' });
 }

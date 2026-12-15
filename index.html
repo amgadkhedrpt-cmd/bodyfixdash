@@ -17660,13 +17660,15 @@ function qdTick(){
 setTimeout(function(){ qdTick(); setInterval(qdTick,10000); },7000);
 </script>
 <script>
-/* 🎯 مكتبي — للمدير بس (الجهاز اللي «أنا مين» عليه = PLAN_MGR_NAME). كل حاجة محتاجة متابعة في مكان واحد، الهرم والدقي جنب بعض.
+/* 🎯 مكتبي — للمدير بس (جهاز اتفتح مرة بـ ?mgr=1، أو «أنا مين» = أمجد). كل حاجة محتاجة متابعة في مكان واحد، الهرم والدقي جنب بعض.
    بيتحسب بس لما التابة تتفتح، من نفس الداتا اللي الداشبورد محمّلها (من غير سحب زيادة):
    أرقام «ملخص اليوم» (SUM_CAP) · كروت المدير وخطة اليوم (planTasks) · التحصيل (cbStats) · الويتنج والفاضي (wlCompute) · الحضور (ATT_DATA) · الطلبات (REQ_DATA).
    دوسة على أي سطر = التفاصيل تحته (الأسامي لينك لـ Medicolize). المرحلة 1 — الباقي (نتيجة التجديد، Tasks Medicolize، مصدر التحويل…) جاي. */
 var MK_OPEN={}, MK_T=null;
 var MK_BRS=[['BODYFIX Center','الهرم','haram'],['FIX ZONE','الدقي','dokki']];
-function mkIsMgr(){ return typeof PLAN_ME!=='undefined'&&typeof PLAN_MGR_NAME!=='undefined'&&!!PLAN_ME&&PLAN_ME===PLAN_MGR_NAME; }
+function mkIsMgr(){   // نفس علامة جهاز المدير بتاعة الداشبورد: اتفتح مرة بـ ?mgr=1 (بتتحفظ على الجهاز) أو «أنا مين» = أمجد — ومش الجهاز اللي اسمه فاضي
+  try{ if(/[?&]mgr=1/.test(location.search)) localStorage.setItem('bfMgr','1'); if(/[?&]mgr=0/.test(location.search)) localStorage.removeItem('bfMgr'); if(localStorage.getItem('bfMgr')==='1') return true; }catch(e){}
+  return /amgad|أمجد/i.test(String((typeof PLAN_ME!=='undefined'&&PLAN_ME)||'')); }
 function mkTabVis(){ var b=document.getElementById('mk-tab-btn'); if(b) b.style.display=mkIsMgr()?'':'none'; }
 function mkOpen(){ if(typeof sumOpen==='function'){ try{ sumOpen(); }catch(e){} } mkRender();
   if(!MK_T) MK_T=setInterval(function(){ var t=document.getElementById('tab-mk'); if(t&&t.classList.contains('active')) mkRender(); },60000);

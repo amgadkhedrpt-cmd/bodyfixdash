@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
-        with: { sparse-checkout: "waiting_live.py\nscraper.py\ncollect_sync.py\ndata/waiting_live.json", sparse-checkout-cone-mode: false }
+        with: { sparse-checkout: "waiting_live.py\nmz_tasks.py\nscraper.py\ncollect_sync.py\ndata/waiting_live.json", sparse-checkout-cone-mode: false }
       - uses: actions/setup-python@v5
         with: { python-version: '3.11' }
       - uses: actions/cache@v4
@@ -35,6 +35,12 @@ jobs:
           SHEET_URL: ''
           SHEET_KEY: ''
         run: python waiting_live.py
+      - name: Medicolize tasks → private store (read-only)
+        continue-on-error: true
+        env:
+          SHEET_KEY: ${{ secrets.SHEET_KEY }}
+          SHEET_URL: https://script.google.com/macros/s/AKfycbzZGsDjI5dBNQi5YrD2nFQtlayUmhNmj0PO68nJeqPNL4qhYTqNk-YZJg5obR-gEAA/exec
+        run: python mz_tasks.py
       - name: Commit
         run: |
           [ -f data/waiting_live.json ] || exit 0

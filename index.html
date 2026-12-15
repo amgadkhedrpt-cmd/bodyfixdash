@@ -10681,6 +10681,7 @@ function alertsRender(){
 
   /* ⭐ مهم تشوفهم النهارده — كارت لوحده (مش alCard عشان يفضل ظاهر كامل حتى في عرض المربعات) */
   html+=alImpCard();
+  html+=mztCard();
 
   /* ⚡ اعتذارات مفاجئة */
   var sd=alSudden();
@@ -12196,6 +12197,52 @@ function alImpHTML(){
 }
 /* مكان الكشف لو في فرع غير اللي المريض بيتعالج فيه دلوقتي */
 function alKoBr(k,br){ return (k&&k.branch&&br&&k.branch!==br)?(k.branch==='FIX ZONE'?' في الدقي':' في الهرم'):''; }
+/* 📋 مهامك على Medicolize (Tasks) — للمدير بس. mz_tasks.py بيقراها كل 10 دقايق (قراءة بس) ويحطها في المخزن الخاص (config/mz_tasks).
+   🔴 اتقفلت من غير نتيجة (لحد «✔ شفتها») · ● مفتوحة (بقالها أد إيه) · ✅ مهام الحجز اللي اتحجز لرقمها ميعاد بتتحسب اتعملت لوحدها · 🔁 المتكررة اللي محدش بيعلّم عليها */
+var MZT={d:null,t:0,open:false,all:false};
+function mztLoad(){ if(!fuIsMgr()) return; if(Date.now()-MZT.t<5*60000) return; MZT.t=Date.now();
+  var c=(typeof bfSheetCfg==='function')?bfSheetCfg():null; if(!c||!c.url||!c.key) return;
+  fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'get',path:'config/mz_tasks',key:c.key})})
+    .then(function(r){ return r.json(); }).then(function(j){ var d=j&&j.doc; d=d&&(d.items?d:d.data); if(d&&d.items){ MZT.d=d; mztRefresh(); } }).catch(function(){ MZT.t=0; }); }
+function mztAck(){ try{ return JSON.parse(localStorage.getItem('mztAck')||'{}'); }catch(e){ return {}; } }
+function mztSeen(id,ev){ if(ev) ev.stopPropagation(); var a=mztAck(); a[id]=1; try{ localStorage.setItem('mztAck',JSON.stringify(a)); }catch(e){} mztRefresh(); }
+function mztAge(iso){ var h=(Date.now()-new Date(iso).getTime())/36e5; return h<1?Math.max(1,Math.round(h*60))+' د':h<24?Math.round(h)+' س':Math.round(h/24)+' يوم'; }
+function mztDur(a,b){ var h=(new Date(b)-new Date(a))/36e5; return h<1?Math.max(1,Math.round(h*60))+' د':h<24?Math.round(h)+' س':Math.round(h/24)+' يوم'; }
+function mztWho(x){ return alEsc((x.u||[]).join('، ')||'—'); }
+function mztName(x){ return x.pid?'<a href="https://my.medicolize.com/patient/'+x.pid+'" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="color:#38bdf8">'+alEsc(x.pn||'المريض')+'</a> · ':''; }
+function mztRow(x,c){ var det=String(x.d||'').trim().replace(/\n+/g,' / ');
+  return '<div style="border-inline-start:3px solid '+c+';padding:5px 8px;margin:5px 0;background:var(--bg);border-radius:6px;font-size:.64rem;line-height:1.55">'+
+    '<div><b>'+mztWho(x)+'</b> · '+mztName(x)+alEsc(x.n||'')+'</div>'+
+    '<div style="color:var(--mute);font-size:.58rem">'+(x.br==='FIX ZONE'?'الدقي':'الهرم')+' · اتبعتت من '+mztAge(x.cr)+(x.ca?' · اتقفلت بعد '+mztDur(x.cr,x.ca)+(x.cb?' ('+alEsc(x.cb)+')':''):'')+'</div>'+
+    (x.bk?'<div style="color:var(--g)">✅ اتحجز '+(x.bk.k?'كشف':'ميعاد')+' '+alEsc(alFmtDay(String(x.bk.t).slice(0,10)))+' '+alEsc(planT(x.bk.t))+' '+(x.bk.br==='FIX ZONE'?'الدقي':'الهرم')+'</div>':'')+
+    (x.why?'<div style="color:var(--r)">'+alEsc(x.why)+'</div>':'')+
+    (det?'<div style="color:var(--mute)">📝 '+alEsc(det.length>220?'…'+det.slice(-220):det)+'</div>':'')+
+    (x.st==='nores'?'<div style="margin-top:3px"><button onclick="mztSeen(\''+x.id+'\',event)" style="font-family:Cairo,sans-serif;font-size:.58rem;background:transparent;border:1px solid var(--brd);color:var(--mute);border-radius:6px;padding:1px 8px;cursor:pointer">✔ شفتها</button></div>':'')+'</div>'; }
+function mztHTML(){ var d=MZT.d; if(!d) return '';
+  var A=mztAck(), wk=Date.now()-7*864e5, I=d.items||[];
+  var red=I.filter(function(x){ return x.st==='nores'&&!A[x.id]&&new Date(x.ca).getTime()>=wk; }).sort(function(a,b){ return a.ca<b.ca?1:-1; });
+  var op=I.filter(function(x){ return x.st==='open'; }).sort(function(a,b){ return a.cr<b.cr?-1:1; });
+  var bk=I.filter(function(x){ return x.bk&&x.bk.k&&!x.ca; });
+  var ok=I.filter(function(x){ return (x.st==='ok'&&x.ca)&&new Date(x.ca).getTime()>=wk; });
+  var rc=(d.rec||[]).filter(function(r){ return !r.last||new Date(r.last).getTime()<wk; });
+  var age=(Date.now()-new Date(d.at).getTime())/60000;
+  var h='<div style="display:flex;align-items:center;gap:8px"><span style="font-size:1rem">📋</span><b style="font-size:.78rem">مهامك على Medicolize</b>'+
+    '<span style="font-size:.58rem;color:'+(age>30?'var(--r)':'var(--mute)')+'">'+(age>30?'⚠️ ':'')+'آخر قراية من '+mztAge(d.at)+'</span>'+
+    '<span style="margin-inline-start:auto;font-size:.66rem;font-weight:800"><span style="color:var(--r)">🔴 '+red.length+'</span> · <span style="color:#f59e0b">● '+op.length+'</span></span></div>';
+  if(!MZT.open) return h+'<div style="font-size:.6rem;color:var(--mute);margin-top:3px">اضغط عشان تشوف: '+red.length+' اتقفلت من غير نتيجة · '+op.length+' مفتوحة'+(bk.length?' · '+bk.length+' اتحجزت ولسه مفتوحة':'')+'</div>';
+  h+='<div style="font-size:.58rem;color:var(--mute);margin:4px 0">✅ القاعدة: المهمة ما تتقفلش على Medicolize غير لما النتيجة تتكتب في التفاصيل · مهام الحجز بتتحسب اتعملت لوحدها لما يتحجز ميعاد لنفس الرقم</div>';
+  if(red.length) h+='<div style="font-size:.66rem;font-weight:800;color:var(--r);margin-top:6px">🔴 اتقفلت من غير نتيجة (آخر 7 أيام) — '+red.length+'</div>'+red.map(function(x){ return mztRow(x,'var(--r)'); }).join('');
+  if(op.length) h+='<div style="font-size:.66rem;font-weight:800;color:#f59e0b;margin-top:6px">● لسه مفتوحة — '+op.length+'</div>'+op.map(function(x){ return mztRow(x,'#f59e0b'); }).join('');
+  if(bk.length) h+='<div style="font-size:.66rem;font-weight:800;color:var(--g);margin-top:6px">✅ اتحجزت ولسه مفتوحة على Medicolize — '+bk.length+'</div>'+bk.map(function(x){ return mztRow(x,'var(--g)'); }).join('');
+  h+='<div onclick="event.stopPropagation();MZT.all=!MZT.all;mztRefresh()" style="cursor:pointer;font-size:.64rem;font-weight:800;color:var(--g);margin-top:6px">'+(MZT.all?'▾':'▸')+' ✅ اتقفلت بنتيجة آخر 7 أيام — '+ok.length+'</div>';
+  if(MZT.all) h+=ok.sort(function(a,b){ return a.ca<b.ca?1:-1; }).map(function(x){ return mztRow(x,'var(--g)'); }).join('');
+  if(rc.length) h+='<div style="font-size:.64rem;font-weight:800;color:var(--mute);margin-top:8px">🔁 مهام متكررة محدش علّم عليها آخر أسبوع — '+rc.length+'</div><div style="font-size:.6rem;color:var(--mute)">'+
+    rc.map(function(r){ return alEsc(r.n)+' ('+alEsc((r.u||[]).join('، ')||'من غير مسئول')+')'; }).join(' · ')+'</div>';
+  return h; }
+function mztCard(){ if(!fuIsMgr()) return ''; mztLoad(); var inner=mztHTML(); if(!inner) return '';
+  return '<div id="al-mzt" onclick="MZT.open=!MZT.open;mztRefresh()" style="cursor:pointer;background:var(--card);border:1px solid rgba(56,189,248,.45);border-radius:12px;padding:12px 14px;margin-bottom:10px">'+inner+'</div>'; }
+function mztRefresh(){ var e=document.getElementById('al-mzt'); if(e){ e.innerHTML=mztHTML(); } else if(MZT.d&&typeof alertsRender==='function'&&document.getElementById('al-imp')){ try{ alertsRender(); }catch(x){} } }
+setInterval(function(){ try{ if(fuIsMgr()) mztLoad(); }catch(e){} },60000);
 function alImpCard(){ var inner=alImpHTML(); if(!inner) return '';
   return '<div id="al-imp" onclick="alImpTog()" style="cursor:pointer;background:var(--card);border:1px solid rgba(167,139,250,.45);border-radius:12px;padding:12px 14px;margin-bottom:10px">'+inner+'</div>'; }
 function alImpRefresh(){ var e=document.getElementById('al-imp'); if(e){ var inner=alImpHTML(); if(inner) e.innerHTML=inner; } }

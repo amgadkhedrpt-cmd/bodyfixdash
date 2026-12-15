@@ -17664,22 +17664,29 @@ setTimeout(function(){ qdTick(); setInterval(qdTick,10000); },7000);
    بيتحسب بس لما التابة تتفتح، من نفس الداتا اللي الداشبورد محمّلها (من غير سحب زيادة):
    أرقام «ملخص اليوم» (SUM_CAP) · كروت المدير وخطة اليوم (planTasks) · التحصيل (cbStats) · الويتنج والفاضي (wlCompute) · الحضور (ATT_DATA) · الطلبات (REQ_DATA).
    دوسة على أي سطر = التفاصيل تحته (الأسامي لينك لـ Medicolize). المرحلة 1 — الباقي (نتيجة التجديد، Tasks Medicolize، مصدر التحويل…) جاي. */
-var MK_OPEN={}, MK_T=null;
+var MK_OPEN={}, MK_T=null, MK_DATA=null;   // MK_DATA: الأرقام محسوبة مرة (كل دقيقة) — الدوسة على سطر بترسم بس من غير ما تحسب
 var MK_BRS=[['BODYFIX Center','الهرم','haram'],['FIX ZONE','الدقي','dokki']];
 function mkIsMgr(){   // نفس علامة جهاز المدير بتاعة الداشبورد: اتفتح مرة بـ ?mgr=1 (بتتحفظ على الجهاز) أو «أنا مين» = أمجد — ومش الجهاز اللي اسمه فاضي
   try{ if(/[?&]mgr=1/.test(location.search)) localStorage.setItem('bfMgr','1'); if(/[?&]mgr=0/.test(location.search)) localStorage.removeItem('bfMgr'); if(localStorage.getItem('bfMgr')==='1') return true; }catch(e){}
   return /amgad|أمجد/i.test(String((typeof PLAN_ME!=='undefined'&&PLAN_ME)||'')); }
 function mkTabVis(){ var b=document.getElementById('mk-tab-btn'); if(b) b.style.display=mkIsMgr()?'':'none'; }
-function mkOpen(){ if(typeof sumOpen==='function'){ try{ sumOpen(); }catch(e){} } mkRender();
-  if(!MK_T) MK_T=setInterval(function(){ var t=document.getElementById('tab-mk'); if(t&&t.classList.contains('active')) mkRender(); },60000);
-  [2500,7000,15000].forEach(function(ms){ setTimeout(function(){ var t=document.getElementById('tab-mk'); if(t&&t.classList.contains('active')) mkRender(); },ms); }); }
-function mkTog(k){ MK_OPEN[k]=!MK_OPEN[k]; mkRender(); }
+function mkActive(){ var t=document.getElementById('tab-mk'); return !!(t&&t.classList.contains('active')); }
+function mkOpen(){ if(typeof sumOpen==='function'){ try{ sumOpen(); }catch(e){} }
+  if(MK_DATA) mkDraw(); else { var bx=document.getElementById('mkBox'); if(bx) bx.innerHTML='<div style="padding:30px;text-align:center;color:var(--mute)">⏳ بيحسب…</div>'; }
+  setTimeout(function(){ if(mkActive()) mkRender(); },30);   // يرسم اللي عنده على طول، ويحسب بعدها
+  if(!MK_T) MK_T=setInterval(function(){ if(mkActive()&&!document.hidden) mkRender(); },60000);
+  setTimeout(function(){ if(mkActive()&&MK_DATA&&MK_DATA.miss) mkRender(); },8000); }   // مرة واحدة كمان لو فيه داتا لسه بتتحمّل (…)
+function mkTog(k){ MK_OPEN[k]=!MK_OPEN[k]; mkDraw(); }
 function mkCap(br){ var old=[SUM_BRX,SUM_FROM,SUM_TO,PLAN_CMAP], cap={};
   SUM_BRX=br; SUM_FROM=''; SUM_TO=''; SUM_CAP=cap; SUM_CAPBOX=document.createElement('div'); PLAN_CMAP=null;
   try{ sumRender0(); }catch(e){ console.log('mkcap',e); } finally{ SUM_CAP=null; SUM_CAPBOX=null; SUM_BRX=old[0]; SUM_FROM=old[1]; SUM_TO=old[2]; PLAN_CMAP=null; }
   return cap; }
 function mkTxt(h){ var d=document.createElement('div'); d.innerHTML=String(h==null?'':h); return d.textContent.trim(); }
-function mkRender(){
+function mkSig(){ try{ return [ALERTS_DATA&&ALERTS_DATA.generated_at, typeof PLAN_ST!=='undefined'?JSON.stringify(PLAN_ST).length:'', typeof COLBAR!=='undefined'?COLBAR.at:'', typeof WL!=='undefined'&&WL.d?WL.d.at:'', typeof REQ_DATA!=='undefined'?REQ_DATA.length:'', typeof ATT_DATA!=='undefined'?Object.keys(ATT_DATA).length:'', typeof SUM_PKG!=='undefined'&&SUM_PKG?1:0, typeof MED_SUMMARY!=='undefined'&&MED_SUMMARY?MED_SUMMARY.generated_at||MED_SUMMARY.today_date:'', typeof AUD_DATA!=='undefined'&&AUD_DATA?1:0, mkIsMgr()].join('~'); }catch(e){ return String(Math.random()); } }
+// بيحسب تاني بس لو الداتا اتغيرت (سحب جديد · حالة المهام · التحصيل · الويتنج · الطلبات · الحضور) — وإلا بيسيب الأرقام زي ما هي
+function mkRender(force){ if(MK_BUSY) return; var sg=mkSig(); if(!force&&MK_DATA&&MK_DATA.sig===sg&&Date.now()-MK_DATA.at<10*60000){ mkDraw(); return; }
+  MK_BUSY=true; try{ mkRender0(); if(MK_DATA) MK_DATA.sig=sg; }finally{ MK_BUSY=false; } }
+function mkRender0(){
   var box=document.getElementById('mkBox'); if(!box) return;
   if(!mkIsMgr()){ box.innerHTML='<div style="padding:30px;text-align:center;color:var(--mute)">🎯 مكتبي للمدير بس</div>'; return; }
   var D=typeof ALERTS_DATA!=='undefined'?ALERTS_DATA:null;
@@ -17755,7 +17762,13 @@ function mkRender(){
     {k:'stale', l:'🧹 مواعيد عدّت وما اتقفلتش', cells:MK_BRS.map(function(b){ return capCell(b[0],'stale'); }), det:function(){ return capDet('stale'); }},
     {k:'aud', l:'🔍 أخطاء كومبليت امبارح', cells:MK_BRS.map(function(b){ return capCell(b[0],'aud'); }), det:function(){ return capDet('aud'); }}
   ]});
-  // ── الرسم
+  var miss=secs.some(function(sc){ return sc.rows.some(function(r){ return (r.cells||[]).some(function(c){ return c.v==='…'; })||r.v==='…'; }); });
+  MK_DATA={secs:secs, stale:stale, ageM:ageM, genAt:genAt, miss:miss, at:Date.now()};
+  mkDraw();
+}
+function mkDraw(){
+  var box=document.getElementById('mkBox'); if(!box||!MK_DATA) return;
+  var secs=MK_DATA.secs, stale=MK_DATA.stale, ageM=MK_DATA.ageM, genAt=MK_DATA.genAt, DC={};
   var C='display:grid;grid-template-columns:1fr 88px 88px;align-items:center;gap:4px;padding:7px 11px;border-top:1px solid var(--brd)';
   var h='<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 2px 8px"><b style="font-size:.95rem">🎯 مكتبي</b><span style="font-size:.58rem;color:var(--mute)">📅 الداتا من '+(genAt?new Date(genAt).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'}):'—')+' · بيتحدث كل دقيقة</span></div>';
   if(stale) h+='<div style="background:rgba(239,68,68,.12);border:1px solid #7f1d1d;border-radius:10px;padding:8px 11px;margin-bottom:8px;font-size:.66rem"><b style="color:var(--r)">🔑 الداتا واقفة من '+Math.round(ageM)+' دقيقة</b> — غالباً جلسة Medicolize خلصت أو السحب واقف (شوف إيميل «🔑 جلسة Medicolize خلصت»).</div>';
@@ -17765,12 +17778,16 @@ function mkRender(){
     sc.rows.forEach(function(r){ var op=!!MK_OPEN[r.k];
       if(r.one){ h+='<div onclick="'+(r.href?'window.open(\''+r.href+'\',\'_blank\')':'mkTog(\''+r.k+'\')')+'" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 11px;border-top:1px solid var(--brd);font-size:.66rem;cursor:pointer"><span>'+r.l+'</span><b style="color:'+(r.c||'var(--txt)')+';text-align:left">'+r.v+(r.det?' '+(op?'▴':'▾'):'')+'</b></div>'; }
       else h+='<div onclick="mkTog(\''+r.k+'\')" style="'+C+';font-size:.66rem;cursor:pointer"><span>'+r.l+' <span style="color:var(--mute)">'+(op?'▴':'▾')+'</span></span>'+r.cells.map(function(c){ return '<span style="text-align:center;line-height:1.25"><b style="font-size:.78rem;color:'+(c.c||'var(--txt)')+'">'+c.v+'</b>'+(c.s?'<br><span style="font-size:.54rem;color:var(--mute)">'+alEsc(String(c.s))+'</span>':'')+'</span>'; }).join('')+'</div>';
-      if(op&&r.det) h+='<div style="padding:4px 11px 9px;background:rgba(37,99,235,.05);border-top:1px dashed var(--brd);max-height:60vh;overflow:auto">'+r.det()+'</div>'; });
+      if(op&&r.det){ if(r._d==null||r._at!==MK_DATA.at){ try{ r._d=r.det(); }catch(e){ r._d=''; } r._at=MK_DATA.at; }   // التفاصيل بتتحسب للسطر المفتوح بس، ومرة لكل تحديث
+        h+='<div style="padding:4px 11px 9px;background:rgba(37,99,235,.05);border-top:1px dashed var(--brd);max-height:60vh;overflow:auto">'+r._d+'</div>'; } });
     h+='</div>'; });
   h+='<div style="font-size:.56rem;color:var(--mute);text-align:center;margin:6px 0 20px">جاي: نتيجة تقييم آخر جلسة (هيجدد · هيفكر · هيوقف فترة · مش هيجدد) ونسبة التجديد · Tasks Medicolize · مصدر التحويل · أماكن التثبيت على الفاضي · وقفوا بدري · الإشغال · التأخير بالدقايق</div>';
   box.innerHTML=h;
 }
 setTimeout(mkTabVis,1500);
+// لما المدير يقفل كارت من جوه «مكتبي» (أو الخطة تتحدث) → الأرقام تتحسب تاني لو التابة مفتوحة
+var MK_BUSY=false, MK_PRT=0;
+try{ var _mkPR=planRender; planRender=function(){ var r=_mkPR.apply(this,arguments); if(!MK_BUSY){ clearTimeout(MK_PRT); MK_PRT=setTimeout(function(){ try{ if(mkActive()) mkRender(); }catch(e){} },400); } return r; }; }catch(e){}
 </script>
 </body>
 </html>

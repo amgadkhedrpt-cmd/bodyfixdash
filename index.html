@@ -17660,6 +17660,23 @@ function qdTick(){
 setTimeout(function(){ qdTick(); setInterval(qdTick,10000); },7000);
 </script>
 <script>
+/* ⚡ سرعة خطة اليوم: جوه الرسمة الواحدة (planRender / مكتبي) المهام بتتحسب مرة واحدة بدل 4، و«مين صاحبة المهمة» و«حالتها» مرة لكل مهمة.
+   الكاش بيعيش طول الرسمة بس (synchronous) وبيتمسح بعدها — فمفيش أي رقم بيتغير. PLAN_MEMO_OFF=true يقفله (للتجربة). */
+var PLAN_MEMO=null, PLAN_MEMO_OFF=false;
+function planMemoRun(fn,self,args){ if(PLAN_MEMO||PLAN_MEMO_OFF) return fn.apply(self,args); PLAN_MEMO={tasks:{},cover:new WeakMap(),state:new WeakMap()}; try{ return fn.apply(self,args); }finally{ PLAN_MEMO=null; } }
+try{ (function(){
+  var _pt=planTasks, _pc=planCoverInfo, _ps=planState, _pr=planRender, _sr=sumRender;
+  planTasks=function(useAll){ if(!PLAN_MEMO) return _pt.apply(this,arguments);
+    var k=(useAll?'A':'B')+'|'+(useAll?'':planBR().map(function(b){ return b.key; }).join(',')), c=PLAN_MEMO.tasks[k];
+    if(!c){ var T=_pt.apply(this,arguments); if(!T) return T; c=PLAN_MEMO.tasks[k]=T; }
+    var o={}; Object.keys(c).forEach(function(s){ o[s]=Array.isArray(c[s])?c[s].slice():c[s]; }); return o; };   // نسخة من اللستات (لو حد رتّبها ما تأثرش على التاني)
+  planCoverInfo=function(t,g){ if(!PLAN_MEMO||!t||typeof t!=='object') return _pc.apply(this,arguments);
+    var m=PLAN_MEMO.cover.get(t); if(!m){ m={}; PLAN_MEMO.cover.set(t,m); } var k=String(g); if(!(k in m)) m[k]=_pc.apply(this,arguments); return m[k]; };
+  planState=function(t){ if(!PLAN_MEMO||!t||typeof t!=='object') return _ps.apply(this,arguments);
+    if(!PLAN_MEMO.state.has(t)) PLAN_MEMO.state.set(t,_ps.apply(this,arguments)); return PLAN_MEMO.state.get(t); };
+  planRender=function(){ return planMemoRun(_pr,this,arguments); };
+  sumRender=function(){ return planMemoRun(_sr,this,arguments); };
+})(); }catch(e){ console.log('planmemo',e); }
 /* 🎯 مكتبي — للمدير بس (جهاز اتفتح مرة بـ ?mgr=1، أو «أنا مين» = أمجد). كل حاجة محتاجة متابعة في مكان واحد، الهرم والدقي جنب بعض.
    بيتحسب بس لما التابة تتفتح، من نفس الداتا اللي الداشبورد محمّلها (من غير سحب زيادة):
    أرقام «ملخص اليوم» (SUM_CAP) · كروت المدير وخطة اليوم (planTasks) · التحصيل (cbStats) · الويتنج والفاضي (wlCompute) · الحضور (ATT_DATA) · الطلبات (REQ_DATA).
@@ -17685,7 +17702,7 @@ function mkTxt(h){ var d=document.createElement('div'); d.innerHTML=String(h==nu
 function mkSig(){ try{ return [ALERTS_DATA&&ALERTS_DATA.generated_at, typeof PLAN_ST!=='undefined'?JSON.stringify(PLAN_ST).length:'', typeof COLBAR!=='undefined'?COLBAR.at:'', typeof WL!=='undefined'&&WL.d?WL.d.at:'', typeof REQ_DATA!=='undefined'?REQ_DATA.length:'', typeof ATT_DATA!=='undefined'?Object.keys(ATT_DATA).length:'', typeof SUM_PKG!=='undefined'&&SUM_PKG?1:0, typeof MED_SUMMARY!=='undefined'&&MED_SUMMARY?MED_SUMMARY.generated_at||MED_SUMMARY.today_date:'', typeof AUD_DATA!=='undefined'&&AUD_DATA?1:0, mkIsMgr()].join('~'); }catch(e){ return String(Math.random()); } }
 // بيحسب تاني بس لو الداتا اتغيرت (سحب جديد · حالة المهام · التحصيل · الويتنج · الطلبات · الحضور) — وإلا بيسيب الأرقام زي ما هي
 function mkRender(force){ if(MK_BUSY) return; var sg=mkSig(); if(!force&&MK_DATA&&MK_DATA.sig===sg&&Date.now()-MK_DATA.at<10*60000){ mkDraw(); return; }
-  MK_BUSY=true; try{ mkRender0(); if(MK_DATA) MK_DATA.sig=sg; }finally{ MK_BUSY=false; } }
+  MK_BUSY=true; try{ planMemoRun(mkRender0,this,[]); if(MK_DATA) MK_DATA.sig=sg; }finally{ MK_BUSY=false; } }
 function mkRender0(){
   var box=document.getElementById('mkBox'); if(!box) return;
   if(!mkIsMgr()){ box.innerHTML='<div style="padding:30px;text-align:center;color:var(--mute)">🎯 مكتبي للمدير بس</div>'; return; }

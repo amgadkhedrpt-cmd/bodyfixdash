@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-16T09:39:07.618970+00:00",
+  "last_updated": "2026-12-16T09:51:01.519288+00:00",
   "total": 23000,
   "doctors": [
     "Abeer",
@@ -55,14 +55,14 @@
   "by_type": {
     "جلسة علاج طبيعي": 11051,
     "متابعه": 2246,
-    "متابعة تغذيه": 1915,
+    "متابعة تغذيه": 1914,
     "متابعه انقطاع": 1160,
     "اعادة تقييم": 1085,
     "تقييم الجلسه الأخيره": 871,
     "منقطع نهائي": 727,
     "كشف علاج طبيعي": 713,
     "الغاء مفاجئ": 544,
-    "حقن مونجارو": 429,
+    "حقن مونجارو": 430,
     "موعد محجوز": 425,
     "جلسه منزليه": 215,
     "كشف تغذيه": 213,
@@ -93,9 +93,9 @@
   },
   "by_status": {
     "Completed": 15113,
-    "Canceled": 3923,
+    "Canceled": 3931,
     "No Show": 1628,
-    "Waiting List": 1000,
+    "Waiting List": 992,
     "Open": 702,
     "Note": 445,
     "Confirmed": 184,
@@ -1991,12 +1991,13 @@
       "id": "7120b570-84c4-44c0-b9cb-69223c0f0cd7",
       "start": "2026-12-16T18:30:00.000Z",
       "end": "2026-12-16T19:00:00.000Z",
-      "status": "Waiting List",
+      "status": "Canceled",
       "type": "متابعة تغذيه اونلاين",
       "doctor": "Dr. Alaa Harfoush",
       "branch": "BODYFIX Center",
       "patient": "منار محمد عبد الحليم عباس",
-      "phone": "+2_01092240665"
+      "phone": "+2_01092240665",
+      "reason": "الدكتوره تعبانه"
     },
     {
       "id": "f14ad409-39a1-42c0-84be-43d06b935187",
@@ -2360,12 +2361,13 @@
       "id": "ad643551-67e3-4b8b-92fe-34a3e53ff392",
       "start": "2026-12-16T17:00:00.000Z",
       "end": "2026-12-16T17:15:00.000Z",
-      "status": "Waiting List",
+      "status": "Canceled",
       "type": "متابعة تغذيه",
       "doctor": "Dr. Alaa Harfoush",
       "branch": "BODYFIX Center",
       "patient": "الاء اشرف سالم دويدار",
-      "phone": "+2_01157886948"
+      "phone": "+2_01157886948",
+      "reason": "الدكتوره تعبانه"
     },
     {
       "id": "a8780a49-591a-497c-9316-e82366e1a0c6",
@@ -2506,12 +2508,13 @@
       "id": "3b5666d6-d021-46d2-87c2-14cefdcf9c4e",
       "start": "2026-12-16T16:45:00.000Z",
       "end": "2026-12-16T17:00:00.000Z",
-      "status": "Waiting List",
+      "status": "Canceled",
       "type": "متابعة تغذيه",
       "doctor": "Dr. Alaa Harfoush",
       "branch": "BODYFIX Center",
       "patient": "دعاء محمد امام علي",
-      "phone": "+2_01000827610"
+      "phone": "+2_01000827610",
+      "reason": "الدكتوره تعبانه"
     },
     {
       "id": "0f008f3c-1fbf-442a-960c-05adc04473aa",
@@ -2528,12 +2531,13 @@
       "id": "a024ff33-b50b-46b4-b983-f5c7b9c6ac13",
       "start": "2026-12-16T16:30:00.000Z",
       "end": "2026-12-16T16:45:00.000Z",
-      "status": "Waiting List",
+      "status": "Canceled",
       "type": "متابعة تغذيه",
       "doctor": "Dr. Alaa Harfoush",
       "branch": "BODYFIX Center",
       "patient": "الهام محمد محمد الصعيدي",
-      "phone": "+2_01055067181"
+      "phone": "+2_01055067181",
+      "reason": "الدكتوره تعبانه"
     },
     {
       "id": "676d7512-756a-4fe2-add5-c0e166d2eb7d",
@@ -2550,12 +2554,25 @@
       "id": "5679237f-3222-4c1b-b070-6d09a92c971b",
       "start": "2026-12-16T16:30:00.000Z",
       "end": "2026-12-16T16:45:00.000Z",
-      "status": "Waiting List",
+      "status": "Canceled",
       "type": "جلسة تغذيه",
       "doctor": "Dr. Alaa Harfoush",
       "branch": "BODYFIX Center",
       "patient": "الاء محمد حسن الصعيدي",
-      "phone": "+2_01055067181"
+      "phone": "+2_01055067181",
+      "reason": "الدكتوره تعبانه"
+    },
+    {
+      "id": "be5a6072-3f2c-4d71-b6bb-729abd27c781",
+      "start": "2026-12-16T16:15:00.000Z",
+      "end": "2026-12-16T16:30:00.000Z",
+      "status": "Canceled",
+      "type": "كشف تغذيه",
+      "doctor": "Dr. Alaa Harfoush",
+      "branch": "BODYFIX Center",
+      "patient": "محمد عدنان فاضل احمد",
+      "phone": "+967_778272379",
+      "reason": "الدكتوره تعبانه"
     },
     {
       "id": "feb1aeb7-9579-40c4-8bf1-30fe333f8aa3",
@@ -2602,17 +2619,6 @@
       "patient": "فتحيه عبد الحكيم محمد ابراهيم",
       "phone": "+2_01096526262",
       "note": "هتروح لدكتور الاربع نتابع معاها ونشوف هنحجز من امتى"
-    },
-    {
-      "id": "be5a6072-3f2c-4d71-b6bb-729abd27c781",
-      "start": "2026-12-16T16:00:00.000Z",
-      "end": "2026-12-16T16:15:00.000Z",
-      "status": "Waiting List",
-      "type": "كشف تغذيه",
-      "doctor": "Dr. Alaa Harfoush",
-      "branch": "BODYFIX Center",
-      "patient": "محمد عدنان فاضل احمد",
-      "phone": "+967_778272379"
     },
     {
       "id": "bd9b53ba-11cb-4ecf-b249-222a098339ec",
@@ -2830,12 +2836,13 @@
       "id": "33b624ae-66aa-4953-b60a-262c26636592",
       "start": "2026-12-16T15:45:00.000Z",
       "end": "2026-12-16T16:00:00.000Z",
-      "status": "Waiting List",
+      "status": "Canceled",
       "type": "متابعة تغذيه",
       "doctor": "Dr. Alaa Harfoush",
       "branch": "BODYFIX Center",
       "patient": "نورا عبد السلام محمد غلاب",
-      "phone": "+2_01094031551"
+      "phone": "+2_01094031551",
+      "reason": "الدكتوره تعبانه"
     },
     {
       "id": "a4675106-c33b-43f8-8a7a-d855bae39ceb",
@@ -3127,7 +3134,7 @@
       "start": "2026-12-16T14:45:00.000Z",
       "end": "2026-12-16T15:00:00.000Z",
       "status": "Waiting List",
-      "type": "متابعة تغذيه",
+      "type": "حقن مونجارو",
       "doctor": "Dr. Alaa Harfoush",
       "branch": "BODYFIX Center",
       "patient": "نور فايز عبد الحليم مصطفي",
@@ -3250,17 +3257,6 @@
       "patient": "ليلى محمد عبد الكريم",
       "phone": "+2_01200998749",
       "reason": "هتيجى السبت"
-    },
-    {
-      "id": "cf30ed31-307d-49fd-bbb6-a45c7e381e56",
-      "start": "2026-12-16T14:00:00.000Z",
-      "end": "2026-12-16T14:15:00.000Z",
-      "status": "Waiting List",
-      "type": "متابعة تغذيه",
-      "doctor": "Dr. Alaa Harfoush",
-      "branch": "BODYFIX Center",
-      "patient": "اثار جلال الدين محمد شحاته",
-      "phone": "+2_01120582866"
     },
     {
       "id": "baa8c1e6-f1db-4642-9f28-44c877b31e21",
@@ -3480,6 +3476,17 @@
       "branch": "BODYFIX Center",
       "patient": "دينا وائل عبدالنبى حماد",
       "phone": "+2_01140179272"
+    },
+    {
+      "id": "cf30ed31-307d-49fd-bbb6-a45c7e381e56",
+      "start": "2026-12-16T13:30:00.000Z",
+      "end": "2026-12-16T13:45:00.000Z",
+      "status": "Waiting List",
+      "type": "متابعة تغذيه",
+      "doctor": "Dr. Alaa Harfoush",
+      "branch": "BODYFIX Center",
+      "patient": "اثار جلال الدين محمد شحاته",
+      "phone": "+2_01120582866"
     },
     {
       "id": "976166ba-5fe2-46d8-8958-4f8a45b15644",
@@ -3997,12 +4004,13 @@
       "id": "d49216bf-3372-4845-b1df-6b9e50f2e4b7",
       "start": "2026-12-16T11:15:00.000Z",
       "end": "2026-12-16T11:30:00.000Z",
-      "status": "Waiting List",
+      "status": "Canceled",
       "type": "متابعة تغذيه",
       "doctor": "Dr. Alaa Harfoush",
       "branch": "BODYFIX Center",
       "patient": "هدى مصطفى محمد مصطفى",
-      "phone": "+2_01154313855"
+      "phone": "+2_01154313855",
+      "reason": "الدكتوره تعبانه"
     },
     {
       "id": "f6eca066-65dd-42e6-a672-835cf0e6e319",

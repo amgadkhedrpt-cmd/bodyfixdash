@@ -18024,7 +18024,9 @@ function mkRender0(){
       det:function(){ return [['غياب',AT.abs],['نص يوم',AT.half],['إذن',AT.perm],['أوفر تايم',AT.ot],['تأخير',AT.late]].map(function(z){ return '<div style="font-weight:800;font-size:.66rem;margin:6px 0 2px">'+z[0]+' ('+z[1].length+')</div>'+nameRows(z[1]); }).join('')+'<div style="color:var(--mute);font-size:.58rem;margin-top:6px">التأخير بالدقايق (أكتر من نص ساعة) مش في شيت الحضور — جاي في مرحلة تانية.</div>'; }}
   ]});
   // ── 🧑‍⚕️ مرضى النهارده
-  var rn=function(br){ return ALL.filter(function(t){ return (t.grp||[])[0]==='renew'&&!t.past&&t.br===br; }); };
+  /* 🔁 الجلسة الأخيرة فعلاً بس (قبل الأخيرة بتطلع في خطة اليوم وكارت ⭐ بس) — قرار أمجد 17/12 */
+  var RNL={}; (ALERTS_DATA.renew_today||[]).forEach(function(x){ if(x.pid&&x.session_no>=(x.size||12)) RNL[String(x.pid)]=1; });
+  var rn=function(br){ return ALL.filter(function(t){ if(!((t.grp||[])[0]==='renew'&&!t.past&&t.br===br)) return false; var p=String(t.pid||planPidOfKey(t.key)||''); return !!RNL[p]; }); };
   secs.push({t:'🧑‍⚕️ مرضى النهارده', rows:[
     {k:'renew', l:'🔁 آخر جلسة النهارده<br><span style="color:var(--mute);font-size:.58rem">محجوزله تقييم الجلسة الأخيرة</span>', cells:MK_BRS.map(function(b){ var L=rn(b[0]), ok=L.filter(function(t){ return t.sys||st(t)==='done'; }).length, no=L.length-ok; return cell(L.length?ok+' من '+L.length:'—', no?'مش محجوز '+no:'', no?'var(--r)':(L.length?'var(--g)':'')); }),
       det:function(){ return MK_BRS.map(function(b){ var L=rn(b[0]); return '<div style="font-weight:800;font-size:.66rem;margin:6px 0 2px">'+b[1]+'</div>'+(L.length?L.map(function(t){ var ok=t.sys||st(t)==='done'; return '<div style="padding:3px 0;border-top:1px solid var(--brd);font-size:.64rem">'+(ok?'✅':'🔴')+' '+ptl(t)+' <span style="color:var(--mute)">'+(t.time?alEsc(planT(t.time)):'')+(t.doctor?' · '+alEsc(t.doctor):'')+'</span></div>'; }).join(''):'<div style="color:var(--mute);font-size:.62rem">مفيش</div>'); }).join(''); }},

@@ -1778,8 +1778,37 @@ async def sync_steps(page, cookie_str, extra_headers, appointments, packages=Non
         print(f"[{ts()}] 👤 مين عمل إيه النهارده: {sum(len(v) for v in acts.values())} حاجة لـ {len(acts)} مريض")
     except Exception as e:
         print(f"[{ts()}] ⚠️ acts: {str(e)[:150]}")
+    # 💸 اتحصّل النهارده من فلوس الجلسات المستهلكة (خدمات قبل النهارده): لقطة أول اليوم (آخر سحب امبارح) − اللي لسه عليه دلوقتي
+    debt_base, col_today = {"date": d_to, "ids": {}}, []
+    try:
+        prev_ = json.load(open("data/audit.json", encoding="utf-8")) if os.path.exists("data/audit.json") else {}
+        pb_ = prev_.get("debt_base") or {}
+        if pb_.get("date") == d_to:
+            debt_base["ids"] = dict(pb_.get("ids") or {})
+        else:   # أول سحب في اليوم: اللي كان عليه في آخر سحب امبارح
+            for r_ in prev_.get("debts") or []:
+                if r_.get("id") and (r_.get("d") or "") < d_to and (r_.get("rem") or 0) > 0:
+                    debt_base["ids"][r_["id"]] = [r_["rem"], r_.get("pid") or "", r_.get("p") or "", r_.get("b") or "", r_.get("d") or ""]
+        cur_ = {r_["id"]: r_ for r_ in debts if r_.get("id")}
+        for i_, r_ in cur_.items():   # خدمة قديمة ظهرت دلوقتي بس (سحب فات) → تدخل اللقطة بمبلغها الحالي
+            if (r_.get("d") or "") < d_to and (r_.get("rem") or 0) > 0 and i_ not in debt_base["ids"]:
+                debt_base["ids"][i_] = [r_["rem"], r_.get("pid") or "", r_.get("p") or "", r_.get("b") or "", r_.get("d") or ""]
+        by_p = {}
+        for i_, v_ in debt_base["ids"].items():
+            v_ = (list(v_) + ["", "", "", ""])[:5] if isinstance(v_, list) else [v_, "", "", "", ""]
+            got = round(float(v_[0] or 0) - float((cur_.get(i_) or {}).get("rem") or 0), 2)
+            if got < 1:
+                continue
+            x_ = {"pid": v_[1], "p": v_[2], "b": v_[3], "d": v_[4]}
+            o_ = by_p.setdefault(x_.get("pid") or i_, {"pid": x_.get("pid") or "", "p": x_.get("p") or "", "b": x_.get("b") or "", "amt": 0, "n": 0, "old": x_.get("d") or ""})
+            o_["amt"] = round(o_["amt"] + got, 2); o_["n"] += 1
+            if (x_.get("d") or "") and (x_.get("d") or "") < o_["old"]: o_["old"] = x_["d"]
+        col_today = sorted(by_p.values(), key=lambda o: -o["amt"])
+        print(f"[{ts()}] 💸 اتحصّل النهارده من الجلسات المستهلكة: {len(col_today)} مريض")
+    except Exception as e:
+        print(f"[{ts()}] ⚠️ col_today: {str(e)[:150]}")
     out = {"last_updated": now.isoformat(), "from": d_from, "to": d_to, "lookback_days": STEPS_LOOKBACK, "acts": dict(acts),
-           "statuses": dict(statuses), "appts": appts, "steps": steps, "debts": debts, "expect": expect, "noinv": noinv, "arr": arr,
+           "statuses": dict(statuses), "appts": appts, "steps": steps, "debts": debts, "debt_base": debt_base, "col_today": col_today, "expect": expect, "noinv": noinv, "arr": arr,
            "catalog": {"appt_types": dict(appt_types), "step_names": dict(step_names)}}
     os.makedirs("data", exist_ok=True)
     with open("data/audit.json", "w", encoding="utf-8") as fh:

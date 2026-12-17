@@ -992,6 +992,7 @@ def build_alerts(appointments, now=None, packages=None):
         PKST = (_jp.load(open("data/audit.json", encoding="utf-8")).get("pkst") or {})
     except Exception:
         PKST = {}
+    PKG_CMP = {}   # 🔬 مقارنة مؤقتة: رقم الجلسة من الخطوات مقابل الحضور من الفاتورة
     def pkg_state(appts, upto_incl=False):
         """حالة الباقة الحالية: حجمها، رقمها، اتحضر منها كام، وبدأت إمتى. upto_incl = نحسب حضور النهارده كمان."""
         days = sorted({a["start"].date() for a in appts
@@ -1004,6 +1005,15 @@ def build_alerts(appointments, now=None, packages=None):
             try:
                 last_ = date.fromisoformat(ks[2])
                 done_ = min(ks[0], ks[1] + sum(1 for d in days if d > last_))
+                # 🔬 مقارنة مؤقتة (17/12): الخطوات مقابل الحضور من الفاتورة — للعرض على أمجد قبل ما نغيّر المصدر
+                if not upto_incl and pid not in PKG_CMP:
+                    _pk = [p for p in pk_by_pid.get(pid, []) if p[0] <= today]
+                    if _pk:
+                        _st, _sz = _pk[-1]
+                        _inv = sum(1 for d in days if d >= _st)
+                        PKG_CMP[pid] = [appts[0].get("branch", ""), ks[0], done_, _sz, _inv, _st.isoformat(), ks[2]]
+                    else:
+                        PKG_CMP[pid] = [appts[0].get("branch", ""), ks[0], done_, None, None, "", ks[2]]
                 return {"src": "steps", "size": ks[0], "pkg_no": ks[4], "done": done_, "start": ks[3] or (days[0].isoformat() if days else today.isoformat()),
                         "total": len(days), "first": days[0].isoformat() if days else (ks[3] or today.isoformat()),
                         "approx": False, "last": days[-1] if days else None}
@@ -2471,4 +2481,5 @@ def build_alerts(appointments, now=None, packages=None):
         "pt_sched": pt_sched_,
         "day_counts": {k: {doc: dict(br) for doc, br in v.items()} for k, v in day_counts.items()},
         "staff_kpi": staff_kpi,
+        "pkg_cmp": PKG_CMP,
     }

@@ -1,10 +1,15 @@
 {
- "at": "2026-12-17T18:19:02.877Z",
- "errors": [
-  "pr_notes: notes query not seen"
- ],
+ "at": "2026-12-17T18:50:09.812Z",
+ "errors": [],
  "exp_types_from": "{me{company{expenseTypes}}}",
- "finance_links": [],
+ "finance_links": [
+  "/finances/expense-payments",
+  "/finances/expenses",
+  "/finances/incomes",
+  "/finances/invoices",
+  "/finances/payments",
+  "/treasury"
+ ],
  "pay_pages": {
   "/finances/payments": {
    "url": "https://my.medicolize.com/finances/payments",
@@ -98,19 +103,20 @@
  "ph2_n": 38,
  "conf_hist": {
   "from": "2026-10-25",
-  "events": 10527,
-  "added": 4,
-  "named": 5894
+  "events": 10536,
+  "added": 1,
+  "named": 5909
  },
  "conf": {
-  "confirmed_now": 118,
-  "new": 12,
-  "cx_changed": 0
+  "confirmed_now": 119,
+  "new": 3,
+  "cx_changed": 3
  },
  "payroll": {
   "pr_enc": 600,
   "pr_asst": 165,
-  "pr_ops": 3263
+  "pr_notes": 6,
+  "pr_ops": 3265
  },
  "kinds": {
   "pay": {
@@ -133,7 +139,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 21570,
+    "rows": 21575,
     "cols": [
      "type",
      "amount",
@@ -271,7 +277,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 18322,
+    "rows": 18326,
     "cols": [
      "id",
      "referenceId",
@@ -328,7 +334,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 137225,
+    "rows": 137228,
     "cols": [
      "start",
      "status",
@@ -359,7 +365,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 7371,
+    "rows": 7380,
     "cols": [
      "start",
      "status",
@@ -551,7 +557,7 @@
     "months": 3,
     "first": "2026-10",
     "last": "2026-12",
-    "rows": 7377,
+    "rows": 7381,
     "cols": [
      "aid",
      "start",
@@ -609,7 +615,7 @@
     "months": 2,
     "first": "2026-11",
     "last": "2026-12",
-    "rows": 1441,
+    "rows": 1444,
     "cols": [
      "aid",
      "start",
@@ -933,7 +939,7 @@
     "months": 8,
     "first": "2026-05",
     "last": "2026-12",
-    "rows": 17342,
+    "rows": 17344,
     "cols": [
      "name",
      "end",
@@ -1187,10 +1193,10 @@
  },
  "hash": {
   "data/fin.enc": "fccbf018159999d0",
-  "data/fin_c.enc": "b8f7fdbed55493a6"
+  "data/fin_c.enc": "63a190ce18ecb927"
  },
  "written": [
   "data/fin_c.enc"
  ],
- "secs": 180
+ "secs": 143
 }

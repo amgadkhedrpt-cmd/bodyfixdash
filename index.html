@@ -13478,7 +13478,7 @@ function sumRender0(){
   var renew=grp('renew'), early=((D.plan||{}).early_drop||[]).filter(function(x){ return inb(x.branch||alBranchOf(x.doctor,x.branch)); });
   var wait=grp('waittoday'), conf=grp('conf'), aud=grp('aud'), stale=grp('stale');
   // 📵 المكالمات الفايتة في الفترة (من سجل المكالمات): فاتتنا كام · اترجعلهم / اتكلمنا · جه العيادة · لسه
-  var MCok=typeof MC!=='undefined'&&MC.calls&&MC.calls.length, mE=[], mcF=(isT&&SUM_MCF)?SUM_MCF:F, mcLbl=mcF<F?'النهارده + آخر 3 أيام':perLbl;   // 📵 «مكتبي»: النهارده + آخر 3 أيام
+  var MCok=typeof MC!=='undefined'&&MC.calls&&MC.calls.length, mE=[], mcF=(isT&&SUM_MCF)?SUM_MCF:F, _dm=function(d){ return (+String(d).slice(8,10))+'/'+(+String(d).slice(5,7)); }, mcLbl=(mcF<TO?'من '+_dm(mcF)+' لـ '+_dm(TO):'يوم '+_dm(TO))+(mcF<F?' (النهارده + آخر 3 أيام)':'');   // 📵 «مكتبي»: النهارده + آخر 3 أيام
   if(MCok){ mcEp(); var LN=MC.lines||{};
     mE=MC.ep.filter(function(e){ return e.s==='miss'&&String(e.ph).length>=9&&(function(d){ return d&&d>=mcF&&d<=TO; })(cfDay(e.t0))&&inb((LN[e.ln]||{}).br||'BODYFIX Center'); }).map(function(e){ var pt=mcPt(e.ph), cm=mcCame(pt,e.t0);
       return {e:e, nm:pt.n, st:e.tC!=null?'talk':cm?'came':'open'}; }); }
@@ -13489,6 +13489,12 @@ function sumRender0(){
         if(!(MC.upl||[]).some(function(u){ return u.ln===ln&&mcCairoDay(u.at)===d; })) upMiss.push({ln:ln, d:d, br:br}); }); }); }
   var mT=mE.filter(function(x){ return x.st==='talk'; }), mC=mE.filter(function(x){ return x.st==='came'; }), mO=mE.filter(function(x){ return x.st==='open'; });
   var mRows=function(L){ return L.slice().sort(function(a,b){ return (b.e.t0||0)-(a.e.t0||0); }).map(function(x){ var e=x.e; return '<div style="padding:3px 0;border-top:1px solid var(--brd);font-size:.64rem">'+(x.nm?planPtLink(x.nm,''):'<bdi dir="ltr">'+alEsc(cfPh0(e.ph))+'</bdi> <span style="color:#f59e0b">رقم مش متسجل</span>')+' <span style="color:var(--mute)">— خط '+alEsc(e.ln)+' · '+alEsc(cfFmt(e.t0))+(x.st==='talk'?' · ✅ '+(e.how==='we'?'رجعناله':'هو اتصل تاني')+' '+alEsc(cfFmt(e.tC)):x.st==='came'?' · 🏥 جه العيادة':' · ⬜ لسه')+'</span></div>'; }).join(''); };
+  // 📱 كل خط لوحده (010 · 011 …)
+  var mLns=[]; mE.forEach(function(x){ if(mLns.indexOf(x.e.ln)<0) mLns.push(x.e.ln); }); if(typeof MC!=='undefined'&&MC.lines) Object.keys(MC.lines).forEach(function(ln){ if(mLns.indexOf(ln)<0&&inb((MC.lines[ln]||{}).br||'BODYFIX Center')) mLns.push(ln); }); mLns.sort();
+  var mLnSub=mLns.map(function(ln){ var L=mE.filter(function(x){ return x.e.ln===ln; }), o=L.filter(function(x){ return x.st==='open'; }).length; return 'خط '+alEsc(ln)+': '+L.length+(o?' (لسه '+o+')':''); }).join(' · ');
+  var mLnDet=function(){ return mLns.map(function(ln){ var L=mE.filter(function(x){ return x.e.ln===ln; }), O=L.filter(function(x){ return x.st==='open'; }), Tk=L.filter(function(x){ return x.st==='talk'; }), Cm=L.filter(function(x){ return x.st==='came'; });
+      return '<div style="font-size:.66rem;font-weight:900;margin-top:10px;padding:3px 8px;background:rgba(96,165,250,.12);border-radius:7px">📱 خط '+alEsc(ln)+' — '+L.length+' فايتة · <span style="color:'+(O.length?'var(--r)':'var(--g)')+'">لسه '+O.length+'</span> · اتكلمنا '+Tk.length+' · جه العيادة '+Cm.length+'</div>'+
+        (L.length?'<div style="font-size:.6rem;font-weight:800;margin-top:4px;color:var(--r)">⬜ لسه ('+O.length+')</div>'+mRows(O)+'<div style="font-size:.6rem;font-weight:800;margin-top:6px;color:var(--g)">✅ اتكلمنا ('+Tk.length+')</div>'+mRows(Tk)+(Cm.length?'<div style="font-size:.6rem;font-weight:800;margin-top:6px">🏥 جه العيادة ('+Cm.length+')</div>'+mRows(Cm):''):'<div style="font-size:.6rem;color:var(--mute)">مفيش</div>'); }).join(''); };
   // أخطاء الكومبليت في الفترة (Completed بس — زي تاب المراجعة)
   var audR=[]; if(!isT&&typeof AUD_DATA!=='undefined'&&AUD_DATA&&typeof _aud_doAudit==='function'){ try{ var Lm=audMapLook(); planBR().forEach(function(b){ var ok=function(r){ return inR(r.d)&&r.b===b.key; };
     var aR=AUD_DATA.appts.filter(function(r){ return ok(r)&&Lm.A[audN(r.s)]; }).map(function(r){ return {Start:r.d,Patient:r.p,Doctor:r.dr,Type:r.s,_svc:Lm.A[audN(r.s)]}; });
@@ -13535,8 +13541,8 @@ function sumRender0(){
       pk.sort(function(a,b){ return (+a.s===6?0:+a.s===12?1:2)-(+b.s===6?0:+b.s===12?1:2); }).map(function(v){ return ptRow(nameOf[v.p]||'(اسم مش متاح)',v.p,'— <b>'+(+v.s===6?'باقة 6':+v.s===12?'باقة 12':(v.n?alEsc(v.n):'أخرى (الاسم هيظهر بعد السحب الجاي)')+(v.s?' ('+v.s+' جلسات)':''))+'</b>'+(isT?'':' · '+alEsc(alFmtDay(v.d)))+(v.r?' · المصدر: '+alEsc(v.r):'')); }).join('')||'<div style="font-size:.6rem;color:var(--mute)">مفيش باقات جديدة متسجلة</div>'));
   try{ var mlu=mcLastUpTxt(act); }catch(e){ mlu=''; }
   h+=sec('📞 التليفون والحضور'+(mlu?'</div>'+mlu.replace('margin:-4px 0 8px','margin:2px 0 4px')+'<div>':''),
-    card('mcall','📵','مكالمات فايتة — '+alEsc(mcLbl),MCok?mE.length:'—',MCok?((upMiss.length?'<b style="color:var(--r)">📂 ما اترفعش: '+(F===TO?upMiss.map(function(u){ return alEsc(u.ln); }).join('، '):upMiss.length+' مرة')+'</b><br>':'')+'اتكلمنا '+mT.length+' · جه العيادة '+mC.length+' · <b style="color:'+(mO.length?'var(--r)':'var(--g)')+'">لسه '+mO.length+'</b>'):(typeof CS!=='undefined'&&CS.cfg()?'⏳ بيحمّل سجل المكالمات…':'الجهاز مش مربوط'),
-      MCok?((upMiss.length?'<div style="font-size:.62rem;font-weight:800;margin-top:4px;color:var(--r);background:rgba(239,68,68,.08);border-radius:7px;padding:4px 8px">📂 ما اترفعش سجل: '+upMiss.map(function(u){ return 'خط '+alEsc(u.ln)+(F===TO?'':' ('+alEsc(alFmtDay(u.d))+')'); }).join('، ')+' — المكالمات الفايتة بتاعته مش محسوبة هنا</div>':'')+'<div style="font-size:.6rem;font-weight:800;margin-top:4px;color:var(--r)">⬜ لسه ('+mO.length+')</div>'+mRows(mO)+'<div style="font-size:.6rem;font-weight:800;margin-top:6px;color:var(--g)">✅ اتكلمنا ('+mT.length+')</div>'+mRows(mT)+(mC.length?'<div style="font-size:.6rem;font-weight:800;margin-top:6px">🏥 جه العيادة ('+mC.length+')</div>'+mRows(mC):'')):'',mO.length?'var(--r)':'')+
+    card('mcall','📵','مكالمات فايتة — '+alEsc(mcLbl),MCok?mE.length:'—',MCok?((upMiss.length?'<b style="color:var(--r)">📂 ما اترفعش: '+(F===TO?upMiss.map(function(u){ return alEsc(u.ln); }).join('، '):upMiss.length+' مرة')+'</b><br>':'')+(mLnSub?'<b>'+mLnSub+'</b><br>':'')+'اتكلمنا '+mT.length+' · جه العيادة '+mC.length+' · <b style="color:'+(mO.length?'var(--r)':'var(--g)')+'">لسه '+mO.length+'</b>'):(typeof CS!=='undefined'&&CS.cfg()?'⏳ بيحمّل سجل المكالمات…':'الجهاز مش مربوط'),
+      MCok?((upMiss.length?'<div style="font-size:.62rem;font-weight:800;margin-top:4px;color:var(--r);background:rgba(239,68,68,.08);border-radius:7px;padding:4px 8px">📂 ما اترفعش سجل: '+upMiss.map(function(u){ return 'خط '+alEsc(u.ln)+(F===TO?'':' ('+alEsc(alFmtDay(u.d))+')'); }).join('، ')+' — المكالمات الفايتة بتاعته مش محسوبة هنا</div>':'')+'<div style="font-size:.6rem;color:var(--mute);margin-top:4px">📅 المكالمات الفايتة '+alEsc(mcLbl)+'</div>'+mLnDet()):'',mO.length?'var(--r)':'')+
     (isT?card('conf','✔️','تأكيد يوم الشغل الجاي',pct(dn(conf).length,conf.length),dn(conf).length+' من '+conf.length,taskRows(conf.filter(function(t){ return planState(t)!=='done'; })))+
       card('sud','⚡','إلغاء مفاجئ / No Show',medOk?sud.length+' / '+ns.length:'⏳',medOk?'':'بيحمّل مواعيد النهارده…',
         '<div style="font-size:.6rem;font-weight:800;margin-top:4px">إلغاء مفاجئ</div>'+names(sud)+'<div style="font-size:.6rem;font-weight:800;margin-top:6px">No Show</div>'+names(ns))+
@@ -13769,7 +13775,9 @@ function planLoad(){
         if(!cc||cd>cc.d) cc=PLAN_CARDS[cn]={d:cd,p:{}}; if(cd===cc.d) cc.p[ci]=v; return; }
     });
     try{ var _pc=0; Object.keys(PLAN_PEND).forEach(function(id){ var pv=String(PLAN_PEND[id]==null?'':PLAN_PEND[id]).trim(), sv=String(r[id]==null?'':r[id]).trim();
-      if(pv===sv){ delete PLAN_PEND[id]; _pc++; } }); if(_pc) planPendSave(); }catch(e){}   // اللي لقيناه في الشيت بنفس القيمة = اتحفظ فعلاً
+      if(pv===sv){ delete PLAN_PEND[id]; _pc++; return; }
+      if(sv&&pv){ try{ var po=JSON.parse(pv), so=JSON.parse(sv); if(po&&so&&po.ts&&so.ts&&String(so.ts)>=String(po.ts)){ delete PLAN_PEND[id]; _pc++; } }catch(e){} }   // جهاز تاني حفظ نسخة أحدث → نسيبها وما نكتبش فوقها
+      }); if(_pc) planPendSave(); }catch(e){}   // اللي لقيناه في الشيت بنفس القيمة = اتحفظ فعلاً
     planPendApply(st);   // اللي لسه ما اتحفظش على الشيت يفضل ظاهر زي ما السكرتيرة سجلته
     PLAN_ST=st; PLAN_LOADED=true; PLAN_LOAD_AT=Date.now(); try{ localStorage.setItem('planSt',JSON.stringify(st)); localStorage.setItem('planNamesBr',JSON.stringify(PLAN_NAMES_BR)); }catch(e){}
     fin(); var typing=document.activeElement&&document.getElementById('planBox')&&document.getElementById('planBox').contains(document.activeElement)&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
@@ -13787,21 +13795,22 @@ function planPendSave(){ try{ localStorage.setItem('planPend',JSON.stringify(PLA
 function planPendUI(){ try{ var n=Object.keys(PLAN_PEND).length, el=document.getElementById('planPendBar');
   if(!n){ if(el) el.remove(); return; }
   if(!el){ el=document.createElement('div'); el.id='planPendBar'; el.style.cssText='position:fixed;bottom:12px;left:12px;z-index:9999;background:#78350f;color:#fde68a;border:1px solid #f59e0b;border-radius:10px;padding:6px 12px;font-family:Cairo,sans-serif;font-size:.7rem;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.4);cursor:pointer'; el.onclick=function(){ planPendRetry(true); }; document.body.appendChild(el); }
-  el.textContent='⚠️ '+n+' حاجة ما اتحفظتش لسه — بنبعتها تاني لوحدها (سيبي الصفحة مفتوحة) · دوسي هنا تحاولي دلوقتي'; }catch(e){} }
+  el.textContent='⚠️ '+n+' حاجة ما اتحفظتش لسه — '+(PLAN_PEND_BUSY?'⏳ بنبعتهم دلوقتي…':'بنبعتها تاني لوحدها (سيبي الصفحة مفتوحة) · دوسي هنا تحاولي دلوقتي'); }catch(e){} }
 function planPendApply(st){ Object.keys(PLAN_PEND).forEach(function(id){ if(id.indexOf('PLAN|')!==0) return; var k=id.slice(5), v=PLAN_PEND[id];
   if(v==='') delete st[k]; else { try{ st[k]=JSON.parse(v); }catch(e){} } }); }
 function planPendKick(ms){ if(PLAN_PEND_T) return; PLAN_PEND_T=setTimeout(function(){ PLAN_PEND_T=0; planPendRetry(); }, ms||30000); }
+var PLAN_PEND_F={};   // كام مرة كل حاجة فشلت (على الجهاز ده) — اللي بتفشل كتير تتبعت في الآخر وما توقفش الباقي
 function planPendRetry(now){
   if(PLAN_PEND_BUSY) return; var ids=Object.keys(PLAN_PEND); if(!ids.length){ planPendUI(); return; }
   if(now&&PLAN_PEND_T){ clearTimeout(PLAN_PEND_T); PLAN_PEND_T=0; }
-  PLAN_PEND_BUSY=true;
-  (function next(i){
-    if(i>=ids.length){ PLAN_PEND_BUSY=false; planPendSave(); if(Object.keys(PLAN_PEND).length) planPendKick(60000); return; }
-    var id=ids[i], v=PLAN_PEND[id]; if(v===undefined) return next(i+1);
-    planSaveRaw0(id, v, function(ok){
-      if(!ok){ PLAN_PEND_BUSY=false; planPendSave(); planPendKick(60000); return; }   // لسه بطيء — نستنى دقيقة ونحاول تاني
-      if(PLAN_PEND[id]===v) delete PLAN_PEND[id]; next(i+1); });
-  })(0);
+  PLAN_PEND_BUSY=true; ids.sort(function(a,b){ return (PLAN_PEND_F[a]||0)-(PLAN_PEND_F[b]||0); });
+  var qi=0, run=0, okN=0, bad=0, ended=false, fin=function(){ if(ended) return; ended=true; PLAN_PEND_BUSY=false; planPendSave(); if(Object.keys(PLAN_PEND).length) planPendKick(bad&&!okN?120000:30000); };
+  var pump=function(){
+    while(run<3&&qi<ids.length){ (function(id){ var v=PLAN_PEND[id]; if(v===undefined) return; run++;
+      planSaveRaw0(id, v, function(ok){ run--; if(ok){ okN++; delete PLAN_PEND_F[id]; if(PLAN_PEND[id]===v) delete PLAN_PEND[id]; } else { bad++; PLAN_PEND_F[id]=(PLAN_PEND_F[id]||0)+1; }
+        planPendUI(); pump(); }); })(ids[qi++]); }
+    if(qi>=ids.length&&!run) fin(); };
+  pump();
 }
 function planSaveRaw(reqId, val, onok){
   PLAN_PEND[reqId]=val; planPendSave();
@@ -13819,6 +13828,7 @@ function planSaveRaw0(reqId, val, onok){
   var t=setTimeout(function(){ if(done)return; done=true; window[cb]=function(res){ late(res); try{document.head.removeChild(sc);}catch(e){} delete window[cb]; };
     setTimeout(function(){ try{document.head.removeChild(sc);}catch(e){} delete window[cb]; },180000); if(onok) onok(false); },60000);
   window[cb]=function(res){ if(done)return; done=true; clearTimeout(t); try{document.head.removeChild(sc);}catch(e){} delete window[cb]; if(onok) onok(!!(res&&res.ok)); };
+  sc.onerror=function(){ if(done) return; done=true; clearTimeout(t); try{document.head.removeChild(sc);}catch(e){} delete window[cb]; if(onok) onok(false); };   // الطلب نفسه فشل (لينك طويل / مفيش نت) → فشل على طول
   reqAllStale();sc.src=REQ_SCRIPT_URL+'?action=saveAction&reqId='+encodeURIComponent(reqId)+'&decision=plan&reason='+encodeURIComponent(val)+'&callback='+cb;
   document.head.appendChild(sc);
 }
@@ -17872,7 +17882,7 @@ function mkRender0(){
   var ALL=T?[].concat(T.mgr,T.morning,T.rec,T.office,T.evening):[];
   var col=function(p){ return p==null?'var(--mute)':p>=90?'var(--g)':p>=70?'#fbbf24':'var(--r)'; };
   var cell=function(v,s,c){ return {v:v, s:s||'', c:c||''}; };
-  var capCell=function(br,id,good){ var x=CAP[br][id]; if(!x) return cell('—'); var v=mkTxt(x.big); var n=parseFloat(String(v).replace(/[^0-9.]/g,'')); return cell(v, mkTxt(x.sub).replace(/[▾▴]/g,'').slice(0,60), x.col||(good&&!isNaN(n)&&/%/.test(v)?col(n):'')); };
+  var capCell=function(br,id,good){ var x=CAP[br][id]; if(!x) return cell('—'); var v=mkTxt(x.big); var n=parseFloat(String(v).replace(/[^0-9.]/g,'')); return cell(v, mkTxt(String(x.sub||'').replace(/<br\s*\/?>/g,' · ')).replace(/[▾▴]/g,'').slice(0,id==='mcall'?160:60), x.col||(good&&!isNaN(n)&&/%/.test(v)?col(n):'')); };
   var capDet=function(id){ return MK_BRS.map(function(b){ var x=CAP[b[0]][id]; return x&&x.rows?'<div style="font-weight:800;font-size:.66rem;margin:6px 0 2px">'+b[1]+'</div>'+x.rows:''; }).join('')||'<div style="color:var(--mute);font-size:.62rem">مفيش تفاصيل</div>'; };
   var ptl=function(t){ return (typeof planPtLink==='function')?planPtLink(t.name||'',t.pid||(typeof planPidOfKey==='function'?planPidOfKey(t.key):'')):alEsc(t.name||''); };
   var st=function(t){ try{ return planState(t); }catch(e){ return ''; } };
@@ -17945,8 +17955,9 @@ function mkRender0(){
       det:function(){ return MK_BRS.map(function(b){ var L=wlFit(b[0])||[]; return '<div style="font-weight:800;font-size:.66rem;margin:6px 0 2px">'+b[1]+'</div>'+(L.length?L.map(function(z){ return '<div style="padding:3px 0;border-top:1px solid var(--brd);font-size:.64rem">'+z.g+' ويتنج الساعة '+alEsc(z.t)+' <span style="color:var(--mute)">(طالب '+alEsc(z.w.doc||'')+')</span> → فاضي: <b>'+alEsc(z.d.join('، '))+'</b></div>'; }).join(''):'<div style="color:var(--mute);font-size:.62rem">مفيش</div>'); }).join('')+'<div style="font-size:.56rem;color:var(--mute)">نفس حسبة شريط الويتنج: دكتور راجل لراجل ودكتورة لست، في نفس الفرع · لحظي (مش اللي فات من اليوم)</div>'; }},
     {k:'freeM', l:'🔓 فاضي 👨', cells:MK_BRS.map(function(b){ return freeCell(b[0],'M'); }), det:function(){ return freeDet('M'); }},
     {k:'freeF', l:'🔓 فاضي 👩', cells:MK_BRS.map(function(b){ return freeCell(b[0],'F'); }), det:function(){ return freeDet('F'); }},
-    {k:'mcall', l:'📵 مكالمات فايتة', cells:MK_BRS.map(function(b){ return capCell(b[0],'mcall'); }), det:function(){ return capDet('mcall'); }},
-    {k:'mcret', l:'📞 الرجوع على الفايتة<br><span style="color:var(--mute);font-size:.58rem">المفتوحة: محدش اتصل · مرة واحدة بس · متوسط أول رجوع</span>', cells:MK_BRS.map(function(b){ var L=mcRet(b[0],ALL); if(!L) return cell('…'); return cell(L.none.length+' · '+L.once.length, L.avg==null?'':'أول رجوع بعد '+L.avg+' يوم في المتوسط', L.none.length?'var(--r)':L.once.length?'#fbbf24':'var(--g)'); }),
+    {k:'mcall', l:'📵 مكالمات فايتة<br><span style="color:var(--mute);font-size:.58rem">من '+(function(){ var t=new Date(today+'T12:00:00Z'); t.setUTCDate(t.getUTCDate()-3); var d=t.toISOString().slice(0,10); return (+d.slice(8))+'/'+(+d.slice(5,7)); })()+' لـ '+(+today.slice(8))+'/'+(+today.slice(5,7))+' · كل خط لوحده</span>', cells:MK_BRS.map(function(b){ return capCell(b[0],'mcall'); }), det:function(){ return capDet('mcall'); }},
+    {k:'mcret', l:'📞 الرجوع على الفايتة<br><span style="color:var(--mute);font-size:.58rem">المفتوحة: محدش اتصل · مرة واحدة بس · متوسط أول رجوع</span>', cells:MK_BRS.map(function(b){ var L=mcRet(b[0],ALL); if(!L) return cell('…'); var lnS=(function(){ var by={}; L.none.concat(L.once).forEach(function(t){ var k=t.line||'?'; by[k]=by[k]||[0,0]; if(t._nOut) by[k][1]++; else by[k][0]++; }); return Object.keys(by).sort().map(function(k){ return 'خط '+k+': '+by[k][0]+' · '+by[k][1]; }).join(' — '); })();
+        return cell(L.none.length+' · '+L.once.length, (lnS?lnS+' · ':'')+(L.avg==null?'':'أول رجوع بعد '+L.avg+' يوم في المتوسط'), L.none.length?'var(--r)':L.once.length?'#fbbf24':'var(--g)'); }),
       det:function(){ return MK_BRS.map(function(b){ var L=mcRet(b[0],ALL); if(!L) return ''; var ln=function(t){ return '<div style="padding:3px 0;border-top:1px solid var(--brd);font-size:.64rem">'+alEsc(t.name||t.phone||'')+' <span style="color:var(--mute)">فاتتنا '+alEsc(cfFmt(t._t0))+' · خط '+alEsc(t.line||'')+(t._age>MC_OLD_D?' · ⏳ '+t._age+' يوم':'')+'</span></div>'; };
         return '<div style="font-weight:800;font-size:.66rem;margin:6px 0 2px">'+b[1]+'</div><div style="font-size:.62rem;color:var(--r);font-weight:700">📵 محدش اتصل بيهم خالص ('+L.none.length+')</div>'+(L.none.map(ln).join('')||'<div style="color:var(--g);font-size:.62rem">مفيش ✅</div>')+
           '<div style="font-size:.62rem;color:#fbbf24;font-weight:700;margin-top:4px">1️⃣ اترجعلهم مرة واحدة بس ('+L.once.length+')</div>'+(L.once.map(ln).join('')||'<div style="color:var(--g);font-size:.62rem">مفيش ✅</div>'); }).join('')+

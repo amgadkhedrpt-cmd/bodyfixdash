@@ -1519,6 +1519,36 @@ async def sync_steps(page, cookie_str, extra_headers, appointments, packages=Non
         _ub = ((x.get("updatedBy") or x.get("lastUpdatedBy") or {}) or {}).get("name") if isinstance(x.get("updatedBy") or x.get("lastUpdatedBy"), dict) else None
         if _ub and x.get("updatedAt"):
             steps[-1]["ub"] = _ub; steps[-1]["ua"] = x.get("updatedAt")
+    # 🔢 رقم الجلسة من خطوات الباقة على Medicolize («ج ع ط N»، متجمّعة بالعملية = الباقة): لكل مريض الباقة الحالية
+    #    = أقدم باقة لسه فيها خطوة Planned (وإلا آخر باقة) → [حجمها، الخطوات اللي اتقفلت، تاريخ آخر خطوة اتقفلت، أول خطوة، عدد الباقات، فيها Planned؟]
+    pkst = {}
+    try:
+        _ops = {}
+        for x in rows:
+            _m = re.match(r"^ج\s*ع\s*ط\s*(\d+)$", (x.get("name") or "").strip())
+            _oid = (x.get("operation") or {}).get("id")
+            _pid = str((x.get("patient") or {}).get("id") or "")
+            if not _m or not _oid or not _pid:
+                continue
+            _st = str(x.get("status") or "").upper()
+            if "REJECT" in _st or "CANCEL" in _st:
+                continue
+            o = _ops.setdefault(_oid, {"pid": _pid, "c": str(x.get("createdAt") or ""), "n": {}})
+            o["c"] = min(o["c"], str(x.get("createdAt") or "")) or o["c"]
+            _dn = bool(_RE_DONE.search(_st))
+            o["n"][int(_m.group(1))] = (_dn, (_cairo_date(x.get("end") or x.get("createdAt")) or "") if _dn else "")
+        _by = defaultdict(list)
+        for o in _ops.values():
+            _by[o["pid"]].append(o)
+        for _pid, L in _by.items():
+            L.sort(key=lambda o: o["c"])
+            _open = [o for o in L if any(not v[0] for v in o["n"].values())]
+            o = _open[0] if _open else L[-1]
+            _dd = sorted(v[1] for v in o["n"].values() if v[0] and v[1])
+            pkst[_pid] = [max(o["n"]), sum(1 for v in o["n"].values() if v[0]), _dd[-1] if _dd else "", _dd[0] if _dd else "", len(L), 1 if _open else 0]
+        print(f"[{ts()}] 🔢 باقات من الخطوات: {len(pkst)} مريض · مفتوحة {sum(1 for v in pkst.values() if v[5])}")
+    except Exception as e:
+        print(f"[{ts()}] ⚠️ باقات من الخطوات: {str(e)[:150]}")
     arr = {}   # مواعيد النهارده: أول ميعاد لكل مريض + حالته — عشان «حصّلي قبل ما يمشي» يعلّم على اللي وصل أو ميعاده قرّب (أخضر)
     for a in appointments or []:
         if _cairo_date(a.get("start")) != d_to: continue
@@ -1808,7 +1838,7 @@ async def sync_steps(page, cookie_str, extra_headers, appointments, packages=Non
     except Exception as e:
         print(f"[{ts()}] ⚠️ col_today: {str(e)[:150]}")
     out = {"last_updated": now.isoformat(), "from": d_from, "to": d_to, "lookback_days": STEPS_LOOKBACK, "acts": dict(acts),
-           "statuses": dict(statuses), "appts": appts, "steps": steps, "debts": debts, "debt_base": debt_base, "col_today": col_today, "expect": expect, "noinv": noinv, "arr": arr,
+           "statuses": dict(statuses), "appts": appts, "steps": steps, "pkst": pkst, "debts": debts, "debt_base": debt_base, "col_today": col_today, "expect": expect, "noinv": noinv, "arr": arr,
            "catalog": {"appt_types": dict(appt_types), "step_names": dict(step_names)}}
     os.makedirs("data", exist_ok=True)
     with open("data/audit.json", "w", encoding="utf-8") as fh:

@@ -13768,6 +13768,8 @@ function planLoad(){
       if(k.indexOf('CARD|')===0){ var ca=k.split('|'); if(ca.length<4) return; var cd=ca[1], cn=ca[2], ci=+ca[3], cc=PLAN_CARDS[cn];
         if(!cc||cd>cc.d) cc=PLAN_CARDS[cn]={d:cd,p:{}}; if(cd===cc.d) cc.p[ci]=v; return; }
     });
+    try{ var _pc=0; Object.keys(PLAN_PEND).forEach(function(id){ var pv=String(PLAN_PEND[id]==null?'':PLAN_PEND[id]).trim(), sv=String(r[id]==null?'':r[id]).trim();
+      if(pv===sv){ delete PLAN_PEND[id]; _pc++; } }); if(_pc) planPendSave(); }catch(e){}   // اللي لقيناه في الشيت بنفس القيمة = اتحفظ فعلاً
     planPendApply(st);   // اللي لسه ما اتحفظش على الشيت يفضل ظاهر زي ما السكرتيرة سجلته
     PLAN_ST=st; PLAN_LOADED=true; PLAN_LOAD_AT=Date.now(); try{ localStorage.setItem('planSt',JSON.stringify(st)); localStorage.setItem('planNamesBr',JSON.stringify(PLAN_NAMES_BR)); }catch(e){}
     fin(); var typing=document.activeElement&&document.getElementById('planBox')&&document.getElementById('planBox').contains(document.activeElement)&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
@@ -13812,7 +13814,10 @@ try{ window.addEventListener('online',function(){ planPendRetry(true); }); setTi
 function planSaveRaw0(reqId, val, onok){
   if(typeof REQ_SCRIPT_URL==='undefined'||!REQ_SCRIPT_URL){ if(onok) onok(false); return; }
   var cb='_plans_'+Date.now()+Math.floor(Math.random()*999), sc=document.createElement('script'), done=false;
-  var t=setTimeout(function(){ if(done)return; done=true; try{document.head.removeChild(sc);}catch(e){} delete window[cb]; if(onok) onok(false); },12000);
+  /* الشيت كبير والحفظ بياخد 10–30 ثانية — نستنى لحد 60 ثانية، ولو الرد جه متأخر وقال «اتحفظ» نشيلها من «ما اتحفظتش» */
+  var late=function(res){ if(res&&res.ok&&PLAN_PEND[reqId]===val){ delete PLAN_PEND[reqId]; planPendSave(); } };
+  var t=setTimeout(function(){ if(done)return; done=true; window[cb]=function(res){ late(res); try{document.head.removeChild(sc);}catch(e){} delete window[cb]; };
+    setTimeout(function(){ try{document.head.removeChild(sc);}catch(e){} delete window[cb]; },180000); if(onok) onok(false); },60000);
   window[cb]=function(res){ if(done)return; done=true; clearTimeout(t); try{document.head.removeChild(sc);}catch(e){} delete window[cb]; if(onok) onok(!!(res&&res.ok)); };
   reqAllStale();sc.src=REQ_SCRIPT_URL+'?action=saveAction&reqId='+encodeURIComponent(reqId)+'&decision=plan&reason='+encodeURIComponent(val)+'&callback='+cb;
   document.head.appendChild(sc);
@@ -17848,7 +17853,7 @@ function mkCap(br){ var old=[SUM_BRX,SUM_FROM,SUM_TO,PLAN_CMAP], cap={};
   try{ sumRender0(); }catch(e){ console.log('mkcap',e); } finally{ SUM_CAP=null; SUM_CAPBOX=null; SUM_MCF=''; SUM_BRX=old[0]; SUM_FROM=old[1]; SUM_TO=old[2]; PLAN_CMAP=null; }
   return cap; }
 function mkTxt(h){ var d=document.createElement('div'); d.innerHTML=String(h==null?'':h); return d.textContent.trim(); }
-function mkSig(){ try{ return [(typeof DR_HARAM_STATIC!=='undefined'?DR_HARAM_STATIC.length:0)+'|'+(typeof DR_DOKKI_STATIC!=='undefined'?DR_DOKKI_STATIC.length:0), typeof INV!=='undefined'?JSON.stringify(INV.d).length+'|'+Object.keys(INV.err).length:'', typeof MZT!=='undefined'&&MZT.d?MZT.d.at:'', ALERTS_DATA&&ALERTS_DATA.generated_at, typeof PLAN_ST!=='undefined'?JSON.stringify(PLAN_ST).length:'', typeof COLBAR!=='undefined'?COLBAR.at:'', typeof WL!=='undefined'&&WL.d?WL.d.at:'', typeof REQ_DATA!=='undefined'?REQ_DATA.length:'', typeof ATT_DATA!=='undefined'?Object.keys(ATT_DATA).length:'', typeof SUM_PKG!=='undefined'&&SUM_PKG?1:0, typeof MED_SUMMARY!=='undefined'&&MED_SUMMARY?MED_SUMMARY.generated_at||MED_SUMMARY.today_date:'', typeof AUD_DATA!=='undefined'&&AUD_DATA?1:0, mkIsMgr()].join('~'); }catch(e){ return String(Math.random()); } }
+function mkSig(){ try{ return [(typeof MC!=='undefined'&&MC.calls?MC.calls.length:0), (typeof DR_HARAM_STATIC!=='undefined'?DR_HARAM_STATIC.length:0)+'|'+(typeof DR_DOKKI_STATIC!=='undefined'?DR_DOKKI_STATIC.length:0), typeof INV!=='undefined'?JSON.stringify(INV.d).length+'|'+Object.keys(INV.err).length:'', typeof MZT!=='undefined'&&MZT.d?MZT.d.at:'', ALERTS_DATA&&ALERTS_DATA.generated_at, typeof PLAN_ST!=='undefined'?JSON.stringify(PLAN_ST).length:'', typeof COLBAR!=='undefined'?COLBAR.at:'', typeof WL!=='undefined'&&WL.d?WL.d.at:'', typeof REQ_DATA!=='undefined'?REQ_DATA.length:'', typeof ATT_DATA!=='undefined'?Object.keys(ATT_DATA).length:'', typeof SUM_PKG!=='undefined'&&SUM_PKG?1:0, typeof MED_SUMMARY!=='undefined'&&MED_SUMMARY?MED_SUMMARY.generated_at||MED_SUMMARY.today_date:'', typeof AUD_DATA!=='undefined'&&AUD_DATA?1:0, mkIsMgr()].join('~'); }catch(e){ return String(Math.random()); } }
 // بيحسب تاني بس لو الداتا اتغيرت (سحب جديد · حالة المهام · التحصيل · الويتنج · الطلبات · الحضور) — وإلا بيسيب الأرقام زي ما هي
 /* 📞 مكتبي: الرجوع على المكالمات الفايتة لكل فرع (د. أمجد 17/12) */
 function mcRet(br,ALL){ if(!ALL||!ALL.length) return null; var T=ALL.filter(function(t){ return (t.grp||[])[0]==='mcall'&&t.br===br; });
@@ -17890,6 +17895,21 @@ function mkRender0(){
   var cb=function(k){ try{ if(typeof COLBAR==='undefined'||!COLBAR.rows) return null; return cbStats(k); }catch(e){ return null; } };
   var wd=(typeof WL!=='undefined'&&WL.d&&WL.d.date===today)?WL.d:null, WC={};
   MK_BRS.forEach(function(b){ try{ WC[b[0]]=wd?wlCompute(b[0],wd,now):null; }catch(e){ WC[b[0]]=null; } });
+  // 🪑 ويتنج ممكن يتسكّن: ساعته فيها دكتور فاضي من نفس النوع (نفس wlCompute بتاع الشريط)
+  var wlFit=function(br){ var w=WC[br]; if(!w) return null; var out=[];
+    ['M','F'].forEach(function(g){ w.wait[g].forEach(function(x){ var D=w.free[g].filter(function(f){ return f.hs.indexOf(x.h)>=0; }).map(function(f){ return f.doc; });
+      if(D.length) out.push({g:g==='M'?'👨':'👩', w:x, t:(x.h%12||12)+':'+String(x.m).padStart(2,'0')+(x.h>=12?'م':'ص'), d:D}); }); });
+    return out; };
+  // ☎️ المكالمات النهارده من سجل الموبايل (MC.calls) لكل فرع
+  if(typeof mcLoad==='function'&&typeof CS!=='undefined'&&CS.cfg&&CS.cfg()) try{ mcLoad(); }catch(e){}
+  var callSt=function(br){ if(typeof MC==='undefined'||!MC.calls) return null; var z={inn:0, ok:0, out:0, ln:{}, hr:[], last:''}, H={};
+    Object.keys(MC.lines||{}).forEach(function(l){ if(((MC.lines[l]||{}).br||'BODYFIX Center')===br) z.ln[l]={inn:0, ok:0, out:0, last:''}; });
+    MC.calls.forEach(function(c){ var q=z.ln[c.ln]; if(!q) return; var tm=new Date(c.t).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit',timeZone:'Africa/Cairo'});
+      if(mcCairoDay(c.t)!==today) return; if(!q._t||c.t>q._t){ q._t=c.t; q.last=tm; }
+      if(c.ty==='out'){ q.out++; z.out++; return; }
+      q.inn++; z.inn++; if(c.ty==='in'&&c.dur>0){ q.ok++; z.ok++; } else { var h=+new Date(c.t).toLocaleString('en-US',{hour:'numeric',hour12:false,timeZone:'Africa/Cairo'}); H[h]=(H[h]||0)+1; } });
+    var lt=0; Object.keys(z.ln).forEach(function(l){ if((z.ln[l]._t||0)>lt){ lt=z.ln[l]._t; z.last=z.ln[l].last; } });
+    z.hr=Object.keys(H).map(function(h){ return [+h,H[h]]; }).sort(function(a,b){ return b[1]-a[1]; }).slice(0,3); return z; };
   var fmtH=function(h){ return (h%12||12)+(h>=12?'م':'ص'); };
   var fmtR=function(hs){ var out=[], i=0; while(i<hs.length){ var j=i; while(j+1<hs.length&&hs[j+1]===hs[j]+1) j++; out.push(i===j?fmtH(hs[i]):((hs[i]%12||12)+'–'+fmtH(hs[j]))); i=j+1; } return out.join('، '); };
   var freeCell=function(br,g){ var w=WC[br]; if(!w) return cell('…'); var L=w.free[g]; if(!L.length) return cell('—'); var H={}; L.forEach(function(x){ x.hs.forEach(function(h){ H[h]=1; }); }); var hs=Object.keys(H).map(Number).sort(function(a,b){return a-b;}); return cell(fmtR(hs), L.length+(g==='M'?' دكتور':' دكتورة'), 'var(--g)'); };
@@ -17921,6 +17941,8 @@ function mkRender0(){
     })(),
     {k:'wait', l:'⏳ ويتنج', cells:MK_BRS.map(function(b){ var w=WC[b[0]]; if(!w) return cell('…'); var n=w.wait.M.length+w.wait.F.length; return cell(n, n?'👨 '+w.wait.M.length+' · 👩 '+w.wait.F.length:'', n?'#fbbf24':''); }),
       det:function(){ return MK_BRS.map(function(b){ var w=WC[b[0]], L=w?[].concat(w.wait.M.map(function(x){ return ['👨',x]; }),w.wait.F.map(function(x){ return ['👩',x]; })):[]; return '<div style="font-weight:800;font-size:.66rem;margin:6px 0 2px">'+b[1]+'</div>'+(L.length?L.map(function(z){ return '<div style="padding:3px 0;border-top:1px solid var(--brd);font-size:.64rem">'+z[0]+' '+fmtH(z[1].h)+(z[1].m?':'+String(z[1].m).padStart(2,'0'):'')+' عند <bdi>'+alEsc(z[1].doc)+'</bdi></div>'; }).join(''):'<div style="color:var(--mute);font-size:.62rem">مفيش</div>'); }).join(''); }},
+    {k:'wlfit', l:'🪑 ويتنج ممكن يتسكّن دلوقتي<br><span style="color:var(--mute);font-size:.58rem">فيه دكتور (نفس النوع) فاضي في ساعته</span>', cells:MK_BRS.map(function(b){ var L=wlFit(b[0]); if(!L) return cell('…'); if(!L.length) return cell('0','','var(--g)'); return cell(L.length+' ممكن', 'اتصلي بيهم وسكّنيهم', 'var(--r)'); }),
+      det:function(){ return MK_BRS.map(function(b){ var L=wlFit(b[0])||[]; return '<div style="font-weight:800;font-size:.66rem;margin:6px 0 2px">'+b[1]+'</div>'+(L.length?L.map(function(z){ return '<div style="padding:3px 0;border-top:1px solid var(--brd);font-size:.64rem">'+z.g+' ويتنج الساعة '+alEsc(z.t)+' <span style="color:var(--mute)">(طالب '+alEsc(z.w.doc||'')+')</span> → فاضي: <b>'+alEsc(z.d.join('، '))+'</b></div>'; }).join(''):'<div style="color:var(--mute);font-size:.62rem">مفيش</div>'); }).join('')+'<div style="font-size:.56rem;color:var(--mute)">نفس حسبة شريط الويتنج: دكتور راجل لراجل ودكتورة لست، في نفس الفرع · لحظي (مش اللي فات من اليوم)</div>'; }},
     {k:'freeM', l:'🔓 فاضي 👨', cells:MK_BRS.map(function(b){ return freeCell(b[0],'M'); }), det:function(){ return freeDet('M'); }},
     {k:'freeF', l:'🔓 فاضي 👩', cells:MK_BRS.map(function(b){ return freeCell(b[0],'F'); }), det:function(){ return freeDet('F'); }},
     {k:'mcall', l:'📵 مكالمات فايتة', cells:MK_BRS.map(function(b){ return capCell(b[0],'mcall'); }), det:function(){ return capDet('mcall'); }},
@@ -17929,6 +17951,11 @@ function mkRender0(){
         return '<div style="font-weight:800;font-size:.66rem;margin:6px 0 2px">'+b[1]+'</div><div style="font-size:.62rem;color:var(--r);font-weight:700">📵 محدش اتصل بيهم خالص ('+L.none.length+')</div>'+(L.none.map(ln).join('')||'<div style="color:var(--g);font-size:.62rem">مفيش ✅</div>')+
           '<div style="font-size:.62rem;color:#fbbf24;font-weight:700;margin-top:4px">1️⃣ اترجعلهم مرة واحدة بس ('+L.once.length+')</div>'+(L.once.map(ln).join('')||'<div style="color:var(--g);font-size:.62rem">مفيش ✅</div>'); }).join('')+
           '<div style="color:var(--mute);font-size:.58rem;margin-top:6px">متوسط أول رجوع = من المكالمة الفايتة لحد أول مرة اتصلنا بيه (على اللي فاتتنا آخر '+MC_OLD_D+' يوم)</div>'; }},
+    {k:'calls', l:'☎️ المكالمات النهارده<br><span style="color:var(--mute);font-size:.58rem">من سجل الموبايل · وارد · اترد · فايتة · صادر</span>', cells:MK_BRS.map(function(b){ var z=callSt(b[0]); if(!z) return cell('…', MC&&MC.err?'⚠️ السجل ما اتحملش':''); if(!z.inn) return cell('—', 'صادر '+z.out);
+        var p=Math.round(z.ok*100/z.inn); return cell(p+'% اترد', 'وارد '+z.inn+' · فايتة '+(z.inn-z.ok)+' · صادر '+z.out+(z.last?' · آخر مكالمة '+z.last:''), p>=85?'var(--g)':p>=70?'#f59e0b':'var(--r)'); }),
+      det:function(){ return MK_BRS.map(function(b){ var z=callSt(b[0]); if(!z) return ''; return '<div style="font-weight:800;font-size:.66rem;margin:6px 0 2px">'+b[1]+'</div>'+Object.keys(z.ln).map(function(l){ var q=z.ln[l];
+          return '<div style="padding:3px 0;border-top:1px solid var(--brd);font-size:.64rem">📱 <b>'+alEsc(l)+'</b>: وارد '+q.inn+' · اترد '+q.ok+(q.inn?' ('+Math.round(q.ok*100/q.inn)+'%)':'')+' · فايتة '+(q.inn-q.ok)+' · صادر '+q.out+(q.last?' <span style="color:var(--mute)">· آخر مكالمة في السجل '+alEsc(q.last)+'</span>':'')+'</div>'; }).join('')+
+          (z.hr.length?'<div style="font-size:.6rem;margin-top:3px">⏰ أكتر ساعات فيها فايتة: '+z.hr.map(function(h){ return (h[0]%12||12)+(h[0]>=12?'م':'ص')+' ('+h[1]+')'; }).join(' · ')+'</div>':''); }).join('')+'<div style="font-size:.56rem;color:var(--mute)">السجل بيتحدث لما الموبايل يرفعه — لو «آخر مكالمة» قديمة يبقى لسه ما اترفعش</div>'; }},
     {k:'conf', l:'✔️ تأكيد يوم الشغل الجاي', cells:MK_BRS.map(function(b){ return capCell(b[0],'conf',1); }), det:function(){ return capDet('conf'); }},
     {k:'team', one:1, l:'👥 الفريق النهارده <span style="color:var(--mute);font-size:.58rem">(من شيت الحضور)</span>', v:attOk?('غياب '+AT.abs.length+' · نص يوم '+AT.half.length+' · إذن '+AT.perm.length+' · أوفر '+AT.ot.length+' · تأخير '+AT.late.length):'…', c:AT.abs.length+AT.late.length?'#fbbf24':'',
       det:function(){ return [['غياب',AT.abs],['نص يوم',AT.half],['إذن',AT.perm],['أوفر تايم',AT.ot],['تأخير',AT.late]].map(function(z){ return '<div style="font-weight:800;font-size:.66rem;margin:6px 0 2px">'+z[0]+' ('+z[1].length+')</div>'+nameRows(z[1]); }).join('')+'<div style="color:var(--mute);font-size:.58rem;margin-top:6px">التأخير بالدقايق (أكتر من نص ساعة) مش في شيت الحضور — جاي في مرحلة تانية.</div>'; }}
@@ -17974,6 +18001,13 @@ function mkRender0(){
       var last=S.filter(function(r){ return M.indexOf(r[4])>=0; }).map(function(r){ return String(r[3]).slice(0,10); }).sort().pop()||'';
       out.push({n:d.name, fx:fx, last:last, m:M.length}); });
     return out; };
+  // 🆕 كشف ما اتحولش لباقة: حضر كشف من 7 لـ 21 يوم وما اشتراش باقة ومفيش جلسة بعده ولا ميعاد جاي
+  var KLOST=function(br){ return (ALERTS_DATA.kashf_pending||[]).filter(function(x){ var dd=+x.days_since||0; return x.branch===br&&/complet|check|progress/i.test(x.kashf_status||'')&&dd>=7&&dd<=21&&!(+x.pkg_size)&&!(+x.sessions_after)&&!x.next_pt; }); };
+  // 👨‍⚕️ الدكاترة الأضعف الشهر ده (doc_perf_months: التجديد · وقفوا بدري)
+  var DPM=((ALERTS_DATA.doc_perf_months||{})[MK_M])||{}, DPD=((ALERTS_DATA.doc_perf||{}).docs)||{};
+  var DPL=function(br){ return Object.keys(DPM).filter(function(n){ return (DPD[n]||{}).branch===br&&!/amgad|follow up|alaa/i.test(n); }).map(function(n){ var v=DPM[n], r=v.renew||[0,0], dr=v.drop||[0,0];
+      return {n:n, ar:(typeof alDocAr==='function'&&alDocAr(n))||n, rn:r, rp:r[0]>=3?Math.round(r[1]*100/r[0]):null, dr:dr, dp:dr[0]>=3?Math.round(dr[1]*100/dr[0]):null}; }); };
+  var r1=function(x){ return Math.round(x*10)/10; };
   secs.push({t:'📈 الاستمرار والتشغيل', rows:[
     {k:'rnev', l:'📋 تقييم الجلسة الأخيرة في وقته<br><span style="color:var(--mute);font-size:.58rem">من أول الشهر · الباقات اللي خلصت</span>', cells:MK_BRS.map(function(b){ return capM(b[0],'rnev'); }), det:function(){ return detM('rnev'); }},
     {k:'rnok', l:'🔁 نتيجة التقييم والتجديد<br><span style="color:var(--mute);font-size:.58rem">من أول الشهر · هيجدد وجدد / هيفكر / هيوقف / محتاج قرار / ما جددش</span>', cells:MK_BRS.map(function(b){ return capM(b[0],'rnok'); }), det:function(){ return detM('rnok'); }},
@@ -18003,7 +18037,17 @@ function mkRender0(){
     {k:'dleft', l:'👋 دكتور ساب ولسه في الجدول<br><span style="color:var(--mute);font-size:.58rem">في شيت التثبيتات ومالوش مواعيد جاية على Medicolize</span>', cells:MK_BRS.map(function(b){ var L=DLEFT(b[0]); if(!L) return cell('…','الشيت بيحمّل'); if(!L.length) return cell('0','','var(--g)'); var fx=0; L.forEach(function(x){ fx+=x.fx; });
         return cell(L.length+' دكتور', fx+' مريض مثبّت عندهم', 'var(--r)'); }),
       det:function(){ return MK_BRS.map(function(b){ var L=DLEFT(b[0])||[]; return '<div style="font-weight:800;font-size:.66rem;margin:6px 0 2px">'+b[1]+'</div>'+(L.length?L.map(function(x){
-          return '<div style="padding:3px 0;border-top:1px solid var(--brd);font-size:.64rem"><b>'+alEsc(x.n)+'</b> — '+x.fx+' مريض مثبّت <span style="color:var(--mute)">· '+(x.last?'آخر ميعاد '+alEsc(alFmtDay(x.last))+' ومفيش جاي':x.m?'مفيش مواعيد من أسبوع لقدام':'مش لاقي اسمه في مواعيد Medicolize')+'</span></div>'; }).join(''):'<div style="color:var(--mute);font-size:.62rem">مفيش</div>'); }).join('')+'<div style="font-size:.56rem;color:var(--mute)">لو الدكتور لسه شغال بس اسمه مختلف في الشيت عن Medicolize، هيظهر هنا — صحّح الاسم في الشيت</div>'; }}
+          return '<div style="padding:3px 0;border-top:1px solid var(--brd);font-size:.64rem"><b>'+alEsc(x.n)+'</b> — '+x.fx+' مريض مثبّت <span style="color:var(--mute)">· '+(x.last?'آخر ميعاد '+alEsc(alFmtDay(x.last))+' ومفيش جاي':x.m?'مفيش مواعيد من أسبوع لقدام':'مش لاقي اسمه في مواعيد Medicolize')+'</span></div>'; }).join(''):'<div style="color:var(--mute);font-size:.62rem">مفيش</div>'); }).join('')+'<div style="font-size:.56rem;color:var(--mute)">لو الدكتور لسه شغال بس اسمه مختلف في الشيت عن Medicolize، هيظهر هنا — صحّح الاسم في الشيت</div>'; }},
+    {k:'klost', l:'🆕 كشف ما اتحولش لباقة<br><span style="color:var(--mute);font-size:.58rem">حضر كشف من أسبوع لـ 3 أسابيع · مفيش باقة ولا ميعاد جاي</span>', cells:MK_BRS.map(function(b){ var L=KLOST(b[0]); if(!L.length) return cell('0','','var(--g)'); var D={}; L.forEach(function(x){ var k=alDocAr(x.doctor)||x.doctor; D[k]=(D[k]||0)+1; });
+        return cell(L.length+' مريض', Object.keys(D).sort(function(a,c){ return D[c]-D[a]; }).slice(0,3).map(function(k){ return k+' '+D[k]; }).join(' · '), 'var(--r)'); }),
+      det:function(){ return MK_BRS.map(function(b){ var L=KLOST(b[0]).sort(function(a,c){ return (+a.days_since)-(+c.days_since); }); return '<div style="font-weight:800;font-size:.66rem;margin:6px 0 2px">'+b[1]+'</div>'+(L.length?L.map(function(x){
+          return '<div style="padding:3px 0;border-top:1px solid var(--brd);font-size:.64rem">'+planPtLink(x.name||'',x.pid||'')+' <span style="color:var(--mute)">— كشف '+alEsc(alFmtDay(String(x.kashf_date).slice(0,10)))+' مع '+alEsc(alDocAr(x.doctor)||x.doctor||'')+' · من '+x.days_since+' يوم'+(x.referral?' · '+alEsc(x.referral):'')+'</span></div>'; }).join(''):'<div style="color:var(--mute);font-size:.62rem">مفيش</div>'); }).join('')+'<div style="font-size:.56rem;color:var(--mute)">اتصل بيهم: ليه ما بدأش؟ · بعد 3 أسابيع بيبقى صعب يرجع</div>'; }},
+    {k:'dweak', l:'👨‍⚕️ الدكاترة الأضعف الشهر ده<br><span style="color:var(--mute);font-size:.58rem">أقل تجديد · أكتر «وقفوا بدري» (3 مرضى+)</span>', cells:MK_BRS.map(function(b){ var L=DPL(b[0]); if(!L.length) return cell('—','بيظهر بعد السحب');
+        var lr=L.filter(function(x){ return x.rp!=null; }).sort(function(a,c){ return a.rp-c.rp; }).slice(0,3), hd=L.filter(function(x){ return x.dp!=null&&x.dr[1]>0; }).sort(function(a,c){ return c.dp-a.dp; }).slice(0,3);
+        return cell(lr.length?lr[0].ar+' '+lr[0].rp+'%':'—', (lr.length?'🔁 '+lr.map(function(x){ return x.ar+' '+x.rp+'%'; }).join(' · '):'')+(hd.length?' — 📉 '+hd.map(function(x){ return x.ar+' '+x.dp+'%'; }).join(' · '):''), lr.length&&lr[0].rp<40?'var(--r)':'#f59e0b'); }),
+      det:function(){ return MK_BRS.map(function(b){ var L=DPL(b[0]).sort(function(a,c){ return (a.rp==null?999:a.rp)-(c.rp==null?999:c.rp); });
+        return '<div style="font-weight:800;font-size:.66rem;margin:6px 0 2px">'+b[1]+'</div>'+(L.length?'<table style="width:100%;font-size:.62rem;border-collapse:collapse"><tr style="color:var(--mute)"><td>الدكتور</td><td>🔁 جددوا من اللي خلصوا</td><td>📉 وقفوا بدري</td></tr>'+L.map(function(x){ var dl=((DPD[x.n]||{}).dl||[]).filter(function(z){ return String(z[2]).slice(0,7)===MK_M||String(z[3]).slice(0,7)===MK_M; });
+          return '<tr style="border-top:1px solid var(--brd)"><td>'+alEsc(x.ar)+'</td><td style="color:'+(x.rp!=null&&x.rp<40?'var(--r)':'inherit')+'">'+(x.rp!=null?'<b>'+x.rp+'%</b> ':'')+'<span style="color:var(--mute)">('+r1(x.rn[1])+' من '+r1(x.rn[0])+')</span></td><td>'+(x.dp!=null?'<b>'+x.dp+'%</b> ':'')+'<span style="color:var(--mute)">('+r1(x.dr[1])+' من '+r1(x.dr[0])+')</span>'+(dl.length?'<div style="font-size:.58rem">'+dl.slice(0,6).map(function(z){ return planPtLink(z[1],z[0])+' ('+z[4]+')'; }).join('، ')+'</div>':'')+'</td></tr>'; }).join('')+'</table>':'<div style="color:var(--mute);font-size:.62rem">مفيش</div>'); }).join('')+'<div style="font-size:.56rem;color:var(--mute)">نفس حسبة «أداء الدكاترة» (المريض بيتقسم على اللي اشتغلوا معاه) · النسبة بتظهر لو عنده 3 مرضى أو أكتر · «وقفوا بدري» = وقف في أول 3 جلسات</div>'; }}
   ]});
   // ── 📋 السكرتارية
   var own=function(t){ try{ return planOwner(t,(t.grp||[])[0])||''; }catch(e){ return ''; } };

@@ -439,6 +439,28 @@ def build_alerts(appointments, now=None, packages=None):
     for pid in pk_by_pid:
         pk_by_pid[pid].sort()
 
+    # 🧭 جهة التحويل: المرضى الجداد (أول حضور ليهم) الشهر ده واللي فات — عدد بس لكل فرع ومصدر + كام منهم اشترى باقة (من غير أسامي)
+    ref_stats = {}
+    try:
+        m0 = today.replace(day=1)
+        pm0 = (m0 - timedelta(days=1)).replace(day=1)
+        if hist_start < pm0:
+            for appts in patients.values():
+                att = [a for a in appts if a["status"] in ATTENDED]
+                if not att:
+                    continue
+                f = min(att, key=lambda a: a["start"])
+                fd = f["start"].date()
+                if fd < pm0 or min(a["start"].date() for a in appts) < pm0:
+                    continue
+                src = (ref_by_pid.get(f["pid"]) or ("", ""))[1] or "مش مسجل"
+                pk = 1 if any(st >= fd for st, _ in pk_by_pid.get(f["pid"], [])) else 0
+                z = ref_stats.setdefault(f["branch"] or "?", {}).setdefault(fd.strftime("%Y-%m"), {}).setdefault(src, [0, 0])
+                z[0] += 1
+                z[1] += pk
+    except Exception as e:
+        print(f"⚠️ ref_stats: {e}")
+
     def info(appts):
         pid = appts[0]["pid"]
         bd = next((a["bdate"] for a in appts if a.get("bdate")), "")
@@ -1073,8 +1095,8 @@ def build_alerts(appointments, now=None, packages=None):
                         o["renew"][1] += wt_
                     bb_ = o["bb"][byday[sd[0]]["branch"]]["renew"]; bb_[0] += wt_; bb_[1] += wt_ if rn_ else 0
                     o["rl"].append([pid, byday[sd[0]]["name"], end.isoformat(), size, 1 if rn_ else 0] + pinfo + [byday[sd[0]]["branch"], f"{k_} من {n_}"])   # مين خلّص باقة معاه — وجدد ولا لأ
-            # 1أ+) للملخص: باقة خلصت آخر 90 يوم → تقييم الجلسة الأخيرة + التجديد الفعلي
-            for size, sd, approx in segs:
+            # 1أ+) للملخص: باقة خلصت آخر 90 يوم → تقييم الجلسة الأخيرة + التجديد الفعلي (في الحسبة الأساسية بس — مش حسبة كل شهر، وإلا بتتكرر 3 مرات)
+            for size, sd, approx in ([] if month else segs):
                 if approx or len(sd) < size:
                     continue
                 end = sd[size - 1]
@@ -2405,6 +2427,7 @@ def build_alerts(appointments, now=None, packages=None):
         "sudden": sudden,
         "milestones": milestones,
         "pt_index": pt_index,
+        "ref_stats": ref_stats,
         # 📵 دليل الأرقام لكل مرضى Medicolize (آخر سنة): آخر 10 أرقام → [الاسم، آخر يوم جه العيادة لأي خدمة] — المكالمة الفايتة تتقفل لو جه بعدها
         "ph_dir": _ph_dir(patients_all, today),
         # 📵 مواعيد اتحجزت آخر 62 يوم (نفس مدة سجل المكالمات) بالرقم (آخر 10 أرقام) → مهمة «مكالمة فايتة» تتقفل لو اتحجزله ميعاد بعد المكالمة

@@ -992,40 +992,51 @@ def build_alerts(appointments, now=None, packages=None):
         PKST = (_jp.load(open("data/audit.json", encoding="utf-8")).get("pkst") or {})
     except Exception:
         PKST = {}
-    PKG_CMP = {}   # 🔬 مقارنة مؤقتة: رقم الجلسة من الخطوات مقابل الحضور من الفاتورة
+    PKG_MISM = {}   # ⚠️ خطوات الباقة على Medicolize مش مطابقة للحضور (فرق جلستين+) → «أخطاء الكومبليت»
     def pkg_state(appts, upto_incl=False):
-        """حالة الباقة الحالية: حجمها، رقمها، اتحضر منها كام، وبدأت إمتى. upto_incl = نحسب حضور النهارده كمان."""
+        """حالة الباقة الحالية: حجمها، رقمها، اتحضر منها كام، وبدأت إمتى. upto_incl = نحسب حضور النهارده كمان.
+        🔢 (قرار د. أمجد 17/12) رقم الجلسة = الحضور الفعلي (أيام حضر فيها جلسة علاج طبيعي) من يوم فاتورة الباقة —
+        مش من خطوات الكومبليت (بيبقى فيها أخطاء: خطوات بتتقفل من غير حضور / بتتأخر / خطوة النهارده كانت بتتعد مرتين).
+        الخطوات بتتستخدم بس لما الحضور ما يقدرش يحسب: مفيش فاتورة باقة، أو الفاتورة أقدم من الداتا اللي عندنا."""
         days = sorted({a["start"].date() for a in appts
                        if (a["start"].date() <= today if upto_incl else a["start"].date() < today)
                        and _is_pt(a["type"]) and a["status"] in ATTENDED})
         pid = appts[0]["pid"]
-        # 🔢 الأول: خطوات الباقة على Medicolize («ج ع ط N») لو الباقة لسه مفتوحة — الخطوات اللي اتقفلت + أيام حضر فيها بعد آخر خطوة اتقفلت (الخطوة لسه ما اتقفلتش)
         ks = PKST.get(pid)
-        if ks and ks[5] and ks[0] >= 2 and ks[1] >= 1 and ks[2]:   # لو ولا خطوة اتقفلت لسه → الحسبة القديمة (من الفاتورة)
-            try:
-                last_ = date.fromisoformat(ks[2])
-                done_ = min(ks[0], ks[1] + sum(1 for d in days if d > last_))
-                # 🔬 مقارنة مؤقتة (17/12): الخطوات مقابل الحضور من الفاتورة — للعرض على أمجد قبل ما نغيّر المصدر
-                if not upto_incl and pid not in PKG_CMP:
-                    _pk = [p for p in pk_by_pid.get(pid, []) if p[0] <= today]
-                    if _pk:
-                        _st, _sz = _pk[-1]
-                        _inv = sum(1 for d in days if d >= _st)
-                        PKG_CMP[pid] = [appts[0].get("branch", ""), ks[0], done_, _sz, _inv, _st.isoformat(), ks[2]]
-                    else:
-                        PKG_CMP[pid] = [appts[0].get("branch", ""), ks[0], done_, None, None, "", ks[2]]
-                return {"src": "steps", "size": ks[0], "pkg_no": ks[4], "done": done_, "start": ks[3] or (days[0].isoformat() if days else today.isoformat()),
-                        "total": len(days), "first": days[0].isoformat() if days else (ks[3] or today.isoformat()),
-                        "approx": False, "last": days[-1] if days else None}
-            except Exception:
-                pass
+        ks_ok = bool(ks and ks[5] and ks[0] >= 2 and ks[1] >= 1 and ks[2])
+        def steps_state():
+            last_ = date.fromisoformat(ks[2])
+            done_ = min(ks[0], ks[1] + sum(1 for d in days if d > last_))
+            return {"src": "steps", "size": ks[0], "pkg_no": ks[4], "done": done_, "start": ks[3] or (days[0].isoformat() if days else today.isoformat()),
+                    "total": len(days), "first": days[0].isoformat() if days else (ks[3] or today.isoformat()),
+                    "approx": False, "last": days[-1] if days else None}
         pks = [p for p in pk_by_pid.get(pid, []) if p[0] <= today]
         if pks:
             st, size = pks[-1]
             done = sum(1 for d in days if d >= st)
+            old = st < hist_start + timedelta(days=3)   # الفاتورة أقدم من الداتا → الحضور ناقص
+            if old and ks_ok:
+                try:
+                    return steps_state()
+                except Exception:
+                    pass
+            if ks_ok and not upto_incl and pid not in PKG_MISM:
+                try:
+                    sd = steps_state()["done"]
+                    # خطوات اتقفلت النهارده = جلسة النهارده (مش داخلة في الحضور قبل النهارده)
+                    if abs(sd - done) >= 2 and not (ks[2] >= today.isoformat() and abs(sd - done - 1) < 2):
+                        PKG_MISM[pid] = {"name": appts[0].get("name", ""), "branch": appts[0].get("branch", ""), "steps": sd, "size_s": ks[0],
+                                         "att": done, "size": size, "inv": st.isoformat(), "last_step": ks[2]}
+                except Exception:
+                    pass
             return {"src": "inv", "size": size, "pkg_no": len(pks), "done": done, "start": st.isoformat(),
                     "total": len(days), "first": days[0].isoformat() if days else st.isoformat(),
-                    "approx": st < hist_start + timedelta(days=3), "last": days[-1] if days else None}
+                    "approx": old, "last": days[-1] if days else None}
+        if ks_ok:
+            try:
+                return steps_state()
+            except Exception:
+                pass
         total = len(days)
         return {"src": "est", "size": CYCLE, "pkg_no": total // CYCLE + 1, "done": total % CYCLE,
                 "start": "", "total": total, "first": days[0].isoformat() if days else today.isoformat(),
@@ -2481,5 +2492,5 @@ def build_alerts(appointments, now=None, packages=None):
         "pt_sched": pt_sched_,
         "day_counts": {k: {doc: dict(br) for doc, br in v.items()} for k, v in day_counts.items()},
         "staff_kpi": staff_kpi,
-        "pkg_cmp": PKG_CMP,
+        "pkg_mism": sorted(PKG_MISM.values(), key=lambda x: (x["branch"], -abs(x["steps"] - x["att"]))),
     }

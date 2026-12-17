@@ -13543,7 +13543,24 @@ function sumRender0(){
       card('late','⏰','اتأخروا من غير Check In',late.length,'',late.map(function(x){ return ptRow(x.name,x.pid||planPidByPh(x.phone),'— '+alEsc(planT(x.time))+' مع '+alEsc(x.doctor||'')); }).join(''))
      :card('sud','⚡','إلغاء مفاجئ / No Show','—',NA,'')));
   h+=sec('🧾 جودة الشغل',
-    (isT?card('aud','🔍','أخطاء كومبليت امبارح',aud.length,dn(aud).length+' اتصلّحت',taskRows(aud))
+    (isT?(function(){   // 🔍 امبارح (مهام الخطة بتفاصيلها) + من أول الشهر (اللي لسه ظاهر في التاب، يوم بيوم)
+        var audY=aud.filter(function(t){ return !t.past; }), audP=aud.filter(function(t){ return t.past; });
+        var aRow=function(t){ var st=planState(t); return '<div style="padding:4px 0;border-top:1px solid var(--brd);font-size:.64rem">'+(st==='done'?'✅':st==='ref'?'🚫':'⬜')+' '+planPtLink(t.name||'',t.pid||'')+' <span style="color:var(--mute)">· '+alEsc(planOwner(t,'aud')||'')+'</span><div style="font-size:.6rem;margin-top:1px">'+String(t.kind||'').replace(/<span[^>]*>⏪[^<]*<\/span>/,'')+'</div>'+((t.lines||[]).filter(Boolean).map(function(l){ return '<div style="font-size:.58rem;color:var(--mute)">'+l+'</div>'; }).join(''))+'</div>'; };
+        var M0=today.slice(0,8)+'01', MR=[], MFX=0; if(typeof AUD_DATA!=='undefined'&&AUD_DATA&&typeof _aud_doAudit==='function'){ try{ var Lm2=audMapLook(), sud2={}; (D.sudden||[]).forEach(function(z){ if((z.prior_sudden||[]).length>=1) sud2[String(z.date||'').slice(0,10)+'|'+alPatNorm(z.name||'')]=1; });
+          act.forEach(function(bk){ var days={}, later={}; AUD_DATA.steps.forEach(function(r){ if(r.b===bk&&/complet|done|finish|منته|مكتمل/i.test(r.st||'')&&Lm2.S[audN(r.s)]){ var kk=r.p+'|'+Lm2.S[audN(r.s)]; (later[kk]=later[kk]||[]).push(r.d); } }); AUD_DATA.appts.concat(AUD_DATA.steps).forEach(function(r){ if(r.b===bk&&r.d>=M0&&r.d<today) days[r.d]=1; });
+            Object.keys(days).forEach(function(day){ var ok=function(r){ return r.d===day&&r.b===bk; };
+              var aR=AUD_DATA.appts.filter(function(r){ return ok(r)&&Lm2.A[audN(r.s)]; }).map(function(r){ return {Start:r.d,Patient:r.p,Doctor:r.dr,Type:r.s,_svc:Lm2.A[audN(r.s)]}; });
+              var oR=AUD_DATA.steps.filter(function(r){ return ok(r)&&/complet|done|finish|منته|مكتمل/i.test(r.st||'')&&Lm2.S[audN(r.s)]; }).map(function(r){ return {End:r.d,Patient:r.p,Doctor:r.dr,Name:r.s,_svc:Lm2.S[audN(r.s)]}; });
+              _aud_doAudit(aR,oR).forEach(function(e){ var amg=/amgad|أمجد/i.test(String(e.doc||'')); if(amg&&(/موعد بدون كومبليت/.test(e.note)||sud2[day+'|'+alPatNorm(e.patient)])) return; if(/موعد بدون كومبليت/.test(e.note)){ var lk=e.patient+'|'+e.svc, L=(later[lk]||[]).filter(function(d){ return d>day; }).sort(); if(L.length){ later[lk].splice(later[lk].indexOf(L[0]),1); MFX++; return; } } e._d=day; e._b=bk; MR.push(e); }); }); }); }catch(err){} }
+        MR.sort(function(a,b){ return a._d<b._d?1:a._d>b._d?-1:0; });
+        var byD={}; MR.forEach(function(e){ (byD[e._d]=byD[e._d]||[]).push(e); });
+        var hd=function(tx,c){ return '<div style="font-size:.62rem;font-weight:800;margin-top:7px;'+(c?'color:'+c:'')+'">'+tx+'</div>'; };
+        var det=hd('امبارح ('+audY.length+') — اتصلّح '+dn(audY).length)+(audY.map(aRow).join('')||'<div style="font-size:.6rem;color:var(--g)">مفيش أخطاء امبارح ✅</div>')+
+          (audP.length?hd('⏪ مترحّلة من أيام قبلها ('+audP.length+')','#f59e0b')+audP.map(aRow).join(''):'')+
+          hd('📅 من أول الشهر — لسه ما اتصلّحوش ('+MR.length+')'+(MFX?' · <span style="color:var(--g)">✅ اتصلّح '+MFX+'</span>':''),'var(--r)')+
+          (Object.keys(byD).map(function(d){ return '<div style="font-size:.6rem;font-weight:700;margin-top:4px;color:var(--mute)">'+alEsc(alFmtDay(d))+' ('+byD[d].length+')</div>'+byD[d].map(function(e){ return ptRow(e.patient,'','— '+alEsc(e.note)+' · '+alEsc(e.svc)+' · '+alEsc((typeof alDocAr==='function'&&alDocAr(e.doc))||e.doc||'')+' · مواعيد '+e.appt+' / خطوات '+e.oper); }).join(''); }).join('')||'<div style="font-size:.6rem;color:var(--g)">مفيش ✅</div>')+
+          '<div style="font-size:.56rem;color:var(--mute);margin-top:5px">«من أول الشهر» = اللي لسه غلط على Medicolize (الموعد اللي خطوته اتقفلت Completed بعدها = اتصلّح ومش محسوب) · من غير مواعيد د. أمجد اللي لسه ما اتقفلتش</div>';
+        return card('aud','🔍','أخطاء كومبليت — امبارح + من أول الشهر',audY.length,dn(audY).length+' اتصلّحت · من أول الشهر لسه '+MR.length,det,MR.length?'var(--r)':''); })()
      :card('aud','🔍','أخطاء كومبليت — '+alEsc(perLbl),audR.length,'اللي لسه موجودة',audR.map(function(e){ return ptRow(e.patient,'','— '+alEsc(e.date)+' · '+alEsc(e.note)+' · '+alEsc(e.svc)); }).join('')))+
     (isT?card('stale','🧹','مواعيد عدّت وما اتقفلتش',stale.length-dn(stale).length,'من '+stale.length,taskRows(stale.filter(function(t){ return planState(t)!=='done'; })))+
       card('plan','✅','إنجاز خطة اليوم',pct(liveD,live.length),liveD+' من '+live.length,'',liveD/(live.length||1)>=.8?'var(--g)':''):sumPastPlan(F,TO,act,inR,card,ptRow)));
@@ -17908,7 +17925,7 @@ function mkRender0(){
     {k:'plan', l:'✅ خطة اليوم لحد دلوقتي', cells:MK_BRS.map(function(b){ return planCell(b[0]); }),
       det:function(){ return '<button onclick="var t=[].slice.call(document.querySelectorAll(\'.tab\')).filter(function(b){return /خطة اليوم/.test(b.textContent)})[0];sw(\'plan\',t);window.scrollTo(0,0)" style="background:#2563eb;color:#fff;border:0;border-radius:7px;padding:4px 10px;font-family:Cairo,sans-serif;font-size:.62rem;cursor:pointer">📋 افتح خطة اليوم</button>'; }},
     {k:'stale', l:'🧹 مواعيد عدّت وما اتقفلتش', cells:MK_BRS.map(function(b){ return capCell(b[0],'stale'); }), det:function(){ return capDet('stale'); }},
-    {k:'aud', l:'🔍 أخطاء كومبليت امبارح', cells:MK_BRS.map(function(b){ return capCell(b[0],'aud'); }), det:function(){ return capDet('aud'); }}
+    {k:'aud', l:'🔍 أخطاء كومبليت (امبارح · من أول الشهر)', cells:MK_BRS.map(function(b){ return capCell(b[0],'aud'); }), det:function(){ return capDet('aud'); }}
   ]});
   var miss=secs.some(function(sc){ return sc.rows.some(function(r){ return (r.cells||[]).some(function(c){ return c.v==='…'; })||r.v==='…'; }); });
   MK_DATA={secs:secs, stale:stale, ageM:ageM, genAt:genAt, miss:miss, at:Date.now()};

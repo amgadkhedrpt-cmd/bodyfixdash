@@ -74,7 +74,25 @@ jobs:
           MEDICOLIZE_PASS: ${{ secrets.MEDICOLIZE_PASS }}
           GMAIL_USER:      ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASS:  ${{ secrets.GMAIL_APP_PASS }}
-        run: python scraper.py
+        run: |
+          set -o pipefail
+          python scraper.py 2>&1 | tee /tmp/scraper.log
+
+      - name: Session alert (email once when the Medicolize session runs out)
+        if: always()
+        continue-on-error: true
+        env:
+          GMAIL_USER:      ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASS:  ${{ secrets.GMAIL_APP_PASS }}
+        run: |
+          if [ "${{ steps.dash.outcome }}" = "success" ]; then python mz_alert.py ok; exit 0; fi
+          grep -q "Saved session reused" /tmp/scraper.log 2>/dev/null && exit 0
+          grep -q "Opening login page" /tmp/scraper.log 2>/dev/null || exit 0
+          python mz_alert.py fail
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/mz_alert.json && { git diff --staged --quiet || git commit -m "🔑 session alert"; }
+          for i in 1 2 3; do git pull --rebase=false -X ours origin main && git push origin main && break; sleep $((i*5)); done
 
       - name: Sync collection tool (same Medicolize session)
         id: collect

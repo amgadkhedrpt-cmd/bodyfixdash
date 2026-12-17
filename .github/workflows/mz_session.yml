@@ -1,0 +1,44 @@
+name: Medicolize session (paste from laptop)
+# أمجد بيدخل Medicolize بنفسه من اللابتوب (tools/mz_login) → الجلسة متشفّرة → تتلصق هنا → تتحفظ لـ sync.yml وتشغّله.
+on:
+  workflow_dispatch:
+    inputs:
+      box:
+        description: 'Paste here (Ctrl+V)'
+        required: true
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: mz-session
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: "mz_session_in.py\nprl_cmd.py", sparse-checkout-cone-mode: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-playwright-${{ runner.os }}
+      - run: pip install -q playwright cryptography
+      - run: if command -v google-chrome >/dev/null 2>&1; then echo chrome; else python -m playwright install --with-deps chromium; fi
+      - name: Check & store the session
+        env:
+          MZ_BOX:         ${{ inputs.box }}
+          MEDICOLIZE_URL: ${{ secrets.MEDICOLIZE_URL }}
+          FIN_PASS:       ${{ secrets.FIN_PASS }}
+          SHEET_KEY:      ${{ secrets.SHEET_KEY }}
+          SHEET_URL: https://script.google.com/macros/s/AKfycbzZGsDjI5dBNQi5YrD2nFQtlayUmhNmj0PO68nJeqPNL4qhYTqNk-YZJg5obR-gEAA/exec
+        run: python mz_session_in.py
+      - name: Save for the dashboard sync
+        uses: actions/cache/save@v4
+        with:
+          path: .session
+          key: medicolize-session-${{ github.run_id }}
+      - name: Start a dashboard sync now
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh api -X POST repos/${{ github.repository }}/actions/workflows/sync.yml/dispatches -f ref=main && echo "sync started"

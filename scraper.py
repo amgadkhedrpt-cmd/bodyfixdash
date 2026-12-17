@@ -322,6 +322,14 @@ def _fetch_code_from_gmail(since_utc, timeout_s=180):
         time.sleep(6)
     raise RuntimeError("ما وصلش إيميل فيه كود خلال 3 دقايق — شوف أسماء الإيميلات اللي فوق في اللوج")
 
+async def _goto_settle(page, url):
+    """فتح صفحة من غير ما نستنى «networkidle» للآخر: صفحة الدخول بقت ما بتهداش (طلبات شغالة على طول)
+    فكانت بتعمل Timeout. بنفتح لحد ما الصفحة تتحمّل وبعدين نستنى الهدوء 15 ثانية بالكتير."""
+    await page.goto(url, wait_until="domcontentloaded", timeout=TIMEOUT)
+    try: await page.wait_for_load_state("networkidle", timeout=15000)
+    except Exception: pass
+
+
 async def do_login(context, page):
     ts = lambda: datetime.now().strftime("%H:%M:%S")
     print(f"[{ts()}] Opening login page...")
@@ -339,14 +347,16 @@ async def do_login(context, page):
     global LAST_LOGIN_REUSED
     LAST_LOGIN_REUSED = False
     if os.path.exists(SESSION_FILE):
-        await page.goto(SITE_URL, wait_until="networkidle", timeout=TIMEOUT)
+        await _goto_settle(page, SITE_URL)
         await page.wait_for_timeout(4000)
         if "/auth" not in page.url:
             LAST_LOGIN_REUSED = True
             print(f"[{ts()}] ♻️ Saved session reused — no login / no code email")
     if not LAST_LOGIN_REUSED:
-        await page.goto(f"{SITE_URL}/auth/login", wait_until="networkidle", timeout=TIMEOUT)
-        await page.wait_for_timeout(3000)
+        await _goto_settle(page, f"{SITE_URL}/auth/login")
+        try: await page.locator('input').first.wait_for(state="visible", timeout=30000)
+        except Exception: print(f"[{ts()}] login inputs not visible after 30s")
+        await page.wait_for_timeout(1500)
         for sel in ['input[type="email"]', 'input[name="email"]', 'input']:
             try:
                 loc = page.locator(sel).first
@@ -375,6 +385,13 @@ async def do_login(context, page):
                     await loc.click(); print(f"[{ts()}] Login clicked"); break
             except: continue
         await page.wait_for_timeout(6000)
+        # Medicolize ساعات بطيء جداً: نستنى لحد ما يسيب صفحة الدخول أو يطلب كود (لحد 45 ثانية)
+        for _ in range(13):
+            if "/auth/login" not in page.url: break
+            try:
+                if "verification" in (await page.inner_text("body")).lower(): break
+            except Exception: pass
+            await page.wait_for_timeout(3000)
 
         # ── كود التحقق (Medicolize بتبعته على الإيميل) ──
         if "/auth/login" in page.url:

@@ -1,15 +1,10 @@
 {
- "at": "2026-12-17T17:47:35.473Z",
- "errors": [],
- "exp_types_from": "{me{company{expenseTypes}}}",
- "finance_links": [
-  "/finances/expense-payments",
-  "/finances/expenses",
-  "/finances/incomes",
-  "/finances/invoices",
-  "/finances/payments",
-  "/treasury"
+ "at": "2026-12-17T18:19:02.877Z",
+ "errors": [
+  "pr_notes: notes query not seen"
  ],
+ "exp_types_from": "{me{company{expenseTypes}}}",
+ "finance_links": [],
  "pay_pages": {
   "/finances/payments": {
    "url": "https://my.medicolize.com/finances/payments",
@@ -100,23 +95,22 @@
  "rsn_field": "cancelReason",
  "ub_field": "updatedBy",
  "ph2_field": "phoneNumber2",
- "ph2_n": 36,
+ "ph2_n": 38,
  "conf_hist": {
   "from": "2026-10-25",
-  "events": 10509,
-  "added": 0,
-  "named": 5887
+  "events": 10527,
+  "added": 4,
+  "named": 5894
  },
  "conf": {
   "confirmed_now": 118,
-  "new": 8,
-  "cx_changed": 3
+  "new": 12,
+  "cx_changed": 0
  },
  "payroll": {
   "pr_enc": 600,
   "pr_asst": 165,
-  "pr_notes": 6,
-  "pr_ops": 3259
+  "pr_ops": 3263
  },
  "kinds": {
   "pay": {
@@ -139,7 +133,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 21561,
+    "rows": 21570,
     "cols": [
      "type",
      "amount",
@@ -179,7 +173,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 1141,
+    "rows": 1146,
     "cols": [
      "type",
      "amount",
@@ -277,7 +271,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 18314,
+    "rows": 18322,
     "cols": [
      "id",
      "referenceId",
@@ -298,7 +292,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 879,
+    "rows": 882,
     "cols": [
      "id",
      "referenceId",
@@ -334,7 +328,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 137203,
+    "rows": 137225,
     "cols": [
      "start",
      "status",
@@ -353,7 +347,6 @@
     "values": {
      "status": [
       "CANCELED",
-      "CHECKEDIN",
       "COMPLETED",
       "CONFIRMED",
       "INPROGRESS",
@@ -366,7 +359,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 7366,
+    "rows": 7371,
     "cols": [
      "start",
      "status",
@@ -532,7 +525,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 17259,
+    "rows": 17261,
     "cols": [
      "name",
      "end",
@@ -558,7 +551,7 @@
     "months": 3,
     "first": "2026-10",
     "last": "2026-12",
-    "rows": 7361,
+    "rows": 7377,
     "cols": [
      "aid",
      "start",
@@ -940,7 +933,7 @@
     "months": 8,
     "first": "2026-05",
     "last": "2026-12",
-    "rows": 17338,
+    "rows": 17342,
     "cols": [
      "name",
      "end",
@@ -1194,10 +1187,10 @@
  },
  "hash": {
   "data/fin.enc": "fccbf018159999d0",
-  "data/fin_c.enc": "838558b9da11f765"
+  "data/fin_c.enc": "b8f7fdbed55493a6"
  },
  "written": [
   "data/fin_c.enc"
  ],
- "secs": 171
+ "secs": 180
 }

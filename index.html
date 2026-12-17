@@ -10706,6 +10706,7 @@ function alertsRender(){
   /* ⭐ مهم تشوفهم النهارده — كارت لوحده (مش alCard عشان يفضل ظاهر كامل حتى في عرض المربعات) */
   html+=alImpCard();
   html+=mztCard();
+  html+=invCard();
 
   /* ⚡ اعتذارات مفاجئة */
   var sd=alSudden();
@@ -12268,6 +12269,70 @@ function mztRefresh(){ var e=document.getElementById('al-mzt'); if(e){ e.innerHT
 setInterval(function(){ try{ if(fuIsMgr()) mztLoad(); }catch(e){} },60000);
 function alImpCard(){ var inner=alImpHTML(); if(!inner) return '';
   return '<div id="al-imp" onclick="alImpTog()" style="cursor:pointer;background:var(--card);border:1px solid rgba(167,139,250,.45);border-radius:12px;padding:12px 14px;margin-bottom:10px">'+inner+'</div>'; }
+/* 📦 جرد المخزن — كارتين (الهرم: مريم · الدقي: جورجينا) من شيت «جرد مخزن BodyFix» (قراءة بس، gviz JSONP)
+   التابين نفس الشكل: B2 تاريخ آخر جرد · العناوين صف 5 · الأصناف 6–40: A الصنف | B الوحدة | C الحد الأدنى | D الكمية | E الحالة
+   تنبيه: آخر جرد أكتر من 4 أيام، أو النهارده أحد/أربعاء والتاريخ مش النهارده */
+var INV_ID='1prltTmg79Ck_VBHOiiDle_O8TLuM090nLUFmoYhrhgw';
+var INV_TABS=[{k:'h',br:'الهرم',who:'مريم',tab:'الجرد - BodyFix'},{k:'d',br:'الدقي',who:'جورجينا',tab:'الجرد - الدقي'}];
+var INV={d:{}, err:{}, t:0};
+function invLoad(force){
+  if(!force&&Date.now()-INV.t<10*60000) return; INV.t=Date.now();
+  INV_TABS.forEach(function(T){
+    var cb='_inv_'+T.k+'_'+Date.now(), sc=document.createElement('script'), done=false;
+    var fin=function(){ done=true; try{document.head.removeChild(sc);}catch(e){} try{ delete window[cb]; }catch(e){} };
+    setTimeout(function(){ if(done) return; fin(); INV.err[T.k]='مش قادر أقرا الشيت (لسه مش متشارك للقراءة؟)'; invRefresh(); },20000);
+    window[cb]=function(r){
+      if(done) return; fin();
+      try{
+        if(!r||r.status!=='ok'||!r.table){ INV.err[T.k]='مش قادر أقرا الشيت'; invRefresh(); return; }
+        var cell=function(row,i){ var c=(row&&row.c||[])[i]; if(!c) return ''; return c.f!=null?String(c.f):(c.v==null?'':String(c.v)); };
+        var R=r.table.rows||[], date=cell(R[1],1), items=[];
+        for(var i=5;i<R.length;i++){ var nm=cell(R[i],0).trim(); if(!nm) continue;
+          items.push({n:nm,u:cell(R[i],1),min:cell(R[i],2),q:cell(R[i],3),st:cell(R[i],4).trim()}); }
+        var dv=(((R[1]||{}).c||[])[1]||{}).v, iso='';
+        var m=/Date\((\d+),(\d+),(\d+)/.exec(String(dv||'')); if(m) iso=m[1]+'-'+String(+m[2]+1).padStart(2,'0')+'-'+String(m[3]).padStart(2,'0');
+        else { var m2=/(\d{4})-(\d{1,2})-(\d{1,2})/.exec(date); if(m2) iso=m2[1]+'-'+m2[2].padStart(2,'0')+'-'+m2[3].padStart(2,'0'); }
+        INV.d[T.k]={date:iso, items:items}; delete INV.err[T.k];
+      }catch(e){ INV.err[T.k]='خطأ في قراءة الشيت'; }
+      invRefresh();
+    };
+    sc.src='https://docs.google.com/spreadsheets/d/'+INV_ID+'/gviz/tq?tqx=responseHandler:'+cb+'&headers=0&range=A1:F40&sheet='+encodeURIComponent(T.tab);
+    sc.onerror=function(){ if(done) return; fin(); INV.err[T.k]='مش قادر أقرا الشيت'; invRefresh(); };
+    document.head.appendChild(sc);
+  });
+}
+function invHTML(){
+  var cai=new Date(new Date().toLocaleString('en-US',{timeZone:'Africa/Cairo'}));
+  var today=cai.getFullYear()+'-'+String(cai.getMonth()+1).padStart(2,'0')+'-'+String(cai.getDate()).padStart(2,'0'), dow=cai.getDay();
+  var DN=['الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة','السبت'];
+  var esc=function(x){ return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); };
+  var box=function(T){
+    var D=INV.d[T.k], er=INV.err[T.k];
+    var h='<div style="flex:1;min-width:0;background:rgba(0,0,0,.15);border:1px solid var(--brd);border-radius:10px;padding:9px">';
+    h+='<div style="font-weight:800;font-size:.74rem">'+T.br+' <span style="font-weight:400;font-size:.56rem;color:var(--mute)">('+T.who+')</span></div>';
+    if(!D){ return h+'<div style="font-size:.6rem;color:'+(er?'var(--r)':'var(--mute)')+';margin-top:6px">'+(er?'⚠️ '+esc(er):'⏳ بيحمّل…')+'</div></div>'; }
+    var cnt={x:0,o:0,ok:0,nn:0}; D.items.forEach(function(it){ if(it.st==='خلص') cnt.x++; else if(it.st==='اطلب') cnt.o++; else if(it.st==='متوفر') cnt.ok++; else cnt.nn++; });
+    var age=D.date?Math.round((new Date(today)-new Date(D.date))/86400000):null;
+    var due=(dow===0||dow===3)&&D.date!==today, late=age==null||age>4;
+    h+='<div style="font-size:.56rem;color:var(--mute);margin-top:2px">آخر جرد: '+(D.date?esc(D.date.slice(8,10)+'/'+D.date.slice(5,7))+' ('+(age===0?'النهارده':age===1?'امبارح':'من '+age+' يوم')+')':'—')+'</div>';
+    if(due||late) h+='<div style="color:var(--r);font-weight:800;font-size:.62rem;margin-top:4px">⚠️ '+(due?'جرد النهارده ('+DN[dow]+') ما اتعملش لسه':'الجرد متأخر')+(age!=null&&age>0?' — آخر جرد من '+age+' يوم':(D.date?'':' — مفيش جرد متسجل'))+'</div>';
+    h+='<div style="display:flex;gap:5px;margin:6px 0">'+[[cnt.x,'خلص','var(--r)','239,68,68'],[cnt.o,'اطلب','var(--am)','245,158,11'],[cnt.ok,'متوفر','var(--g)','16,185,129']].map(function(z){
+      return '<div style="flex:1;text-align:center;border-radius:7px;padding:3px;background:rgba('+z[3]+',.12);color:'+z[2]+'"><b style="display:block;font-size:.95rem">'+z[0]+'</b><span style="font-size:.56rem">'+z[1]+'</span></div>'; }).join('')+'</div>';
+    if(cnt.nn&&cnt.nn===D.items.length) h+='<div style="font-size:.58rem;color:var(--mute)">لسه ما اتجردش ولا صنف</div>';
+    var need=D.items.filter(function(it){ return it.st==='خلص'||it.st==='اطلب'; }).sort(function(a,b){ return (a.st==='خلص'?0:1)-(b.st==='خلص'?0:1); });
+    if(need.length){
+      h+='<div style="font-size:.62rem;font-weight:800;margin-top:4px">🛒 محتاج يتطلب</div>';
+      need.forEach(function(it){ var x=it.st==='خلص';
+        h+='<div style="display:flex;justify-content:space-between;gap:6px;font-size:.6rem;padding:3px 6px;border-radius:5px;margin-top:3px;background:rgba('+(x?'239,68,68':'245,158,11')+',.1);color:'+(x?'var(--r)':'var(--am)')+'"><span>'+(x?'🔴':'🟠')+' '+esc(it.n)+'</span><span style="white-space:nowrap">'+esc(it.q||0)+' (الحد '+esc(it.min)+') '+esc(it.u)+'</span></div>'; });
+    }
+    return h+'</div>';
+  };
+  return '<div style="display:flex;align-items:center;gap:6px"><b style="font-size:.78rem;flex:1">📦 المخزن</b><a href="https://docs.google.com/spreadsheets/d/'+INV_ID+'/edit" target="_blank" style="font-size:.58rem;color:var(--mute)">📄 الشيت</a></div>'+
+    '<div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap">'+INV_TABS.map(box).join('')+'</div>';
+}
+function invCard(){ invLoad(); return '<div id="inv-card" style="background:var(--card);border:1px solid var(--brd);border-radius:12px;padding:10px 12px;margin-bottom:10px">'+invHTML()+'</div>'; }
+function invRefresh(){ var e=document.getElementById('inv-card'); if(e) e.innerHTML=invHTML(); }
+setInterval(function(){ invLoad(); invRefresh(); },10*60000);
 function alImpRefresh(){ var e=document.getElementById('al-imp'); if(e){ var inner=alImpHTML(); if(inner) e.innerHTML=inner; } }
 setInterval(alImpRefresh,60000);
 function alMilestones(){

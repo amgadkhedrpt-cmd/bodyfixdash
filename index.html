@@ -18081,6 +18081,16 @@ function mkRender0(){
   var DPL=function(br){ return Object.keys(DPM).filter(function(n){ return (DPD[n]||{}).branch===br&&!/amgad|follow up|alaa/i.test(n); }).map(function(n){ var v=DPM[n], r=v.renew||[0,0], dr=v.drop||[0,0];
       return {n:n, ar:(typeof alDocAr==='function'&&alDocAr(n))||n, rn:r, rp:r[0]>=3?Math.round(r[1]*100/r[0]):null, dr:dr, dp:dr[0]>=3?Math.round(dr[1]*100/dr[0]):null}; }); };
   var r1=function(x){ return Math.round(x*10)/10; };
+  // 🧊 تجديد واقف: مهام نتيجة التقييم المفتوحة اللي اتأخرت (هيفكر من غير متابعه يومين+ · هيجدد من غير جلسة 3 أيام+ · من غير قرار يوم+) — من غير مهمة جديدة
+  var RSTK_C={}, RSTK=function(br){ if(RSTK_C[br]) return RSTK_C[br]; var z={think:[],renew:[],need:[]};
+    var dd=function(a){ return a?Math.round((new Date(today+'T12:00:00Z')-new Date(String(a).slice(0,10)+'T12:00:00Z'))/864e5):0; };
+    ALL.forEach(function(t){ var g=(t.grp||[])[0]; if(t.br!==br||t.sys||(g!=='evout'&&g!=='evoutc'&&g!=='evoutold')) return;
+      var s0=(typeof PLAN_ST!=='undefined'&&PLAN_ST[t.key])||{}, ed=String(t.key).slice(0,10), ev=s0.ev||'', dec=String(s0.ts||'').slice(0,10)||ed, o={t:t, ed:ed, ow:(function(){ try{ return planOwner(t,g)||''; }catch(e){ return ''; } })()};
+      if(ev==='think'){ o.dd=dd(dec); if(o.dd>=2) z.think.push(o); }
+      else if(ev==='renew'){ o.dd=dd(dec); if(o.dd>=3) z.renew.push(o); }
+      else if(!ev){ o.dd=dd(ed); if(o.dd>=1) z.need.push(o); } });
+    ['think','renew','need'].forEach(function(k){ z[k].sort(function(a,b){ return b.dd-a.dd; }); });
+    return (RSTK_C[br]=z); };
   secs.push({t:'📈 الاستمرار والتشغيل', rows:[
     {k:'rnev', l:'📋 تقييم الجلسة الأخيرة<br><span style="color:var(--mute);font-size:.58rem">الباقات اللي خلصت من أول الشهر · ❌ اللي ما اتقيموش خالص الأول</span>', cells:MK_BRS.map(function(b){ var z=EVM(b[0]); if(!z) return capM(b[0],'rnev'); if(!z.n) return cell('—');
         var bad=z.nob.length+z.nsh.length; return cell(bad?'❌ '+bad+' ما اتقيموش':'✅ كلهم اتقيموا', 'في وقته '+z.onT+' من '+z.n+' ('+Math.round(z.onT*100/z.n)+'%)'+(z.up.length?' · محجوز جاي '+z.up.length:'')+(z.nob.length?' · ما اتحجزش أصلاً '+z.nob.length:''), bad?'var(--r)':'var(--g)'); }),
@@ -18094,6 +18104,17 @@ function mkRender0(){
           hd('⏳ محجوزله تقييم جاي','#f59e0b',z.up.length)+z.up.map(function(r){ return ln(r,' · التقييم '+alEsc(alFmtDay(String(r[13]).slice(0,10)))); }).join('')+
           '<div style="font-size:.6rem;margin-top:5px">✅ اتقيموا: في وقته '+z.onT+' · متأخر '+z.lat+' · بدري '+z.erl+' <span style="color:var(--mute)">(من '+z.n+' باقة خلصت)</span></div>'; }).join('')+
         '<div style="font-size:.56rem;color:var(--mute)">«في وقته» = التقييم في الجلسة قبل الأخيرة أو الأخيرة (لحد يومين بعدها) · اللي باقته خلصت آخر 30 يوم وما اتقيمش ولسه ما جددش بيطلع مهمة «❌ احجزيله تقييم» في خطة اليوم</div>'; }},
+    {k:'rnstk', l:'🧊 تجديد واقف<br><span style="color:var(--mute);font-size:.58rem">قال هيفكر ومفيش «متابعه» · قال هيجدد ومفيش جلسة · اتقيّم ومحدش اختار</span>', cells:MK_BRS.map(function(b){ var z=RSTK(b[0]); var n=z.think.length+z.renew.length+z.need.length;
+        return cell(n?n+' واقف':'✅ مفيش', n?'هيفكر '+z.think.length+' · هيجدد '+z.renew.length+' · محتاج قرار '+z.need.length:'', n?'var(--r)':'var(--g)'); }),
+      det:function(){ return MK_BRS.map(function(b){ var z=RSTK(b[0]);
+        var ln=function(o){ return '<div style="font-size:.6rem;padding:2px 0;border-top:1px solid var(--brd)">'+ptl(o.t)+' <span style="color:var(--mute)">— اتقيّم '+alEsc(alFmtDay(o.ed))+(o.dd?' · من '+o.dd+' يوم':'')+(o.ow?' · عند '+alEsc(typeof planArNm==='function'?planArNm(o.ow):o.ow):'')+'</span></div>'; };
+        var hd=function(t,n){ return n?'<div style="font-size:.6rem;font-weight:800;margin-top:5px;color:var(--r)">'+t+' ('+n+')</div>':''; };
+        return '<div style="font-weight:800;font-size:.66rem;margin:6px 0 2px">'+b[1]+'</div>'+
+          hd('🤔 قال هيفكر ومفيش «متابعه» محجوزة (يومين+)',z.think.length)+z.think.map(ln).join('')+
+          hd('⚠️ قال هيجدد ومفيش جلسة محجوزة (3 أيام+)',z.renew.length)+z.renew.map(ln).join('')+
+          hd('❓ اتقيّم ومحدش اختار هيجدد / هيفكر / هيوقف (يوم+)',z.need.length)+z.need.map(ln).join('')+
+          ((z.think.length+z.renew.length+z.need.length)?'':'<div style="font-size:.6rem;color:var(--g)">مفيش حد واقف ✅</div>'); }).join('')+
+        '<div style="font-size:.56rem;color:var(--mute)">من مهام «نتيجة تقييم الجلسة الأخيرة» اللي لسه مفتوحة — نفس المهمة عند صاحبتها، السطر ده بيوريك اللي اتأخر بس (مفيش مهمة جديدة)</div>'; }},
     {k:'rnok', l:'🔁 التجديد<br><span style="color:var(--mute);font-size:.58rem">من أول الشهر · نسبة اللي جددوا من اللي خلّصوا باقتهم</span>', cells:MK_BRS.map(function(b){ return capM(b[0],'rnok'); }), det:function(){ return detM('rnok'); }},
     {k:'early', l:'📉 وقفوا بدري', cells:MK_BRS.map(function(b){ return capCell(b[0],'early'); }), det:function(){ return capDet('early'); }},
     {k:'imp', l:'⭐ مهم تشوفهم النهارده', cells:MK_BRS.map(function(b){ var L=IMP[b[0]]||[]; if(!L.length) return cell('—'); var op=L.filter(function(x){ return x._g!=='done'; }), ne=op.filter(function(x){ return x._t&&x._t.noeval; }).length, nw=op.filter(function(x){ return x._g==='now'; }).length;

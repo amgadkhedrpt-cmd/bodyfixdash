@@ -17838,13 +17838,17 @@ function mkOpen(){ if(typeof sumOpen==='function'){ try{ sumOpen(); }catch(e){} 
   if(!MK_T) MK_T=setInterval(function(){ if(mkActive()&&!document.hidden) mkRender(); },60000);
   setTimeout(function(){ if(mkActive()&&MK_DATA&&MK_DATA.miss) mkRender(); },8000); }   // مرة واحدة كمان لو فيه داتا لسه بتتحمّل (…)
 function mkTog(k){ MK_OPEN[k]=!MK_OPEN[k]; mkDraw(); }
+function mkCapR(br,F,T){ var old=[SUM_BRX,SUM_FROM,SUM_TO,PLAN_CMAP], cap={};   // 📅 نفس كروت الملخص بس لفترة (من أول الشهر)
+  SUM_BRX=br; SUM_FROM=F; SUM_TO=T; SUM_CAP=cap; SUM_CAPBOX=document.createElement('div'); PLAN_CMAP=null;
+  try{ sumRender0(); }catch(e){ console.log('mkcapR',e); } finally{ SUM_CAP=null; SUM_CAPBOX=null; SUM_BRX=old[0]; SUM_FROM=old[1]; SUM_TO=old[2]; PLAN_CMAP=null; }
+  return cap; }
 var SUM_MCF='';   // 📵 مكالمات فايتة في «مكتبي» = النهارده + آخر 3 أيام (ملخص اليوم نفسه = النهارده بس)
 function mkCap(br){ var old=[SUM_BRX,SUM_FROM,SUM_TO,PLAN_CMAP], cap={};
   SUM_BRX=br; SUM_FROM=''; SUM_TO=''; SUM_CAP=cap; try{ var _t=new Date((ALERTS_DATA&&ALERTS_DATA.today||new Date().toISOString().slice(0,10))+'T12:00:00Z'); _t.setUTCDate(_t.getUTCDate()-3); SUM_MCF=_t.toISOString().slice(0,10); }catch(e){ SUM_MCF=''; } SUM_CAPBOX=document.createElement('div'); PLAN_CMAP=null;
   try{ sumRender0(); }catch(e){ console.log('mkcap',e); } finally{ SUM_CAP=null; SUM_CAPBOX=null; SUM_MCF=''; SUM_BRX=old[0]; SUM_FROM=old[1]; SUM_TO=old[2]; PLAN_CMAP=null; }
   return cap; }
 function mkTxt(h){ var d=document.createElement('div'); d.innerHTML=String(h==null?'':h); return d.textContent.trim(); }
-function mkSig(){ try{ return [ALERTS_DATA&&ALERTS_DATA.generated_at, typeof PLAN_ST!=='undefined'?JSON.stringify(PLAN_ST).length:'', typeof COLBAR!=='undefined'?COLBAR.at:'', typeof WL!=='undefined'&&WL.d?WL.d.at:'', typeof REQ_DATA!=='undefined'?REQ_DATA.length:'', typeof ATT_DATA!=='undefined'?Object.keys(ATT_DATA).length:'', typeof SUM_PKG!=='undefined'&&SUM_PKG?1:0, typeof MED_SUMMARY!=='undefined'&&MED_SUMMARY?MED_SUMMARY.generated_at||MED_SUMMARY.today_date:'', typeof AUD_DATA!=='undefined'&&AUD_DATA?1:0, mkIsMgr()].join('~'); }catch(e){ return String(Math.random()); } }
+function mkSig(){ try{ return [typeof INV!=='undefined'?JSON.stringify(INV.d).length+'|'+Object.keys(INV.err).length:'', typeof MZT!=='undefined'&&MZT.d?MZT.d.at:'', ALERTS_DATA&&ALERTS_DATA.generated_at, typeof PLAN_ST!=='undefined'?JSON.stringify(PLAN_ST).length:'', typeof COLBAR!=='undefined'?COLBAR.at:'', typeof WL!=='undefined'&&WL.d?WL.d.at:'', typeof REQ_DATA!=='undefined'?REQ_DATA.length:'', typeof ATT_DATA!=='undefined'?Object.keys(ATT_DATA).length:'', typeof SUM_PKG!=='undefined'&&SUM_PKG?1:0, typeof MED_SUMMARY!=='undefined'&&MED_SUMMARY?MED_SUMMARY.generated_at||MED_SUMMARY.today_date:'', typeof AUD_DATA!=='undefined'&&AUD_DATA?1:0, mkIsMgr()].join('~'); }catch(e){ return String(Math.random()); } }
 // بيحسب تاني بس لو الداتا اتغيرت (سحب جديد · حالة المهام · التحصيل · الويتنج · الطلبات · الحضور) — وإلا بيسيب الأرقام زي ما هي
 /* 📞 مكتبي: الرجوع على المكالمات الفايتة لكل فرع (د. أمجد 17/12) */
 function mcRet(br,ALL){ if(!ALL||!ALL.length) return null; var T=ALL.filter(function(t){ return (t.grp||[])[0]==='mcall'&&t.br===br; });
@@ -17938,6 +17942,35 @@ function mkRender0(){
     {k:'exams', l:'🆕 كشوفات جديدة', cells:MK_BRS.map(function(b){ return capCell(b[0],'exams'); }), det:function(){ return capDet('exams'); }},
     {k:'pkg', l:'📦 باقات جديدة', cells:MK_BRS.map(function(b){ return capCell(b[0],'pkg'); }), det:function(){ return capDet('pkg'); }},
     {k:'sud', l:'⚡ إلغاء مفاجئ / No Show', cells:MK_BRS.map(function(b){ return capCell(b[0],'sud'); }), det:function(){ return capDet('sud'); }}
+  ]});
+  // ── 📈 الاستمرار والتشغيل
+  var M0=today.slice(0,8)+'01', CAPM={}; MK_BRS.forEach(function(b){ CAPM[b[0]]=mkCapR(b[0],M0,today); });
+  var capM=function(br,id){ var x=CAPM[br][id]; if(!x) return cell('—'); return cell(mkTxt(x.big), mkTxt(x.sub).replace(/[▾▴]/g,'').slice(0,80), x.col||''); };
+  var detM=function(id){ return MK_BRS.map(function(b){ var x=CAPM[b[0]][id]; return x&&x.rows?'<div style="font-weight:800;font-size:.66rem;margin:6px 0 2px">'+b[1]+'</div>'+x.rows:''; }).join('')||'<div style="color:var(--mute);font-size:.62rem">مفيش تفاصيل</div>'; };
+  var IMP={}; try{ (typeof alImpRows==='function'?alImpRows(MK_BRS.map(function(b){ return b[0]; })):[]).forEach(function(x){ (IMP[x.branch]=IMP[x.branch]||[]).push(x); }); }catch(e){}
+  var OCC=null; try{ OCC=typeof alOccupancy==='function'?alOccupancy():null; }catch(e){}
+  if(typeof invLoad==='function') try{ invLoad(); }catch(e){}
+  if(typeof mztLoad==='function') try{ mztLoad(); }catch(e){}
+  var INVK={'BODYFIX Center':'h','FIX ZONE':'d'};
+  var mzI=function(br){ var d=(typeof MZT!=='undefined')?MZT.d:null; if(!d) return null; var A=mztAck(), wk=Date.now()-7*864e5, I=(d.items||[]).filter(function(x){ return (x.br||'BODYFIX Center')===br; });
+    return {red:I.filter(function(x){ return x.st==='nores'&&!A[x.id]&&new Date(x.ca).getTime()>=wk; }).length, op:I.filter(function(x){ return x.st==='open'; }).length}; };
+  secs.push({t:'📈 الاستمرار والتشغيل', rows:[
+    {k:'rnev', l:'📋 تقييم الجلسة الأخيرة في وقته<br><span style="color:var(--mute);font-size:.58rem">من أول الشهر · الباقات اللي خلصت</span>', cells:MK_BRS.map(function(b){ return capM(b[0],'rnev'); }), det:function(){ return detM('rnev'); }},
+    {k:'rnok', l:'🔁 نتيجة التقييم والتجديد<br><span style="color:var(--mute);font-size:.58rem">من أول الشهر · هيجدد وجدد / هيفكر / هيوقف / محتاج قرار / ما جددش</span>', cells:MK_BRS.map(function(b){ return capM(b[0],'rnok'); }), det:function(){ return detM('rnok'); }},
+    {k:'early', l:'📉 وقفوا بدري', cells:MK_BRS.map(function(b){ return capCell(b[0],'early'); }), det:function(){ return capDet('early'); }},
+    {k:'imp', l:'⭐ مهم تشوفهم النهارده', cells:MK_BRS.map(function(b){ var L=IMP[b[0]]||[]; if(!L.length) return cell('—'); var op=L.filter(function(x){ return x._g!=='done'; }), ne=op.filter(function(x){ return x._t&&x._t.noeval; }).length, nw=op.filter(function(x){ return x._g==='now'; }).length;
+        return cell(op.length+' فاضل', 'من '+L.length+(ne?' · آخر جلسة ومالوش تقييم '+ne:'')+(nw?' · 🟢 جوه دلوقتي '+nw:''), ne?'var(--r)':op.length?'#a78bfa':'var(--g)'); }),
+      det:function(){ return MK_BRS.map(function(b){ var L=(IMP[b[0]]||[]).slice().sort(function(a,c){ return (a._g==='done')-(c._g==='done')||(c._t.noeval?1:0)-(a._t.noeval?1:0)||a._st-c._st; });
+        return '<div style="font-weight:800;font-size:.66rem;margin:6px 0 2px">'+b[1]+'</div>'+(L.length?L.map(function(x){ return '<div style="padding:3px 0;border-top:1px solid var(--brd);font-size:.64rem">'+(x._g==='done'?'✅':x._g==='now'?'🟢':'⬜')+' '+planPtLink(x.name||'',x.pid||'')+' <span style="color:var(--mute)">— '+(x._st?new Date(x._st).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit',timeZone:'Africa/Cairo'}):'')+(x._t.noeval?' · <b style="color:var(--r)">آخر جلسة ومالوش تقييم</b>':x._t.last?' · آخر جلسة':'')+(x._t.n6?' · '+x.n6+' جلسات من غير تقييم':'')+(x._t.ko?' · كشف مع '+alEsc(alDocAr(x.kashf_other.doctor)||x.kashf_other.doctor):'')+(x._lbl?' · '+alEsc(x._lbl):'')+'</span></div>'; }).join(''):'<div style="color:var(--mute);font-size:.62rem">مفيش</div>'); }).join(''); }},
+    {k:'occ', l:'🪑 الإشغال النهارده<br><span style="color:var(--mute);font-size:.58rem">ساعات العلاج الطبيعي المحجوزة ÷ طاقة الشيفتات</span>', cells:MK_BRS.map(function(b){ var o=OCC&&OCC[b[0]]; if(!o||!o.loaded) return cell('…'); if(!o.cap) return cell('—','مفيش شيفتات'); var p=Math.round(o.booked/o.cap*100);
+        return cell(p+'%', o.booked+' من '+o.cap+' ساعة'+(o.absent&&o.absent.length?' · 🚫 '+o.absent.length+' غياب':''), p>=85?'var(--g)':p>=60?'#fbbf24':'var(--r)'); }),
+      det:function(){ return MK_BRS.map(function(b){ var o=OCC&&OCC[b[0]]; if(!o||!o.cap) return ''; return '<div style="font-size:.64rem;margin:4px 0"><b>'+b[1]+'</b>: '+o.booked+' من '+o.cap+' ساعة'+(o.absent.length?' · 🚫 غياب: '+alEsc(o.absent.join('، ')):'')+(o.partial.length?' · ⏱️ إذن/نص يوم: '+alEsc(o.partial.join('، ')):'')+(o.extra.length?' · ➕ إضافي: '+alEsc(o.extra.join('، ')):'')+'</div>'; }).join('')+'<div style="font-size:.56rem;color:var(--mute)">جلسات PT · من غير السينيور · الطاقة بعد الغياب والأذونات (نفس «ملخص اليوم» في نظرة عامة)</div>'; }},
+    {k:'mzt', l:'📋 مهامك على Medicolize<br><span style="color:var(--mute);font-size:.58rem">🔴 اتقفلت من غير نتيجة (7 أيام) · ● مفتوحة</span>', cells:MK_BRS.map(function(b){ var z=mzI(b[0]); if(!z) return cell('…'); return cell('🔴 '+z.red+' · ● '+z.op, '', z.red?'var(--r)':z.op?'#f59e0b':'var(--g)'); }),
+      det:function(){ if(typeof mztHTML!=='function') return ''; var o=MZT.open; MZT.open=true; var h=''; try{ h=mztHTML(); }catch(e){} MZT.open=o; return h||'<div style="color:var(--mute);font-size:.62rem">⏳ بيحمّل…</div>'; }},
+    {k:'inv', l:'📦 الجرد', cells:MK_BRS.map(function(b){ var D=(typeof INV!=='undefined')?INV.d[INVK[b[0]]]:null, er=(typeof INV!=='undefined')?INV.err[INVK[b[0]]]:''; if(!D) return cell(er?'⚠️':'…',er||'');
+        var x=0,o=0; D.items.forEach(function(it){ if(it.st==='خلص') x++; else if(it.st==='اطلب') o++; }); var age=D.date?Math.round((new Date(today)-new Date(D.date))/864e5):null, dw=new Date(today+'T12:00:00Z').getUTCDay(), due=(dw===0||dw===3)&&D.date!==today;
+        return cell('خلص '+x+' · اطلب '+o, (D.date?'آخر جرد '+alFmtDay(D.date):'مفيش تاريخ جرد')+(due?' · ⚠️ جرد النهارده لسه ما اتعملش':age!=null&&age>4?' · ⚠️ من '+age+' يوم':''), x?'var(--r)':o?'#f59e0b':'var(--g)'); }),
+      det:function(){ return typeof invHTML==='function'?invHTML():''; }}
   ]});
   // ── 📋 السكرتارية
   var own=function(t){ try{ return planOwner(t,(t.grp||[])[0])||''; }catch(e){ return ''; } };

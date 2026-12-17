@@ -440,7 +440,7 @@ def build_alerts(appointments, now=None, packages=None):
         pk_by_pid[pid].sort()
 
     # 🧭 جهة التحويل: المرضى الجداد (أول حضور ليهم) الشهر ده واللي فات — عدد بس لكل فرع ومصدر + كام منهم اشترى باقة (من غير أسامي)
-    ref_stats = {}
+    ref_stats, ref_pts = {}, {}   # ref_pts: أسامي المرضى الجداد لكل جهة (للمدير في مكتبي)
     try:
         m0 = today.replace(day=1)
         pm0 = (m0 - timedelta(days=1)).replace(day=1)
@@ -458,6 +458,8 @@ def build_alerts(appointments, now=None, packages=None):
                 z = ref_stats.setdefault(f["branch"] or "?", {}).setdefault(fd.strftime("%Y-%m"), {}).setdefault(src, [0, 0])
                 z[0] += 1
                 z[1] += pk
+                ref_pts.setdefault(f["branch"] or "?", {}).setdefault(fd.strftime("%Y-%m"), {}).setdefault(src, []).append(
+                    [f["pid"], f["name"], fd.isoformat(), pk, f["doctor"]])
     except Exception as e:
         print(f"⚠️ ref_stats: {e}")
 
@@ -1133,7 +1135,8 @@ def build_alerts(appointments, now=None, packages=None):
                                 1 if (pp_ and rnd_ == pp_[0]) else 0,
                                 next((a["start"].isoformat()[:16] for a in sorted(patients_all.get(pk_k_, appts), key=lambda a: a["start"])
                                       if "متابع" in (a["type"] or "") and "انقطاع" not in (a["type"] or "") and "تغذ" not in (a["type"] or "") and a["start"].date() > end - timedelta(days=3)
-                                      and a["start"].date() <= end + timedelta(days=45) and a["status"] not in ("canceled", "cancelled")), "")])   # [12] أول «متابعه» بعد الباقة (لـ «هيفكر»)   # [11] جدد بفاتورة باقة مدفوعة (مش بحضور)   # [10] يوم الجلسة قبل الأخيرة — التقييم «في وقته» من اليوم ده
+                                      and a["start"].date() <= end + timedelta(days=45) and a["status"] not in ("canceled", "cancelled")), ""),
+                                next((a["start"].isoformat()[:16] for a in evs if a["start"].date() >= today and a["status"] not in NOT_FUTURE), "")])   # [13] تقييم محجوز جاي   # [12] أول «متابعه» بعد الباقة (لـ «هيفكر»)   # [11] جدد بفاتورة باقة مدفوعة (مش بحضور)   # [10] يوم الجلسة قبل الأخيرة — التقييم «في وقته» من اليوم ده
             # 1ب) استكمال الباقة: بدأت مع الدكتور ده ووصلت لآخرها؟ (كمّل = 1 · وقف بعد جلسة 3 = ½ · وقف في أول 3 = 0) · باقة 12 وزنها ضعف الـ6
             for size, sd, approx in segs:
                 if approx or not sd:
@@ -2444,6 +2447,7 @@ def build_alerts(appointments, now=None, packages=None):
         "milestones": milestones,
         "pt_index": pt_index,
         "ref_stats": ref_stats,
+        "ref_pts": ref_pts,
         # 📵 دليل الأرقام لكل مرضى Medicolize (آخر سنة): آخر 10 أرقام → [الاسم، آخر يوم جه العيادة لأي خدمة] — المكالمة الفايتة تتقفل لو جه بعدها
         "ph_dir": _ph_dir(patients_all, today),
         # 📵 مواعيد اتحجزت آخر 62 يوم (نفس مدة سجل المكالمات) بالرقم (آخر 10 أرقام) → مهمة «مكالمة فايتة» تتقفل لو اتحجزله ميعاد بعد المكالمة

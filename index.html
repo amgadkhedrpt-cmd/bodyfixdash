@@ -13725,11 +13725,12 @@ function planNames(bkey){
   (PLAN_SHIFTS||[]).forEach(function(x){ var n=String(x.name||'').trim(); if(n&&typeof planNormName==='function') n=planNormName(n); if(n&&planShiftBr(x)===bkey){ here[n]=1; if(out.indexOf(n)<0) out.push(n); } });
   // أصحاب الأدوار في الفرع (الدقي: الصباحي / المسائي) + اللي جاية تغطي أو شغالة من الفرع ده النهارده
   var R=(typeof PLAN_ROLES!=='undefined'&&PLAN_ROLES[bkey])||{}; Object.keys(R).forEach(function(k){ var n=R[k]; if(n&&out.indexOf(n)<0) out.push(n); });
+  var DEFB={}, RD=(typeof PLAN_ROLES_DEF!=='undefined'&&PLAN_ROLES_DEF[bkey])||{}; Object.keys(RD).forEach(function(k){ var n=RD[k]; if(!n) return; DEFB[n]=1; if(out.indexOf(n)<0) out.push(n); });   // 👥 الأساسيين بتوع الفرع دايماً في اللستة (زي بسنت في الدقي)
   try{ var P=planTeam().p; Object.keys(P).forEach(function(n){ var x=P[n]; if(x&&(x.st==='cover'||x.st==='away')&&x.br===bkey){ here[n]=1; if(out.indexOf(n)<0) out.push(n); } }); }catch(e){}
   // سكرتيرات الفرع التاني (أصحاب أدوار هناك) ما يظهروش هنا — إلا لو جايين يغطوا النهارده
   var oth={}; if(typeof PLAN_ROLES!=='undefined') Object.keys(PLAN_ROLES).forEach(function(b){ if(b===bkey) return; var Ro=PLAN_ROLES[b]||{}; Object.keys(Ro).forEach(function(k){ if(Ro[k]) oth[Ro[k]]=1; }); });
   out=out.map(planNormName).filter(function(n,i,a){ return a.indexOf(n)===i&&planIsReg(n); });   // المسجّلين بس
-  return out.filter(function(n){ return here[n]||!oth[n]||Object.keys(R).some(function(k){ return R[k]===n; }); });
+  return out.filter(function(n){ return here[n]||DEFB[n]||!oth[n]||Object.keys(R).some(function(k){ return R[k]===n; }); });
 }
 function planNamesAll(){ var out=[]; planBR().forEach(function(b){ planNames(b.key).forEach(function(n){ if(out.indexOf(n)<0) out.push(n); }); }); return out; }
 function planAddName(n, bkey){
@@ -14825,7 +14826,7 @@ function planCashOwner(t){
 }
 /* نفس الشخص بأكتر من اسم (الخزنة بالاسم الكامل «Nada Abdel Razik» والخطة «Nada»): لو الاسم مش من أسامي الخطة وأول كلمة منه = اسم واحد بس في الخطة → ده هو */
 /* 👥 السكرتاريه المسجّلين بس = أصحاب الأدوار في الفرعين (الهرم: المشرف/الصباحي/عيادة 1/عيادة 2 · الدقي: الصباحي/المسائي) */
-function planRegistered(){ var out=[]; Object.keys(PLAN_ROLES||{}).forEach(function(b){ var R=PLAN_ROLES[b]||{}; Object.keys(R).forEach(function(k){ if(R[k]&&out.indexOf(R[k])<0) out.push(R[k]); }); }); return out; }
+function planRegistered(){ var out=[]; [PLAN_ROLES||{}, (typeof PLAN_ROLES_DEF!=='undefined'?PLAN_ROLES_DEF:{})].forEach(function(SRC){ Object.keys(SRC).forEach(function(b){ var R=SRC[b]||{}; Object.keys(R).forEach(function(k){ if(R[k]&&out.indexOf(R[k])<0) out.push(R[k]); }); }); }); return out; }   // + الـ 6 الأساسيين دايماً (لو حد غيّر الأدوار ما يختفوش)
 /* أي شكل لاسم مسجّلة (حروف صغيرة «mariam» · الاسم الكامل «Mariam Saad» من الخزنة) → اسمها المسجّل («Mariam») — من غير فرق بين الحرف الكبير والصغير */
 function planNormName(n){ n=String(n||'').trim(); if(!n) return n; var REG=planRegistered(), lo=n.toLowerCase();
   var ex=REG.filter(function(x){ return String(x).toLowerCase()===lo; })[0]; if(ex) return ex;

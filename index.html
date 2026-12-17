@@ -13779,7 +13779,7 @@ function planLoad(){
       if(pv===sv){ delete PLAN_PEND[id]; _pc++; return; }
       if(sv&&pv){ try{ var po=JSON.parse(pv), so=JSON.parse(sv); if(po&&so&&po.ts&&so.ts&&String(so.ts)>=String(po.ts)){ delete PLAN_PEND[id]; _pc++; } }catch(e){} }   // جهاز تاني حفظ نسخة أحدث → نسيبها وما نكتبش فوقها
       }); if(_pc) planPendSave(); }catch(e){}   // اللي لقيناه في الشيت بنفس القيمة = اتحفظ فعلاً
-    planPendApply(st);   // اللي لسه ما اتحفظش على الشيت يفضل ظاهر زي ما السكرتيرة سجلته
+    planPendApply(st); planAutoExpand(st);   // اللي لسه ما اتحفظش على الشيت يفضل ظاهر زي ما السكرتيرة سجلته
     PLAN_ST=st; PLAN_LOADED=true; PLAN_LOAD_AT=Date.now(); try{ localStorage.setItem('planSt',JSON.stringify(st)); localStorage.setItem('planNamesBr',JSON.stringify(PLAN_NAMES_BR)); }catch(e){}
     fin(); var typing=document.activeElement&&document.getElementById('planBox')&&document.getElementById('planBox').contains(document.activeElement)&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
     var _same=_ph&&_ph===planLoad._h&&Date.now()-(planLoad._r||0)<3*60000;
@@ -15407,13 +15407,38 @@ function planWa(k){
 function planNoteText(x,k){ var td=(ALERTS_DATA&&ALERTS_DATA.today)||'', a=(typeof AL_NOTES!=='undefined'&&AL_NOTES[alNoteId(x)])||{}, p=PLAN_ST[k]||{}; var t=(p.note||'').trim()||(String(a.at||'').slice(0,10)===td?(a.text||'').trim():''); return t?'📝 '+t:''; }
 var PLAN_TASKIDX={};
 function planMeta(t){ var g=(t.grp&&t.grp[0])||''; return {name:t.name||'', kind:(PLAN_GT[g]||['',''])[1], br:t.br||'', d:(ALERTS_DATA&&ALERTS_DATA.today)||''}; }
+/* 🪶 المهام اللي السيستم قفلها 🤖: بدل سطر لكل مهمة في الشيت (كان 3 من كل 4 سطور) — 4 سطور لكل فرع في اليوم
+   PLAN|autod|<يوم>|<فرع>|<0-3> = {d, br, m:{<مفتاح المهمة>:[وقت (دقايق base36), صاحبتها, اتعمل إيه]}}
+   وبعد التحميل بتتفك لـ PLAN_ST[مفتاح] = {s:'auto',...} زي الأول بالظبط (آخر نشاط · آخر مرة اتعمل · كومبليت). */
+var PLAN_AUTOD={}, PLAN_AUTOD_STR={};
+function planAutoChunk(k){ var h=0; for(var i=0;i<k.length;i++) h=(h*31+k.charCodeAt(i))>>>0; return h%4; }
+function planAutoExpand(st){ PLAN_AUTOD={}; PLAN_AUTOD_STR={};
+  Object.keys(st).forEach(function(ck){ if(ck.indexOf('autod|')!==0) return; var o=st[ck]; delete st[ck];
+    if(!o||typeof o!=='object'||!o.m) return; PLAN_AUTOD[ck]=o; try{ PLAN_AUTOD_STR[ck]=JSON.stringify(o); }catch(e){}
+    Object.keys(o.m).forEach(function(k){ var e=o.m[k]||[], cur=st[k];
+      if(cur&&cur.s&&cur.s!=='nr'&&cur.s!=='later') return;   // ✅ / رفض / 🤖 قديم: زي ما هو
+      var ms=parseInt(e[0],36)*60000, ts=ms?new Date(ms).toISOString():'';
+      var x={s:'auto', by:'السيستم', d:o.d, br:o.br, ts:ts, own:e[1]||'', what:e[2]||''};
+      if(ts) x.at=new Date(ms).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit',timeZone:'Africa/Cairo'});
+      if(cur&&cur.note){ x.note=cur.note; if(cur.nts) x.nts=cur.nts; if(cur.nby) x.nby=cur.nby; }
+      st[k]=x; }); }); }
 function planAutoSave(all){
-  if(!PLAN_LOADED) return; var n=0, at=new Date().toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'});
-  all.forEach(function(t){ if(n>=40||!t.sys) return; var st=PLAN_ST[t.key]; if(st&&(st.s==='auto'||st.s==='done')) return;
-    var o=Object.assign(planMeta(t),{s:'auto', by:'السيستم', at:at, ts:new Date().toISOString(), own:planNormName(planOwner(t,(t.grp||[])[0])||''), what:String(t.what||t.sys).replace(/<[^>]+>/g,'')});   // ts/own = إمتى السيستم شاف الشغل اتعمل على Medicolize ومين صاحبته
-    if(st&&st.note) o.note=st.note;
-    PLAN_ST[t.key]=o; planSaveRaw('PLAN|'+t.key, JSON.stringify(o)); n++; });
-  if(n) try{ localStorage.setItem('planSt',JSON.stringify(PLAN_ST)); }catch(e){}
+  if(!PLAN_LOADED) return; var td=(ALERTS_DATA&&ALERTS_DATA.today)||''; if(!td) return;
+  var at=new Date().toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'}), C={}, ch=0;
+  all.forEach(function(t){ if(!t.sys) return; var st=PLAN_ST[t.key];
+    if(st&&st.s==='done') return; if(st&&st.s==='auto'&&st.d&&st.d!==td) return;   // 🤖 من يوم تاني — اتحفظ قبل كده
+    if(!(st&&st.s==='auto')){
+      var o=Object.assign(planMeta(t),{s:'auto', by:'السيستم', at:at, ts:new Date().toISOString(), own:planNormName(planOwner(t,(t.grp||[])[0])||''), what:String(t.what||t.sys).replace(/<[^>]+>/g,'')});   // ts/own = إمتى السيستم شاف الشغل اتعمل على Medicolize ومين صاحبته
+      if(st&&st.note){ o.note=st.note; if(st.nts) o.nts=st.nts; if(st.nby) o.nby=st.nby; }
+      PLAN_ST[t.key]=st=o; ch=1; }
+    var ck='autod|'+td+'|'+(t.br||'')+'|'+planAutoChunk(t.key), cur=PLAN_AUTOD[ck];
+    if(cur&&cur.m&&cur.m[t.key]) return;
+    var c=C[ck]||(C[ck]=JSON.parse(JSON.stringify(cur||{d:td, br:t.br||'', m:{}})));
+    var ms=Date.parse(st.ts||'')||Date.now();
+    c.m[t.key]=[Math.round(ms/60000).toString(36), st.own||'', String(st.what||'').replace(/\s+/g,' ').trim().slice(0,40)]; });
+  Object.keys(C).forEach(function(ck){ var v=JSON.stringify(C[ck]); if(v===PLAN_AUTOD_STR[ck]) return;
+    PLAN_AUTOD[ck]=C[ck]; PLAN_AUTOD_STR[ck]=v; planSaveRaw('PLAN|'+ck, v); });
+  if(ch) try{ localStorage.setItem('planSt',JSON.stringify(PLAN_ST)); }catch(e){}
 }
 var PLAN_SUM_LAST='', PLAN_SUM_AT=0;
 /* للمزامنة بالليل (digest.py بيفتح الصفحة ويناديها): الملخص + كل اللي اتعمل بالتفصيل */

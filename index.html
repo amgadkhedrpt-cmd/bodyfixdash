@@ -13101,6 +13101,18 @@ function sumRenewCards(D,isT,F,TO,today,perLbl,inb,card,ptRow,pct,tD,tN,tRows,TA
     lst('need','⚠️ اتقيّم ومحتاج قرار','var(--r)')+lst('renewNo','❌ قال هيجدد وما جددش','var(--r)')+lst('gone','❌ مشي من غير تقييم أو قرار','var(--r)')+
     lst('renew','✅ هيجدد','var(--g)')+lst('paidNo','💳 جدد من غير ما يتسجّل','var(--g)')+lst('think','🤔 هيفكر','#f59e0b')+lst('stop','🛑 هيوقف','var(--r)')+lst('wait','⏳ لسه ما اتقيّمش','var(--mute)'),
     (G.need.length+G.renewNo.length+G.gone.length)?'#f59e0b':'');
+  /* 🎯 مكتبي بس: التجديد بشكل أبسط — نسبة اللي جددوا + 3 سطور (جددوا · لسه ممكن · مش هيجددوا) + الغلطات · دوسة = الأسامي */
+  if(SUM_CAP&&tot){
+    var gN=G.renew.length+G.paidNo.length, yN=G.think.length+G.need.length+G.wait.length, rN=G.stop.length+G.renewNo.length+G.gone.length, mN=G.renewNo.length+G.gone.length, P=function(n){ return Math.round(n*100/tot); };
+    var sec=function(ic,t,n,c,sub,body){ return '<details style="border-top:1px solid var(--brd);padding:5px 0"><summary style="cursor:pointer;font-size:.66rem;font-weight:800;list-style:none;display:flex;justify-content:space-between;gap:8px"><span>'+ic+' '+t+(sub?' <span style="color:var(--mute);font-weight:400;font-size:.56rem">'+sub+'</span>':'')+'</span><b style="color:'+c+';font-size:.78rem">'+n+'</b></summary>'+(n?body:'<div style="font-size:.6rem;color:var(--mute)">مفيش</div>')+'</details>'; };
+    var bar='<div style="display:flex;height:9px;border-radius:6px;overflow:hidden;margin:6px 0;background:var(--brd)"><div style="width:'+P(gN)+'%;background:var(--g)"></div><div style="width:'+P(yN)+'%;background:#f59e0b"></div><div style="width:'+P(rN)+'%;background:var(--r)"></div></div>';
+    c2=card('rnok','🔁','التجديد — '+alEsc(wl), P(gN)+'%', 'جددوا '+gN+' من '+tot+' · ⏳ لسه ممكن '+yN+' · ❌ مش هيجددوا '+rN+(mN?' · ⚠️ غلطات '+mN:''),
+      bar+sec('✅','جددوا',gN,'var(--g)','',lst('renew','✅ قال هيجدد وجدد','var(--g)')+lst('paidNo','💳 جدد من غير ما يتسجّل','var(--g)'))+
+      sec('⏳','لسه ممكن يجددوا',yN,'#f59e0b','— محتاجين مكالمة / قرار',lst('need','⚠️ اتقيّم ومحتاج قرار','#f59e0b')+lst('think','🤔 هيفكر','#f59e0b')+lst('wait','⏳ لسه ما اتقيّمش','var(--mute)'))+
+      sec('❌','مش هيجددوا',rN,'var(--r)','',lst('stop','🛑 هيوقف','var(--r)')+lst('renewNo','❌ قال هيجدد وما جددش','var(--r)')+lst('gone','❌ مشي من غير تقييم أو قرار','var(--r)'))+
+      sec('⚠️','غلطات',mN,mN?'var(--r)':'var(--g)','— قال هيجدد وما جددش '+G.renewNo.length+' · مشي من غير تقييم '+G.gone.length,lst('renewNo','❌ قال هيجدد وما جددش','var(--r)')+lst('gone','❌ مشي من غير تقييم أو قرار','var(--r)'))+
+      '<div style="font-size:.54rem;color:var(--mute);margin-top:4px">اللي خلّصوا باقتهم أو اتقيّموا في الفترة · دوسي على أي سطر = الأسامي</div>',
+      P(gN)>=60?'var(--g)':P(gN)>=40?'#f59e0b':'var(--r)'); }
   return c1+c2;
 }
 /* ══ 🏖️ تأثير الغياب: دكتور أو أكتر · من يوم لحد يوم ══
@@ -18050,7 +18062,7 @@ function mkRender0(){
   var r1=function(x){ return Math.round(x*10)/10; };
   secs.push({t:'📈 الاستمرار والتشغيل', rows:[
     {k:'rnev', l:'📋 تقييم الجلسة الأخيرة في وقته<br><span style="color:var(--mute);font-size:.58rem">من أول الشهر · الباقات اللي خلصت</span>', cells:MK_BRS.map(function(b){ return capM(b[0],'rnev'); }), det:function(){ return detM('rnev'); }},
-    {k:'rnok', l:'🔁 نتيجة التقييم والتجديد<br><span style="color:var(--mute);font-size:.58rem">من أول الشهر · هيجدد وجدد / هيفكر / هيوقف / محتاج قرار / ما جددش</span>', cells:MK_BRS.map(function(b){ return capM(b[0],'rnok'); }), det:function(){ return detM('rnok'); }},
+    {k:'rnok', l:'🔁 التجديد<br><span style="color:var(--mute);font-size:.58rem">من أول الشهر · نسبة اللي جددوا من اللي خلّصوا باقتهم</span>', cells:MK_BRS.map(function(b){ return capM(b[0],'rnok'); }), det:function(){ return detM('rnok'); }},
     {k:'early', l:'📉 وقفوا بدري', cells:MK_BRS.map(function(b){ return capCell(b[0],'early'); }), det:function(){ return capDet('early'); }},
     {k:'imp', l:'⭐ مهم تشوفهم النهارده', cells:MK_BRS.map(function(b){ var L=IMP[b[0]]||[]; if(!L.length) return cell('—'); var op=L.filter(function(x){ return x._g!=='done'; }), ne=op.filter(function(x){ return x._t&&x._t.noeval; }).length, nw=op.filter(function(x){ return x._g==='now'; }).length;
         return cell(op.length+' فاضل', 'من '+L.length+(ne?' · آخر جلسة ومالوش تقييم '+ne:'')+(nw?' · 🟢 جوه دلوقتي '+nw:''), ne?'var(--r)':op.length?'#a78bfa':'var(--g)'); }),

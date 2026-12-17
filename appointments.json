@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-17T14:55:37.941686+00:00",
+  "last_updated": "2026-12-17T15:08:11.366727+00:00",
   "total": 23000,
   "appointments": [
     {
@@ -9099,6 +9099,30 @@
       }
     },
     {
+      "id": "1e3a2688-318f-4189-8f2f-af34b18e1e91",
+      "start": "2026-12-24T16:00:00.000Z",
+      "end": "2026-12-24T16:30:00.000Z",
+      "status": "Waiting List",
+      "status_en": "WAITING",
+      "type": "متابعه",
+      "createdAt": "2026-12-17T15:03:49.260Z",
+      "room": "Waiting list",
+      "doctor": {
+        "name": "Follow up",
+        "color": null
+      },
+      "branch": {
+        "name": "BODYFIX Center"
+      },
+      "patient": {
+        "id": "57bdf790-bc6d-4fb7-bc34-39a02d1c01db",
+        "firstName": "نور سيد محمد",
+        "lastName": "بخاطرو",
+        "phoneNumber": "+2_01153715543",
+        "phoneNumber2": "+2_01020658989"
+      }
+    },
+    {
       "id": "ca4488dd-d7bc-404a-9e67-be9a160c0cf0",
       "start": "2026-12-24T15:45:00.000Z",
       "end": "2026-12-24T16:00:00.000Z",
@@ -11977,30 +12001,6 @@
         "phoneNumber": "+2_01066781707",
         "phoneNumber2": ""
       }
-    },
-    {
-      "id": "2f6a0f2d-14a5-46a5-aa06-ca17d3b26cde",
-      "start": "2026-12-23T10:45:00.000Z",
-      "end": "2026-12-23T11:00:00.000Z",
-      "status": "Open",
-      "status_en": "OPEN",
-      "type": "متابعة تغذيه",
-      "createdAt": "2026-12-16T11:19:20.746Z",
-      "room": "Office 2",
-      "doctor": {
-        "name": "Dr. Alaa Harfoush",
-        "color": "#ff04a3"
-      },
-      "branch": {
-        "name": "BODYFIX Center"
-      },
-      "patient": {
-        "id": "0d3965db-52c7-4ef0-af9a-4e1584ca4c40",
-        "firstName": "مديحة صلاح الدين عبد الخالق",
-        "lastName": "رجب",
-        "phoneNumber": "+2_01093022239",
-        "phoneNumber2": ""
-      }
     }
   ],
   "analysis": {
@@ -12469,13 +12469,14 @@
             "branch": "FIX ZONE",
             "patient": "فرحة السيد عبد الواحد السيد",
             "phone": "+2_01016484150",
-            "note": "8:00 تم الاتصال مرتين ولم يتم الرد"
+            "note": "8:00 تم الاتصال مرتين ولم يتم الرد",
+            "reason": "تعبانه وهتوقف اسبوع"
           },
           {
             "id": "9b4fffd8-ba06-44f1-b833-cf41cbf15882",
             "start": "2026-12-17T14:00:00.000Z",
             "end": "2026-12-17T14:30:00.000Z",
-            "status": "Checked In",
+            "status": "Completed",
             "type": "تيكار",
             "doctor": "Abeer",
             "branch": "FIX ZONE",
@@ -12487,7 +12488,7 @@
             "id": "92512f16-74fe-4d2d-9671-2e32bbc572ac",
             "start": "2026-12-17T13:00:00.000Z",
             "end": "2026-12-17T14:30:00.000Z",
-            "status": "In Progress",
+            "status": "Completed",
             "type": "جلسة علاج طبيعي",
             "doctor": "Abeer",
             "branch": "FIX ZONE",
@@ -12504,7 +12505,8 @@
             "branch": "FIX ZONE",
             "patient": "ماجده عبدالصبور عبد ربه المحسناوي",
             "phone": "+20_1008894833",
-            "note": "عايزة تيجي الساعة 2 عشان تعمل اعادة تقييم"
+            "note": "عايزة تيجي الساعة 2 عشان تعمل اعادة تقييم",
+            "reason": "اجلتها للاحد عشان عايزة تعمل تقييم مع الدكتور وعشان الجو برد كمان"
           },
           {
             "id": "48f9a1b5-389c-4cdf-bf8b-2df295599972",
@@ -12526,7 +12528,8 @@
             "doctor": "Abeer",
             "branch": "FIX ZONE",
             "patient": "هدي نجاح الدين محمد",
-            "phone": "+2_01006640999"
+            "phone": "+2_01006640999",
+            "reason": "عندها ميعاد دكتور تاني بكرة وهاتيجي في ميعادها يوم الثلاثاء القادم"
           },
           {
             "id": "4bceb6db-0804-4014-9d75-07a70926534b",
@@ -12559,7 +12562,8 @@
             "doctor": "Abeer",
             "branch": "BODYFIX Center",
             "patient": "يارا طارق محمود عزب",
-            "phone": "+20_1125279511"
+            "phone": "+20_1125279511",
+            "reason": "هتيجى السبت"
           },
           {
             "id": "e39430a2-c72f-4321-96e0-0f4e2247f6e8",
@@ -12637,7 +12641,8 @@
             "doctor": "Abeer",
             "branch": "FIX ZONE",
             "patient": "فرحة السيد عبد الواحد السيد",
-            "phone": "+2_01016484150"
+            "phone": "+2_01016484150",
+            "reason": "عندها دور برد شديد ومش هاتقدر تيجي"
           },
           {
             "id": "d401a75e-1f6a-4742-a9fa-b40a14e62d5f",
@@ -12715,7 +12720,8 @@
             "doctor": "Abeer",
             "branch": "BODYFIX Center",
             "patient": "قبله عبدالله حسين عمر",
-            "phone": "+967_777122361"
+            "phone": "+967_777122361",
+            "reason": "تعبت فجاه"
           },
           {
             "id": "7537dbd0-f1c1-4cfc-b06f-cbc49e3fe907",
@@ -12726,7 +12732,8 @@
             "doctor": "Abeer",
             "branch": "BODYFIX Center",
             "patient": "رضوي محمد حملي مصطفي",
-            "phone": "+2_01018388655"
+            "phone": "+2_01018388655",
+            "reason": "تعبانه"
           },
           {
             "id": "738487c7-041a-4578-b58d-587fe3a0a02e",
@@ -12805,7 +12812,8 @@
             "doctor": "Abeer",
             "branch": "FIX ZONE",
             "patient": "فرحة السيد عبد الواحد السيد",
-            "phone": "+2_01016484150"
+            "phone": "+2_01016484150",
+            "reason": "عندها برد مش هتقدر تيجي"
           },
           {
             "id": "10e3cf7a-9c4a-4301-88d7-d5837216d69d",
@@ -12861,7 +12869,8 @@
             "branch": "FIX ZONE",
             "patient": "ماجده عبدالصبور عبد ربه المحسناوي",
             "phone": "+20_1008894833",
-            "note": "مش بترد 6:08 / مش بترد 7:06"
+            "note": "مش بترد 6:08 / مش بترد 7:06",
+            "reason": "هاتيجي الخميس عشان الجو يكون اتعدل شوية"
           },
           {
             "id": "fb82bf6e-f1dc-4d6a-adb6-73225b9112d7",
@@ -12872,7 +12881,8 @@
             "doctor": "Abeer",
             "branch": "BODYFIX Center",
             "patient": "فاطمه عيد بيومي محمد",
-            "phone": "+2_01123722885"
+            "phone": "+2_01123722885",
+            "reason": "حصلها ظرف مفاجى و هى هنا ف المركز"
           },
           {
             "id": "4664e3b0-d5f4-470b-9891-ffb2bcb64e07",
@@ -12950,7 +12960,8 @@
             "branch": "BODYFIX Center",
             "patient": "اميمه جمال محمد الشناوي",
             "phone": "+2_01005671950",
-            "note": "مش بترد مش بترد 7.08 تمفيش واتس اب"
+            "note": "مش بترد مش بترد 7.08 تمفيش واتس اب",
+            "reason": "تعبانه"
           },
           {
             "id": "42a0f3ff-466a-42c4-9f6f-bd4ffa369be0",
@@ -13006,7 +13017,8 @@
             "doctor": "Abeer",
             "branch": "FIX ZONE",
             "patient": "انيسة عبده محمد غانم",
-            "phone": "+2_01038491757"
+            "phone": "+2_01038491757",
+            "reason": "عندهم ظروف تمنعهم من الحضور دلوقتي وهاتكلمنا لما تقدر تيجي عشان تكمل الجلسات هي وابنها"
           },
           {
             "id": "3bb61c8c-dbf8-45db-9dcd-293469e08a45",
@@ -13028,7 +13040,8 @@
             "doctor": "Abeer",
             "branch": "FIX ZONE",
             "patient": "عائشه محمد اسماعيل محمد",
-            "phone": "+44_7898717200"
+            "phone": "+44_7898717200",
+            "reason": "هتعمل شوك ويف فقط"
           },
           {
             "id": "9cec7ea4-7b18-420c-b6ee-f690a041d005",
@@ -13040,7 +13053,8 @@
             "branch": "FIX ZONE",
             "patient": "ماجده عبدالصبور عبد ربه المحسناوي",
             "phone": "+20_1008894833",
-            "note": "لو ينفع نبدل الموعد يكون 2 بدل امل"
+            "note": "لو ينفع نبدل الموعد يكون 2 بدل امل",
+            "reason": "عندها مشوار مش هتقدر تيجي وعندها برد"
           },
           {
             "id": "6ebafef3-79cc-4e1a-bd21-bf4668d55732",
@@ -15423,7 +15437,8 @@
             "doctor": "Ahmad Abdelazim",
             "branch": "BODYFIX Center",
             "patient": "فكري احمد احمد علي",
-            "phone": "+967_775281541"
+            "phone": "+967_775281541",
+            "reason": "في المستشفي"
           },
           {
             "id": "e8cb72d4-e885-4b1b-8d72-7032e643fc38",
@@ -15546,7 +15561,8 @@
             "doctor": "Ahmad Abdelazim",
             "branch": "BODYFIX Center",
             "patient": "مهاب محمد عزت محمد",
-            "phone": "+2_01123732007"
+            "phone": "+2_01123732007",
+            "reason": "مش هيقدر يجي"
           },
           {
             "id": "d1737f47-d137-4fb8-be19-39f578477c1a",
@@ -15570,7 +15586,8 @@
             "branch": "BODYFIX Center",
             "patient": "محمد محسن حسين المجوحي",
             "phone": "+967_734592470",
-            "note": "نشوف هيجدد ولا لا"
+            "note": "نشوف هيجدد ولا لا",
+            "reason": "فالمستشفي هيجي بكره"
           },
           {
             "id": "d22c0452-504b-481e-ad2e-30c188a18b11",
@@ -15582,7 +15599,8 @@
             "branch": "BODYFIX Center",
             "patient": "مؤمن احمد مدني عبد الماجد",
             "phone": "+20_1105237075",
-            "note": "مغلق مغلق 7.45 تم ارسال واتس اب //تم خصم الجلسه بسبب الالغاء المفاجئ"
+            "note": "مغلق مغلق 7.45 تم ارسال واتس اب //تم خصم الجلسه بسبب الالغاء المفاجئ",
+            "reason": "مش هيقدر يجي"
           },
           {
             "id": "2b1b7ca5-0df9-4e6d-a85f-544c5668547e",
@@ -15648,7 +15666,8 @@
             "doctor": "Ahmad Abdelazim",
             "branch": "BODYFIX Center",
             "patient": "جبران محمد عبد الله البوصي",
-            "phone": "+2_01067204486"
+            "phone": "+2_01067204486",
+            "reason": "قريب هيدخلوا مكانوا"
           },
           {
             "id": "d7d746f8-86f5-45a4-827d-5a3ad385f348",
@@ -15693,7 +15712,8 @@
             "doctor": "Ahmad Abdelazim",
             "branch": "BODYFIX Center",
             "patient": "اسامه صالح قاسم المنصب",
-            "phone": "+2_01069214274"
+            "phone": "+2_01069214274",
+            "reason": "ف المستشفي"
           },
           {
             "id": "338020ca-dad9-4080-9360-ce6a6e81e5f2",
@@ -19543,7 +19563,8 @@
             "doctor": "Amal Hussein",
             "branch": "FIX ZONE",
             "patient": "مني سالم عبد الله باوزير",
-            "phone": "+2_01152523128"
+            "phone": "+2_01152523128",
+            "reason": "مش هتقدر تيجي بكرا"
           },
           {
             "id": "512e60f0-0e85-454c-bebc-fa67b94f25d5",
@@ -19679,7 +19700,8 @@
             "doctor": "Amal Hussein",
             "branch": "FIX ZONE",
             "patient": "سميره راشد محمد ثابت",
-            "phone": "+967_733826643"
+            "phone": "+967_733826643",
+            "reason": "تعبانه مش هتقدر تيجي"
           },
           {
             "id": "633aa124-b3dc-43a2-b695-99666ae2bdd2",
@@ -19701,7 +19723,8 @@
             "doctor": "Amal Hussein",
             "branch": "FIX ZONE",
             "patient": "هبه محمد النوبي فاضل",
-            "phone": "+2_01005649003"
+            "phone": "+2_01005649003",
+            "reason": "هانأجلها ليوم السبت عشان تعبانة"
           },
           {
             "id": "7763ce85-c366-4c28-a7d3-f0f4af4b4203",
@@ -24465,7 +24488,7 @@
         ]
       },
       "Anas Abdelwahab": {
-        "total": 291,
+        "total": 290,
         "appointments": [
           {
             "id": "875f9604-0931-40e3-8b3f-1e57c1cb77a9",
@@ -24520,7 +24543,8 @@
             "doctor": "Anas Abdelwahab",
             "branch": "BODYFIX Center",
             "patient": "ادم احمد عبده جند",
-            "phone": "+1_6625872332"
+            "phone": "+1_6625872332",
+            "reason": "مسافر"
           },
           {
             "id": "f44244fc-8dbb-4e94-bda3-b81f27136d77",
@@ -27656,22 +27680,11 @@
             "branch": "BODYFIX Center",
             "patient": "ريان احمد حزام احمد",
             "phone": "+2_01093034669"
-          },
-          {
-            "id": "56eb281b-601f-4606-8de6-003a7231b10d",
-            "start": "2026-08-30T17:00:00.000Z",
-            "end": "2026-08-30T17:30:00.000Z",
-            "status": "Completed",
-            "type": "كشف علاج طبيعي",
-            "doctor": "Anas Abdelwahab",
-            "branch": "BODYFIX Center",
-            "patient": "اسماء عفيف سعيد يحي",
-            "phone": "+2_01508433001"
           }
         ]
       },
       "Anwar Essam": {
-        "total": 136,
+        "total": 135,
         "appointments": [
           {
             "id": "246e5d2b-bf4b-44bf-8c2f-c41564faa274",
@@ -29157,22 +29170,11 @@
             "branch": "BODYFIX Center",
             "patient": "انس عبد العزيز محمد الطيري",
             "phone": "+2_01158985461"
-          },
-          {
-            "id": "4793f897-f723-472b-801e-5efa772b4199",
-            "start": "2026-08-30T17:00:00.000Z",
-            "end": "2026-08-30T18:00:00.000Z",
-            "status": "Completed",
-            "type": "جلسة علاج طبيعي",
-            "doctor": "Anwar Essam",
-            "branch": "BODYFIX Center",
-            "patient": "وضاح سالم احمدالهيثمي",
-            "phone": "+2_01042881437"
           }
         ]
       },
       "Ashraqat": {
-        "total": 192,
+        "total": 191,
         "appointments": [
           {
             "id": "82645666-f4d8-4b00-883f-ffc5ff81146c",
@@ -31274,17 +31276,6 @@
             "branch": "BODYFIX Center",
             "patient": "عبير على عيد منصور",
             "phone": "+2_01000205949"
-          },
-          {
-            "id": "46e7bd75-fe67-403e-9079-73d1b7e8534f",
-            "start": "2026-08-30T17:00:00.000Z",
-            "end": "2026-08-30T18:00:00.000Z",
-            "status": "Completed",
-            "type": "جلسة علاج طبيعي",
-            "doctor": "Ashraqat",
-            "branch": "BODYFIX Center",
-            "patient": "رغد هاشم جبار الموسوى",
-            "phone": "+2_01062706723"
           }
         ]
       },
@@ -31316,7 +31307,7 @@
         ]
       },
       "Dina Ahmad": {
-        "total": 372,
+        "total": 371,
         "appointments": [
           {
             "id": "7f3ffbb1-50fa-4d41-95f6-b379bf82f0ed",
@@ -31591,7 +31582,8 @@
             "doctor": "Dina Ahmad",
             "branch": "BODYFIX Center",
             "patient": "هناء ابراهيم ابراهيم مرزوق",
-            "phone": "+2_01007767776"
+            "phone": "+2_01007767776",
+            "reason": "هتيجى السبت"
           },
           {
             "id": "63649216-69fd-4347-b1ea-d54975e93000",
@@ -31602,7 +31594,8 @@
             "doctor": "Dina Ahmad",
             "branch": "BODYFIX Center",
             "patient": "صفاء عبد العظيم توفيق ابراهيم",
-            "phone": "+2_01009938972"
+            "phone": "+2_01009938972",
+            "reason": "عندها استشاره عند دكتور القلب"
           },
           {
             "id": "2a41011f-3435-4d56-9158-3444647b7688",
@@ -31635,7 +31628,8 @@
             "doctor": "Dina Ahmad",
             "branch": "BODYFIX Center",
             "patient": "سمانه عزيز سمعان شحاته",
-            "phone": "+20_1277124594"
+            "phone": "+20_1277124594",
+            "reason": "هتيجى الثلاثاء"
           },
           {
             "id": "08b105c5-6036-4922-a25b-f51742d59c92",
@@ -31758,7 +31752,8 @@
             "doctor": "Dina Ahmad",
             "branch": "BODYFIX Center",
             "patient": "جميلة عنتر عدلان عامر",
-            "phone": "+2_01222649123"
+            "phone": "+2_01222649123",
+            "reason": "حصل ظرف خاص"
           },
           {
             "id": "65e67bf4-9cc3-4a4f-97ad-4f23eec44b09",
@@ -31770,7 +31765,8 @@
             "branch": "BODYFIX Center",
             "patient": "جميلة عنتر عدلان عامر",
             "phone": "+2_01222649123",
-            "note": "مش بترد /مش بترد"
+            "note": "مش بترد /مش بترد",
+            "reason": "حصل ظرف خاص"
           },
           {
             "id": "62f8fc98-fa10-4a69-9f8b-50e056e22c09",
@@ -31781,7 +31777,8 @@
             "doctor": "Dina Ahmad",
             "branch": "BODYFIX Center",
             "patient": "هناء ابراهيم ابراهيم مرزوق",
-            "phone": "+2_01007767776"
+            "phone": "+2_01007767776",
+            "reason": "الغاء الموعد"
           },
           {
             "id": "1e62eae4-edcb-4ad5-8713-14d64f255ccc",
@@ -34746,7 +34743,8 @@
             "doctor": "Doaa Tarek",
             "branch": "FIX ZONE",
             "patient": "انيسة عبده محمد غانم",
-            "phone": "+2_01038491757"
+            "phone": "+2_01038491757",
+            "reason": "تعبانه مش هتقدر تيجي"
           },
           {
             "id": "a690bd71-83f0-4221-9cae-e30a8136dd11",
@@ -34757,7 +34755,8 @@
             "doctor": "Doaa Tarek",
             "branch": "FIX ZONE",
             "patient": "افراح صالح ناجي مهدي",
-            "phone": "+2_01505666648"
+            "phone": "+2_01505666648",
+            "reason": "مش هتقدر تيجي"
           },
           {
             "id": "e7da8722-c1a6-4e22-b7cf-0bf3e4c55b08",
@@ -34882,7 +34881,8 @@
             "branch": "FIX ZONE",
             "patient": "نيفين سعيد حسين",
             "phone": "+20_1099381459",
-            "note": "عندها برد وهاتأكد عليا بكرة  /مش بترد12:48/مرتين /مش بترد 12:59/مش بترد 2:55/تم ارسال واتساب بالغاء الموعد لعدم الرد"
+            "note": "عندها برد وهاتأكد عليا بكرة  /مش بترد12:48/مرتين /مش بترد 12:59/مش بترد 2:55/تم ارسال واتساب بالغاء الموعد لعدم الرد",
+            "reason": "الغاء لعدم الرد"
           },
           {
             "id": "0561f46d-84c8-421d-848c-e0e361ceb626",
@@ -37953,7 +37953,8 @@
             "doctor": "Dr Amgad Khedr",
             "branch": "BODYFIX Center",
             "patient": "سماح سعيد ممدوح مرجان",
-            "phone": "+2_01010052027"
+            "phone": "+2_01010052027",
+            "reason": "ااتأخرت ومشيت"
           },
           {
             "id": "8f5a6e3f-d059-435a-baee-f1950be7d5d9",
@@ -38234,7 +38235,8 @@
             "doctor": "Dr Amgad Khedr",
             "branch": "BODYFIX Center",
             "patient": "سليم عبده صالح الدفعي",
-            "phone": "+2_01016883959"
+            "phone": "+2_01016883959",
+            "reason": "hg];الدكتور اتأخر"
           },
           {
             "id": "45b51223-e3c3-4310-a0db-d50914489ffb",
@@ -38335,7 +38337,8 @@
             "doctor": "Dr Amgad Khedr",
             "branch": "BODYFIX Center",
             "patient": "عاطف ربيع عوض جرجس",
-            "phone": "+2_01229233015"
+            "phone": "+2_01229233015",
+            "reason": "تعبان"
           },
           {
             "id": "75e93be4-0637-4a1c-b4d7-4a36a7511ffb",
@@ -38370,7 +38373,8 @@
             "doctor": "Dr Amgad Khedr",
             "branch": "BODYFIX Center",
             "patient": "جمانه محمود محمد احمد",
-            "phone": "+20_1065630654"
+            "phone": "+20_1065630654",
+            "reason": "هنشوف موعد مناسب"
           },
           {
             "id": "2a47daf1-cdbb-4e6a-86e0-edf4ca50e556",
@@ -38381,7 +38385,8 @@
             "doctor": "Dr Amgad Khedr",
             "branch": "BODYFIX Center",
             "patient": "صفاء محمد محمد الحنفي",
-            "phone": "+2_01067655474"
+            "phone": "+2_01067655474",
+            "reason": "اعتذرت علي الواتساب بوت"
           },
           {
             "id": "0cbe9fcd-fce9-483b-8561-ac0d3c49c6ec",
@@ -38416,7 +38421,8 @@
             "branch": "BODYFIX Center",
             "patient": "عمر عبدالرحمن امين عرابي",
             "phone": "+20_1014791279",
-            "note": "لازم جلسه بعد الكشف"
+            "note": "لازم جلسه بعد الكشف",
+            "reason": "هيبعتلنا ع الواتساب هييجي امتى"
           },
           {
             "id": "a2b691dd-b35e-4ef8-8c04-8a2a37a578e6",
@@ -38450,7 +38456,8 @@
             "doctor": "Dr Amgad Khedr",
             "branch": "BODYFIX Center",
             "patient": "محمد محمد محمد مدهش",
-            "phone": "+2_01014764229"
+            "phone": "+2_01014764229",
+            "reason": "اعتذر"
           },
           {
             "id": "9f9009ca-806c-4c98-9804-c116ae27192b",
@@ -38507,7 +38514,8 @@
             "doctor": "Dr Amgad Khedr",
             "branch": "BODYFIX Center",
             "patient": "صفاء عبد العظيم توفيق ابراهيم",
-            "phone": "+2_01009938972"
+            "phone": "+2_01009938972",
+            "reason": "الغاء الموعد"
           },
           {
             "id": "79d47e21-c75b-45cd-b658-7104272d2fbd",
@@ -38704,7 +38712,8 @@
             "doctor": "Dr Amgad Khedr",
             "branch": "BODYFIX Center",
             "patient": "عبد الرحمن مثني ابوبكر",
-            "phone": "+967_776169436"
+            "phone": "+967_776169436",
+            "reason": "دكتور العظام قال يكمل"
           },
           {
             "id": "09d78fd7-8fe9-4b9d-ac1d-9551ccbd3618",
@@ -38716,7 +38725,8 @@
             "branch": "BODYFIX Center",
             "patient": "محمود احمد عبيد حمد",
             "phone": "+2_01278479807",
-            "note": "لازم دكتور امجدد يشوفوا ضرووري قبل الجلسه"
+            "note": "لازم دكتور امجدد يشوفوا ضرووري قبل الجلسه",
+            "reason": "اتوفى"
           },
           {
             "id": "24192145-cb5c-4fc6-ac72-addbdeb549da",
@@ -38833,7 +38843,8 @@
             "doctor": "Dr Amgad Khedr",
             "branch": "BODYFIX Center",
             "patient": "عبد الوهاب قاسم احمد الحبيشي",
-            "phone": "+966_556571548"
+            "phone": "+966_556571548",
+            "reason": "اعتذر"
           },
           {
             "id": "8178fbd4-52c2-4f22-b3e7-bb683f7819bb",
@@ -38960,7 +38971,8 @@
             "doctor": "Dr Amgad Khedr",
             "branch": "BODYFIX Center",
             "patient": "عبير رياض عبد العزيز رياض",
-            "phone": "+2_01011980710"
+            "phone": "+2_01011980710",
+            "reason": "الجلسه الجايه"
           },
           {
             "id": "21fd7f7b-7aee-4b0d-a889-77966ba24f61",
@@ -38971,7 +38983,8 @@
             "doctor": "Dr Amgad Khedr",
             "branch": "BODYFIX Center",
             "patient": "عدي راجح عبد الحميد محمد",
-            "phone": "+2_01013800003"
+            "phone": "+2_01013800003",
+            "reason": "يومالخميس"
           },
           {
             "id": "c24cb4e5-840c-4e00-882d-634fcc2f4523",
@@ -39029,7 +39042,8 @@
             "doctor": "Dr Amgad Khedr",
             "branch": "FIX ZONE",
             "patient": "عمر عبده ابراهيم حسين",
-            "phone": "+967_784336920"
+            "phone": "+967_784336920",
+            "reason": "عنده ميعاد مع الدكتور المعالج له وهايجي بعد بكرة"
           },
           {
             "id": "334e8dd1-4d55-470e-85b3-d05b1b4ad171",
@@ -39123,7 +39137,8 @@
             "branch": "FIX ZONE",
             "patient": "محمد عز الدين محمد محمد",
             "phone": "+2_  01119873530",
-            "note": "مش بيرد 8:37 / مش بيرد 9:29 / مش بيرد 10:48 //10:08am  مبيردش/مبيردش//12:19 مبيردش"
+            "note": "مش بيرد 8:37 / مش بيرد 9:29 / مش بيرد 10:48 //10:08am  مبيردش/مبيردش//12:19 مبيردش",
+            "reason": "لسه معملش اشعة الرنين وقال اول لما يعملها هيبلغنا"
           },
           {
             "id": "2230bb69-b927-45fc-9988-4e9dbc3b96c4",
@@ -39146,7 +39161,8 @@
             "branch": "FIX ZONE",
             "patient": "نادر حاتم عوض عبد الوهاب",
             "phone": "+20_1015596436",
-            "note": "مغلق 5:56"
+            "note": "مغلق 5:56",
+            "reason": "عنده شيفت في المستشفي وضغط شغل وهايكلمنا بعدين يحدد مياعد تاني"
           },
           {
             "id": "45facb24-b305-49dd-98a5-1de66a47854b",
@@ -39158,7 +39174,8 @@
             "branch": "FIX ZONE",
             "patient": "احمد محمد توفيق السوطري",
             "phone": "+2_01069140768",
-            "note": "بلغته انه ربع ساعة ويطلع وقالي تمام 6:30 / مش بيرد 8:59"
+            "note": "بلغته انه ربع ساعة ويطلع وقالي تمام 6:30 / مش بيرد 8:59",
+            "reason": "أجل الميعاد لبكرة عشان مش قادر يدوس علي رجله"
           },
           {
             "id": "78cd248c-f13c-45cd-971d-abcda55c5538",
@@ -39181,7 +39198,8 @@
             "doctor": "Dr Amgad Khedr",
             "branch": "FIX ZONE",
             "patient": "مدين عادل شاعر العبسي",
-            "phone": "+60_186655713"
+            "phone": "+60_186655713",
+            "reason": "عنده مشوار بكرة ومش هايقدر يجي"
           },
           {
             "id": "988f535f-0128-4116-8bae-57019580f5fa",
@@ -39226,7 +39244,8 @@
             "doctor": "Dr Amgad Khedr",
             "branch": "FIX ZONE",
             "patient": "مسك عبد الفتاح محمد المسني",
-            "phone": "+2_01035143246"
+            "phone": "+2_01035143246",
+            "reason": "عندها علاجي مائي بكرة وهاتبدأ جلساتها من الاسبوع القادم"
           },
           {
             "id": "29d0c797-2815-4847-b9f5-f4b99f4a2309",
@@ -39283,7 +39302,8 @@
             "branch": "FIX ZONE",
             "patient": "هنا عبدالرحمن محمد الاعصر",
             "phone": "+2_01289224906",
-            "note": "مغلق//"
+            "note": "مغلق//",
+            "reason": "مش هتقدر تيجي"
           },
           {
             "id": "5a53de37-255c-4f1d-a586-adb30a132b0e",
@@ -39295,7 +39315,8 @@
             "branch": "FIX ZONE",
             "patient": "ايمان سيد منصور عبد الظاهر",
             "phone": "+2_01024665234",
-            "note": "في الجلسة"
+            "note": "في الجلسة",
+            "reason": "عندها مشوار ومستعجلة"
           },
           {
             "id": "7ffcc0ba-2bb8-4eb3-89e6-1a51d247eda1",
@@ -39410,7 +39431,8 @@
             "doctor": "Dr Amgad Khedr",
             "branch": "BODYFIX Center",
             "patient": "عاطف ربيع عوض جرجس",
-            "phone": "+2_01229233015"
+            "phone": "+2_01229233015",
+            "reason": "تعب مش هيقدر يجي"
           },
           {
             "id": "13fff2bd-0aaa-4aed-8485-570f2211345e",
@@ -39445,7 +39467,8 @@
             "doctor": "Dr Amgad Khedr",
             "branch": "BODYFIX Center",
             "patient": "جواهر عمار احمد صالح",
-            "phone": "+1_5854906959"
+            "phone": "+1_5854906959",
+            "reason": "هتيجى الاتنين"
           },
           {
             "id": "cbd1139b-c8c4-49c0-a8a5-511a48a054d8",
@@ -39549,7 +39572,8 @@
             "branch": "BODYFIX Center",
             "patient": "محمد محمود عبدالله محمود",
             "phone": "+2_01065876388",
-            "note": "جلسه 8"
+            "note": "جلسه 8",
+            "reason": "عندو شغل"
           },
           {
             "id": "74ded964-9f19-4431-8a18-25bb2cb57f8f",
@@ -39572,7 +39596,8 @@
             "doctor": "Dr Amgad Khedr",
             "branch": "BODYFIX Center",
             "patient": "اميره سيد محمد ثابت",
-            "phone": "+2_01127313271"
+            "phone": "+2_01127313271",
+            "reason": "الغاء"
           },
           {
             "id": "b5b94e47-c6e2-4310-bdad-ab87d93771de",
@@ -39606,7 +39631,8 @@
             "doctor": "Dr Amgad Khedr",
             "branch": "BODYFIX Center",
             "patient": "محمد رفيق عبدالله الجابرى",
-            "phone": "+967_783576758"
+            "phone": "+967_783576758",
+            "reason": "باباه رد قال تكلمه واتساب لان الرقم دا مش مع الولد"
           },
           {
             "id": "32227afa-8684-4be1-9320-92f3c4c7057a",
@@ -39617,7 +39643,8 @@
             "doctor": "Dr Amgad Khedr",
             "branch": "BODYFIX Center",
             "patient": "عايش قاسم عبد الله يافعي",
-            "phone": "+1_7082628530"
+            "phone": "+1_7082628530",
+            "reason": "لسه عند الدكتور وهيتاخر هيجي بكره"
           },
           {
             "id": "dd2e29a0-ab5d-423d-8fae-30880a738551",
@@ -39652,7 +39679,8 @@
             "doctor": "Dr Amgad Khedr",
             "branch": "BODYFIX Center",
             "patient": "عبد اللطيف محمد على سيف",
-            "phone": "+967_773635785"
+            "phone": "+967_773635785",
+            "reason": "هييجي بكرا"
           },
           {
             "id": "39db09ed-77a2-4031-9b64-fdff28a9bd8f",
@@ -39733,7 +39761,8 @@
             "doctor": "Dr Amgad Khedr",
             "branch": "BODYFIX Center",
             "patient": "محمود احمد عبدالقادر عبد الغفار",
-            "phone": "+20_1010006493"
+            "phone": "+20_1010006493",
+            "reason": "اتاخر جدا هيجي التلات"
           },
           {
             "id": "67dc34b6-2e32-4eea-bf34-fb331015333b",
@@ -39745,7 +39774,8 @@
             "branch": "BODYFIX Center",
             "patient": "فتحيه عبد الحكيم محمد ابراهيم",
             "phone": "+2_01096526262",
-            "note": "اول جلسه من الباقه"
+            "note": "اول جلسه من الباقه",
+            "reason": "هتروح الاربعاء لدكتور خالد الاول"
           },
           {
             "id": "08612e3e-cc92-4df2-a374-0223b72b9eee",
@@ -39792,7 +39822,8 @@
             "doctor": "Dr Amgad Khedr",
             "branch": "BODYFIX Center",
             "patient": "نجوي عدنان مسعد علي",
-            "phone": "+2_01272136813"
+            "phone": "+2_01272136813",
+            "reason": "تعبانه"
           },
           {
             "id": "86a3a3aa-ea20-4603-b3f1-c1bee7525de9",
@@ -39826,7 +39857,8 @@
             "doctor": "Dr Amgad Khedr",
             "branch": "BODYFIX Center",
             "patient": "حسناء  حسن عبد الله خليل",
-            "phone": "+20_1099945599"
+            "phone": "+20_1099945599",
+            "reason": "هتجي التلات"
           },
           {
             "id": "51455fe7-73e8-417f-8d00-6665d132176f",
@@ -39837,7 +39869,8 @@
             "doctor": "Dr Amgad Khedr",
             "branch": "BODYFIX Center",
             "patient": "مجاهد احمد فرغلي حسن",
-            "phone": "+2_01026301616"
+            "phone": "+2_01026301616",
+            "reason": "عندو شغل"
           },
           {
             "id": "31dade7a-116a-4c8a-a566-3cc73e35e91e",
@@ -39917,7 +39950,8 @@
             "doctor": "Dr Amgad Khedr",
             "branch": "BODYFIX Center",
             "patient": "محمد محسن محمود محمد",
-            "phone": "+2_01061155178"
+            "phone": "+2_01061155178",
+            "reason": "اعتذر"
           },
           {
             "id": "213672f7-8c32-47e2-bff2-caf3c3b26183",
@@ -40053,7 +40087,8 @@
             "branch": "BODYFIX Center",
             "patient": "فاطمه عيد بيومي محمد",
             "phone": "+2_01123722885",
-            "note": "اول جلسه في الباقه"
+            "note": "اول جلسه في الباقه",
+            "reason": "هتيجى الاحد"
           },
           {
             "id": "5fcd44ed-c521-492c-ad2c-3cc71709085b",
@@ -40088,7 +40123,8 @@
             "doctor": "Dr Amgad Khedr",
             "branch": "BODYFIX Center",
             "patient": "نظيرة قطب عبد الجواد علي",
-            "phone": "+20_1156068841"
+            "phone": "+20_1156068841",
+            "reason": "الغاء الموعد"
           },
           {
             "id": "14db8d1e-ecc1-492a-b126-a00a8d514804",
@@ -40121,7 +40157,8 @@
             "doctor": "Dr Amgad Khedr",
             "branch": "BODYFIX Center",
             "patient": "سوسن رمضان يونس محمد",
-            "phone": "+2_01223464654"
+            "phone": "+2_01223464654",
+            "reason": "الجلسه الجايه لانها مش هتقدر تتاخر"
           },
           {
             "id": "90deb1d4-23a5-4381-91ec-aa747f4df55b",
@@ -40143,7 +40180,8 @@
             "doctor": "Dr Amgad Khedr",
             "branch": "BODYFIX Center",
             "patient": "حسناء  حسن عبد الله خليل",
-            "phone": "+20_1099945599"
+            "phone": "+20_1099945599",
+            "reason": "يوم الاحد"
           },
           {
             "id": "5919145c-484d-439a-a06f-9b8f1e80c36c",
@@ -41140,7 +41178,8 @@
             "doctor": "Dr. Adel Ashraf",
             "branch": "BODYFIX Center",
             "patient": "اسلام غانم دياب غانم",
-            "phone": "+2_01226264270"
+            "phone": "+2_01226264270",
+            "reason": "هيجي السبت"
           },
           {
             "id": "5a3eecfc-ef26-469a-8266-e565738b515f",
@@ -41230,7 +41269,8 @@
             "doctor": "Dr. Adel Ashraf",
             "branch": "BODYFIX Center",
             "patient": "امجد اسماعيل بسيوني خضر",
-            "phone": "+2_01090905888"
+            "phone": "+2_01090905888",
+            "reason": "مش هيقدر يجى"
           },
           {
             "id": "665d8045-cc58-454a-b4d7-6f3076022658",
@@ -41286,7 +41326,8 @@
             "doctor": "Dr. Adel Ashraf",
             "branch": "BODYFIX Center",
             "patient": "اشواق عبد الله مثني المنصوب",
-            "phone": "+2_01069214274"
+            "phone": "+2_01069214274",
+            "reason": "تعيانه"
           },
           {
             "id": "7ce59d97-eb00-41f2-9740-680c52000fa4",
@@ -41298,7 +41339,8 @@
             "branch": "BODYFIX Center",
             "patient": "اسلام غانم دياب غانم",
             "phone": "+2_01226264270",
-            "note": "مش بيرد مش بيرد 9.38 تم ارسال واتس اب"
+            "note": "مش بيرد مش بيرد 9.38 تم ارسال واتس اب",
+            "reason": "المياه قاطعه ومش عارف ينزل"
           },
           {
             "id": "7d321e22-5863-4e9e-bc2d-621f3d85d1ca",
@@ -41354,7 +41396,8 @@
             "doctor": "Dr. Adel Ashraf",
             "branch": "BODYFIX Center",
             "patient": "ايمان محمد عبد الباقي عثمان",
-            "phone": "+2_01032623955"
+            "phone": "+2_01032623955",
+            "reason": "تعبت ومشيت"
           },
           {
             "id": "98d98b96-2d11-4d7f-9249-7c0fddab402a",
@@ -44441,7 +44484,8 @@
             "doctor": "Dr. Ahmad Ibrahim",
             "branch": "BODYFIX Center",
             "patient": "الواثق بالله احمد محمد",
-            "phone": "+20_1515230148"
+            "phone": "+20_1515230148",
+            "reason": "هيجي بكره"
           },
           {
             "id": "936c7237-c0b0-46e6-a1ba-af2a11cdd045",
@@ -44475,7 +44519,8 @@
             "doctor": "Dr. Ahmad Ibrahim",
             "branch": "BODYFIX Center",
             "patient": "عبد اللطيف محمد على سيف",
-            "phone": "+967_773635785"
+            "phone": "+967_773635785",
+            "reason": "هيبدا الاحد الجاى"
           },
           {
             "id": "6b94b375-c659-47f5-acf9-37f47dab9105",
@@ -44508,7 +44553,8 @@
             "doctor": "Dr. Ahmad Ibrahim",
             "branch": "BODYFIX Center",
             "patient": "عبد الرحمن مثني ابوبكر",
-            "phone": "+967_776169436"
+            "phone": "+967_776169436",
+            "reason": "جاي بكره"
           },
           {
             "id": "f682e392-1969-43a0-a821-83d02837c7ec",
@@ -44519,7 +44565,8 @@
             "doctor": "Dr. Ahmad Ibrahim",
             "branch": "BODYFIX Center",
             "patient": "ليلى محمد عبد الكريم",
-            "phone": "+2_01200998749"
+            "phone": "+2_01200998749",
+            "reason": "هتيجي السبت"
           },
           {
             "id": "bb2a443d-0d1d-4ff0-b82b-75f1aee7b779",
@@ -44652,7 +44699,8 @@
             "doctor": "Dr. Ahmad Ibrahim",
             "branch": "BODYFIX Center",
             "patient": "يوسف محمد شاكر نجاح",
-            "phone": "+20_1559721218"
+            "phone": "+20_1559721218",
+            "reason": "الجلسه الجايه"
           },
           {
             "id": "8ceb147c-5027-4b30-9e0e-1bd9f61aa3ae",
@@ -44663,7 +44711,8 @@
             "doctor": "Dr. Ahmad Ibrahim",
             "branch": "BODYFIX Center",
             "patient": "عبد اللطيف محمد على سيف",
-            "phone": "+967_773635785"
+            "phone": "+967_773635785",
+            "reason": "ظرف مفاجى"
           },
           {
             "id": "b8cdd6b3-a7e6-4384-b933-fb3cffb40bd0",
@@ -44720,7 +44769,8 @@
             "branch": "BODYFIX Center",
             "patient": "محضار صالح عوض عبيد",
             "phone": "+2_01044342576",
-            "note": "هيجلى الاتنين"
+            "note": "هيجلى الاتنين",
+            "reason": "id[n hghjkdk"
           },
           {
             "id": "65362a41-f2ab-4b1d-8e24-9a0cbfc1d2d1",
@@ -47816,7 +47866,8 @@
             "doctor": "Dr. Ahmad Mokhtar",
             "branch": "BODYFIX Center",
             "patient": "كيرولس عزمي داوود جرجس",
-            "phone": "+2_01289976731"
+            "phone": "+2_01289976731",
+            "reason": "هيجى الاتنين"
           },
           {
             "id": "e4dcb712-01a4-4409-8377-407046745f9e",
@@ -47940,7 +47991,8 @@
             "doctor": "Dr. Ahmad Mokhtar",
             "branch": "BODYFIX Center",
             "patient": "اسامه صالح قاسم المنصب",
-            "phone": "+2_01069214274"
+            "phone": "+2_01069214274",
+            "reason": "عندها مشوار"
           },
           {
             "id": "4712cb5c-44db-4ca3-959e-4de4e427cc24",
@@ -47974,7 +48026,8 @@
             "doctor": "Dr. Ahmad Mokhtar",
             "branch": "BODYFIX Center",
             "patient": "عبد الوهاب قاسم احمد الحبيشي",
-            "phone": "+966_556571548"
+            "phone": "+966_556571548",
+            "reason": "اعتذذر لانه مشغول"
           },
           {
             "id": "03c58566-d7eb-43eb-8443-459f41677fe1",
@@ -47985,7 +48038,8 @@
             "doctor": "Dr. Ahmad Mokhtar",
             "branch": "BODYFIX Center",
             "patient": "كيرولس عزمي داوود جرجس",
-            "phone": "+2_01289976731"
+            "phone": "+2_01289976731",
+            "reason": "هيجى الاربعاء"
           },
           {
             "id": "d85d1baa-c192-4c13-9398-b8f8f70c77d7",
@@ -48042,7 +48096,8 @@
             "doctor": "Dr. Ahmad Mokhtar",
             "branch": "BODYFIX Center",
             "patient": "اسامه صالح قاسم المنصب",
-            "phone": "+2_01069214274"
+            "phone": "+2_01069214274",
+            "reason": "ID[N HGEGHEHX"
           },
           {
             "id": "9709d9b7-2dcf-44c3-bad5-c822ccc703d5",
@@ -48077,7 +48132,8 @@
             "branch": "BODYFIX Center",
             "patient": "ياسر محمد معوض الحلفاوي",
             "phone": "+2_01150283070",
-            "note": "مغلق مغلق 9.41 تم ارسال واتس اب"
+            "note": "مغلق مغلق 9.41 تم ارسال واتس اب",
+            "reason": "عندو ميت"
           },
           {
             "id": "f9ed2ee3-5810-4894-9529-749bd78c887a",
@@ -48167,7 +48223,8 @@
             "doctor": "Dr. Ahmad Mokhtar",
             "branch": "BODYFIX Center",
             "patient": "محمد ايمن محمد موسي",
-            "phone": "+2_01110805181"
+            "phone": "+2_01110805181",
+            "reason": "عندو شغل هيجي الاتنين"
           },
           {
             "id": "214574a1-6395-4445-9620-e18b1e78587c",
@@ -56038,7 +56095,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "ليلي محمد عبد المقصود بدر",
-            "phone": "+2_01020006973"
+            "phone": "+2_01020006973",
+            "reason": "هتجي الاسبوع الجاي"
           },
           {
             "id": "0c1e4ef7-7311-4d7c-a489-eaf84a11c773",
@@ -56071,7 +56129,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "محمد غلاب عبد الحميد محمد",
-            "phone": "+2_01114918911"
+            "phone": "+2_01114918911",
+            "reason": "عدم الرد"
           },
           {
             "id": "bb0c437f-e3c6-4727-8e01-7aaf046fc306",
@@ -56083,7 +56142,8 @@
             "branch": "BODYFIX Center",
             "patient": "زايد علي محمد علي",
             "phone": "+2_01121660497",
-            "note": "مغلق  4:58"
+            "note": "مغلق  4:58",
+            "reason": "الغاء عدم الرد"
           },
           {
             "id": "90f69bcc-437c-4b71-a8d7-317d2c0d233a",
@@ -56128,7 +56188,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "دينا وائل عبدالنبى حماد",
-            "phone": "+2_01140179272"
+            "phone": "+2_01140179272",
+            "reason": "مامته قالت مش موجوده"
           },
           {
             "id": "a6866381-7d75-4ee9-b464-f2acc570c69f",
@@ -56185,7 +56246,8 @@
             "branch": "BODYFIX Center",
             "patient": "ريهام محمد احمد مقلد",
             "phone": "+2_01004899172",
-            "note": "مغلق 5:05"
+            "note": "مغلق 5:05",
+            "reason": "الغاء الموعد"
           },
           {
             "id": "2dca8e66-1eb5-4aca-a22d-0e7fecd97556",
@@ -56197,7 +56259,8 @@
             "branch": "BODYFIX Center",
             "patient": "هبه الله ممدوح هاشم حسين",
             "phone": "+2_01009374123",
-            "note": "مش بترد 3:30///مش بترد 4:57"
+            "note": "مش بترد 3:30///مش بترد 4:57",
+            "reason": "الغاء الموعد"
           },
           {
             "id": "0ee3fea2-c754-4956-b9b5-b66209e14aed",
@@ -56311,7 +56374,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "سارة رشاد ابو طالب ء",
-            "phone": "+2_01025444568"
+            "phone": "+2_01025444568",
+            "reason": "بعتذر مش هقدر اجي"
           },
           {
             "id": "afe5c760-91a6-4b6f-aead-db133a183e2d",
@@ -56407,7 +56471,7 @@
             "id": "9f0433b7-9ce6-4d34-87f4-783b69dc7ee3",
             "start": "2026-12-17T15:00:00.000Z",
             "end": "2026-12-17T15:15:00.000Z",
-            "status": "Confirmed",
+            "status": "Checked In",
             "type": "متابعة تغذيه",
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
@@ -56415,16 +56479,28 @@
             "phone": "+2_01005331112"
           },
           {
+            "id": "cbe3647f-7593-4eca-9ff5-c9e844f9d833",
+            "start": "2026-12-17T14:45:00.000Z",
+            "end": "2026-12-17T15:00:00.000Z",
+            "status": "Checked In",
+            "type": "حقن مونجارو",
+            "doctor": "Dr. Alaa Harfoush",
+            "branch": "BODYFIX Center",
+            "patient": "ناريمان نبيل فهمي امام",
+            "phone": "+2_01033636632"
+          },
+          {
             "id": "bede952c-63f6-4117-b892-17f931db0ac9",
             "start": "2026-12-17T14:45:00.000Z",
             "end": "2026-12-17T15:00:00.000Z",
-            "status": "Confirmed",
+            "status": "Canceled",
             "type": "حقن مونجارو",
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "حنان محمد ذكريا احمد",
             "phone": "+2_01023171017",
-            "note": "فالطريق"
+            "note": "فالطريق",
+            "reason": "الغاء هتجي الاحد"
           },
           {
             "id": "27084efc-45ec-43ca-9aa4-95c15e0ca205",
@@ -56459,13 +56535,14 @@
             "branch": "BODYFIX Center",
             "patient": "نور فايز عبد الحليم مصطفي",
             "phone": "+2_01112987405",
-            "note": "مش بترد 4:30/ تم الارسال 3 مرات واتساب"
+            "note": "مش بترد 4:30/ تم الارسال 3 مرات واتساب",
+            "reason": "الغاء لعد م رد يومين فون واتساب"
           },
           {
             "id": "1dd3f176-0f66-491a-bc3a-72a028cf4b83",
             "start": "2026-12-17T13:45:00.000Z",
             "end": "2026-12-17T14:15:00.000Z",
-            "status": "Checked In",
+            "status": "In Progress",
             "type": "كشف تغذيه",
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
@@ -56492,7 +56569,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "مريم تامر محمد محمد",
-            "phone": "+2_01029590575"
+            "phone": "+2_01029590575",
+            "reason": "موقفه متابعه فترة"
           },
           {
             "id": "7120b570-84c4-44c0-b9cb-69223c0f0cd7",
@@ -56503,7 +56581,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "منار محمد عبد الحليم عباس",
-            "phone": "+2_01092240665"
+            "phone": "+2_01092240665",
+            "reason": "الدكتوره تعبانه"
           },
           {
             "id": "ad643551-67e3-4b8b-92fe-34a3e53ff392",
@@ -56514,7 +56593,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "الاء اشرف سالم دويدار",
-            "phone": "+2_01157886948"
+            "phone": "+2_01157886948",
+            "reason": "الدكتوره تعبانه"
           },
           {
             "id": "3b5666d6-d021-46d2-87c2-14cefdcf9c4e",
@@ -56525,7 +56605,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "دعاء محمد امام علي",
-            "phone": "+2_01000827610"
+            "phone": "+2_01000827610",
+            "reason": "الدكتوره تعبانه"
           },
           {
             "id": "a024ff33-b50b-46b4-b983-f5c7b9c6ac13",
@@ -56536,7 +56617,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "الهام محمد محمد الصعيدي",
-            "phone": "+2_01055067181"
+            "phone": "+2_01055067181",
+            "reason": "الدكتوره تعبانه"
           },
           {
             "id": "5679237f-3222-4c1b-b070-6d09a92c971b",
@@ -56547,7 +56629,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "الاء محمد حسن الصعيدي",
-            "phone": "+2_01055067181"
+            "phone": "+2_01055067181",
+            "reason": "الدكتوره تعبانه"
           },
           {
             "id": "be5a6072-3f2c-4d71-b6bb-729abd27c781",
@@ -56558,7 +56641,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "محمد عدنان فاضل احمد",
-            "phone": "+967_778272379"
+            "phone": "+967_778272379",
+            "reason": "الدكتوره تعبانه"
           },
           {
             "id": "33b624ae-66aa-4953-b60a-262c26636592",
@@ -56569,7 +56653,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "نورا عبد السلام محمد غلاب",
-            "phone": "+2_01094031551"
+            "phone": "+2_01094031551",
+            "reason": "الدكتوره تعبانه"
           },
           {
             "id": "75276ca4-419d-40f4-ae91-2bf2af2d1298",
@@ -56580,7 +56665,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "علاء احمد محمد اسماعيل",
-            "phone": "+2_01020709020"
+            "phone": "+2_01020709020",
+            "reason": "هيجي بكره"
           },
           {
             "id": "090913f0-2b4c-4e91-b366-344d4e698373",
@@ -56592,7 +56678,8 @@
             "branch": "BODYFIX Center",
             "patient": "نورهان خيري عبد الرحمن عبد النعيم",
             "phone": "+2_01154723901",
-            "note": "تم الارسال واتساب"
+            "note": "تم الارسال واتساب",
+            "reason": "الدكتوره تعبانه"
           },
           {
             "id": "672a953c-2d97-4b83-800e-4dc0a6a33d8a",
@@ -56604,7 +56691,8 @@
             "branch": "BODYFIX Center",
             "patient": "نور فايز عبد الحليم مصطفي",
             "phone": "+2_01112987405",
-            "note": "مش بترد 5:30//مش بترد 7:2//تم الارسال واتساب"
+            "note": "مش بترد 5:30//مش بترد 7:2//تم الارسال واتساب",
+            "reason": "الغاء  الموعد"
           },
           {
             "id": "d915c039-6c38-4802-942a-316227e3d4b8",
@@ -56615,7 +56703,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "سوزان مجدي عبد المنعم حسن",
-            "phone": "+20_1060376256"
+            "phone": "+20_1060376256",
+            "reason": "الدكتوره تعبانه"
           },
           {
             "id": "e96043f4-f743-435b-a6cb-68f7a10b6dcc",
@@ -56626,7 +56715,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "فاطمة محمدمحمود عثمان",
-            "phone": "+2_01126797794"
+            "phone": "+2_01126797794",
+            "reason": "هتجي بكره"
           },
           {
             "id": "d6b2d604-174a-44e0-b748-faa57ddf3948",
@@ -56638,7 +56728,8 @@
             "branch": "BODYFIX Center",
             "patient": "يمني ابراهيم جاد ابراهيم",
             "phone": "+2_01152886618",
-            "note": "مش بترد 5:30//مش بترد 7:2//تم الارسال واتساب"
+            "note": "مش بترد 5:30//مش بترد 7:2//تم الارسال واتساب",
+            "reason": "هتاجل الاربع القادم"
           },
           {
             "id": "5247a55c-49e0-437c-bdc3-09345020cb0c",
@@ -56649,7 +56740,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "الاء خالد حمادي سعد",
-            "phone": "+2_01021989541"
+            "phone": "+2_01021989541",
+            "reason": "الدكتوره تعبانه"
           },
           {
             "id": "2d284d30-0bef-4bf4-aaeb-8c277b8cd303",
@@ -56660,7 +56752,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "هاجر شريف عوض جبر",
-            "phone": "+2_01090991479"
+            "phone": "+2_01090991479",
+            "reason": "مش ف القاهره"
           },
           {
             "id": "8ce2871a-24b6-4ffc-94ca-4e794119e695",
@@ -56672,7 +56765,8 @@
             "branch": "BODYFIX Center",
             "patient": "فاطمه طاهر عبد القادر نور",
             "phone": "+20_1067809666",
-            "note": "نوفر موعد ضروري ونكلمهاااااااا"
+            "note": "نوفر موعد ضروري ونكلمهاااااااا",
+            "reason": "الغاااء موعد"
           },
           {
             "id": "976166ba-5fe2-46d8-8958-4f8a45b15644",
@@ -56684,7 +56778,8 @@
             "branch": "BODYFIX Center",
             "patient": "محمود عاطف السيد حسنين",
             "phone": "+2_01147422128",
-            "note": "مش بترد6:12"
+            "note": "مش بترد6:12",
+            "reason": "الدكتوره  تعبانه"
           },
           {
             "id": "0d00f843-61c2-4c99-a020-54c696e123e7",
@@ -56696,7 +56791,8 @@
             "branch": "BODYFIX Center",
             "patient": "اماني محمد حامد عبد الله",
             "phone": "+2_01223724353",
-            "note": "مش بترد6:12"
+            "note": "مش بترد6:12",
+            "reason": "الدكتوره تعبانه"
           },
           {
             "id": "6e347378-ca81-426a-9a6b-2956dd035536",
@@ -56707,7 +56803,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "محسن يوسف حامد الشريف",
-            "phone": "+2_01227335961"
+            "phone": "+2_01227335961",
+            "reason": "الدكتوره تعبانه"
           },
           {
             "id": "40bee0ec-8f05-4434-985a-f7bf19d8e58e",
@@ -56729,7 +56826,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "تاليا احمد حسن",
-            "phone": "+2_01555155564"
+            "phone": "+2_01555155564",
+            "reason": "الاسبوع الجاي عند امتحانات"
           },
           {
             "id": "0fb1fa0a-aca6-49dc-871d-68fd2ef29c7b",
@@ -56740,7 +56838,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "سلمي يسري محمد سليم",
-            "phone": "+2_01105462271"
+            "phone": "+2_01105462271",
+            "reason": "الدكتوره تعبانه"
           },
           {
             "id": "51433c49-177b-4124-9d98-f4883e75acea",
@@ -56751,7 +56850,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "دعاء علاء محمد ضاحي",
-            "phone": "+2_01148136073"
+            "phone": "+2_01148136073",
+            "reason": "الدكتوره تعبانه"
           },
           {
             "id": "05987c5b-2151-4186-858d-84c38043bede",
@@ -56762,7 +56862,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "داليا مجدي فؤاد عيد",
-            "phone": "+2_01092391321"
+            "phone": "+2_01092391321",
+            "reason": "الاسبوع الجاي"
           },
           {
             "id": "d49216bf-3372-4845-b1df-6b9e50f2e4b7",
@@ -56773,7 +56874,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "هدى مصطفى محمد مصطفى",
-            "phone": "+2_01154313855"
+            "phone": "+2_01154313855",
+            "reason": "الدكتوره تعبانه"
           },
           {
             "id": "039e015e-9513-42d1-887f-a86a02b0341d",
@@ -56784,7 +56886,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "ايمان فتحي عبد القادر الحبروك",
-            "phone": "+2_01022219096"
+            "phone": "+2_01022219096",
+            "reason": "الدكتوره تعبانه"
           },
           {
             "id": "dddd253b-3383-43f2-8602-707fcf0991a7",
@@ -56795,7 +56898,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "مديحة صلاح الدين عبد الخالق رجب",
-            "phone": "+2_01093022239"
+            "phone": "+2_01093022239",
+            "reason": "الدكتوره تعبانه"
           },
           {
             "id": "bb8321d9-9220-482a-a163-5c03f8ea0629",
@@ -56806,7 +56910,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "نشوي محمد علي محمد",
-            "phone": "+2_01006542271"
+            "phone": "+2_01006542271",
+            "reason": "الدكتوره تعباته"
           },
           {
             "id": "8606e5e8-7a2d-45af-b207-1c9f9b5ff6c0",
@@ -56817,7 +56922,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "هنا عصام عبد الله الشرقاوي",
-            "phone": "+2_01117160194"
+            "phone": "+2_01117160194",
+            "reason": "الغاء الموعد"
           },
           {
             "id": "15a91060-5178-43e8-8e36-2a55c248d2f3",
@@ -56828,7 +56934,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "رضوي محمود محمد عماره",
-            "phone": "+2_01113231985"
+            "phone": "+2_01113231985",
+            "reason": "الدكتوره تعبانه"
           },
           {
             "id": "c246fdb4-1122-4570-962f-7d03bec8ba73",
@@ -56839,7 +56946,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "تريزة بشاي جرجس لقي",
-            "phone": "+20_1224799510"
+            "phone": "+20_1224799510",
+            "reason": "الدكتوره تعبانه"
           },
           {
             "id": "16d475d9-2d52-4ca7-b403-612dd243b1f3",
@@ -56850,7 +56958,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "شيماء محمد محمد عشماوي",
-            "phone": "+2_01144776750"
+            "phone": "+2_01144776750",
+            "reason": "الغاء لعدم الرد"
           },
           {
             "id": "ea228fa4-9efb-4d6e-94cc-022f64b9da19",
@@ -56861,7 +56970,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "هاجر حسن محمد شرف الدين",
-            "phone": "+20_1124801409"
+            "phone": "+20_1124801409",
+            "reason": "هي لم تبقا عايزه تجي هتكلمنا"
           },
           {
             "id": "a5875959-f550-4fea-9048-fd59ad1b1553",
@@ -56873,7 +56983,8 @@
             "branch": "BODYFIX Center",
             "patient": "مها احمد عبد الحميد الشبراوي",
             "phone": "+2_01157442287",
-            "note": "قولتلها هنتواصل قبلها نظبط الميعاد"
+            "note": "قولتلها هنتواصل قبلها نظبط الميعاد",
+            "reason": "الغاء لعدم الررد"
           },
           {
             "id": "22cebf62-d5cf-4dc1-ae09-2ae1c45f266c",
@@ -56884,7 +56995,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "عبد الرحمن محمد بكر احمد",
-            "phone": "+2_01211116856"
+            "phone": "+2_01211116856",
+            "reason": "الدكتوره تعبانه"
           },
           {
             "id": "b411fd99-5b0c-4c91-9648-a156f507b9cb",
@@ -56895,7 +57007,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "زينب جهاد طلعت المويفي",
-            "phone": "+2_01002310115"
+            "phone": "+2_01002310115",
+            "reason": "لم تبقا عايزه تجي هتكلمنا"
           },
           {
             "id": "68a293fb-c9b1-42c6-92a9-7ffc3a7b3401",
@@ -56906,7 +57019,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "امنيه محمد حسين عباس",
-            "phone": "+2_01142501123"
+            "phone": "+2_01142501123",
+            "reason": "الغاء لعدم الرد"
           },
           {
             "id": "526927ee-40b0-4ef4-a781-dce87041f4f7",
@@ -56918,7 +57032,8 @@
             "branch": "BODYFIX Center",
             "patient": "بدور اشرف سعيد حافظ",
             "phone": "+20_1140481855",
-            "note": "مش بترد4:34تم الارسال واتساب 11:24"
+            "note": "مش بترد4:34تم الارسال واتساب 11:24",
+            "reason": "الغاء لعدم الرد فون وواتساب"
           },
           {
             "id": "654747ef-bea0-421d-9697-f69164f10ee1",
@@ -56929,7 +57044,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "مشاعر بكري محمد علي",
-            "phone": "+2_01154883562"
+            "phone": "+2_01154883562",
+            "reason": "الدكتوره تعبانه"
           },
           {
             "id": "12179909-f73a-47e9-bd25-c2cc65468607",
@@ -56940,7 +57056,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "مصطفى بكري محمد علي",
-            "phone": "+2_01002597346"
+            "phone": "+2_01002597346",
+            "reason": "الدكتوره تعبانه"
           },
           {
             "id": "28965ddb-b1f0-4c71-b07e-25cbba8a56e4",
@@ -56951,7 +57068,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "غرام عبد الحميد حسين",
-            "phone": "+2_01141788958"
+            "phone": "+2_01141788958",
+            "reason": "الدكتوره تعبانه"
           },
           {
             "id": "319457dd-fab0-47f9-a05f-24440a4a975c",
@@ -56962,7 +57080,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "جميلة عنتر عدلان عامر",
-            "phone": "+2_01222649123"
+            "phone": "+2_01222649123",
+            "reason": "الغاء لعدم الرد"
           },
           {
             "id": "2985a6ec-46b9-434d-93fb-377f6737bd25",
@@ -56974,7 +57093,8 @@
             "branch": "BODYFIX Center",
             "patient": "احمد الصادق عبد الله سيد",
             "phone": "+2_01001090221",
-            "note": "موكد"
+            "note": "موكد",
+            "reason": "الدكتور تعبانه"
           },
           {
             "id": "e6422bbb-1284-4755-9b0a-c1fd925b3862",
@@ -56986,7 +57106,8 @@
             "branch": "BODYFIX Center",
             "patient": "الاء اشرف سالم دويدار",
             "phone": "+2_01157886948",
-            "note": "تم الارسال واتساب 11:24"
+            "note": "تم الارسال واتساب 11:24",
+            "reason": "الدكتوره تعبانه"
           },
           {
             "id": "7f68d3ac-9d0b-42cb-a420-bec86289755b",
@@ -56998,7 +57119,8 @@
             "branch": "BODYFIX Center",
             "patient": "ريهام عبد الحميد حسين الديب",
             "phone": "+2_01141788958",
-            "note": "تم الارسال واتساب 11:24"
+            "note": "تم الارسال واتساب 11:24",
+            "reason": "الدكتور ه تعبانه"
           },
           {
             "id": "46a4d5e4-b442-490e-9c12-160d79f332a3",
@@ -57009,7 +57131,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "ايه علي زغلول احمد",
-            "phone": "+2_01118063000"
+            "phone": "+2_01118063000",
+            "reason": "الدكتوره تعبانه"
           },
           {
             "id": "faf4c31c-3a27-4506-a92c-beded8d5160e",
@@ -57021,7 +57144,8 @@
             "branch": "BODYFIX Center",
             "patient": "علاء احمد محمد اسماعيل",
             "phone": "+2_01020709020",
-            "note": "نكلمههههه"
+            "note": "نكلمههههه",
+            "reason": "الدكتوره تعبانه"
           },
           {
             "id": "f7c83c60-3e05-45ce-84b7-4f6da2e2aabf",
@@ -57032,7 +57156,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "سلوي نصر الدين المصري عبد الحكيم",
-            "phone": "+2_01224052012"
+            "phone": "+2_01224052012",
+            "reason": "هنجي الاسبوع الجاي"
           },
           {
             "id": "678ebcd5-3f57-457b-a91e-afb88e8b6d86",
@@ -57043,7 +57168,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "سعاد سعيد ابو زيد سليمان",
-            "phone": "+2_01092570152"
+            "phone": "+2_01092570152",
+            "reason": "هنجي الاسبوع الجاي"
           },
           {
             "id": "b24ad64e-bfc0-4885-ac32-3a66cc6b1c3b",
@@ -57054,7 +57180,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "مروة زكريا محمود محمد",
-            "phone": "+2_01119177326"
+            "phone": "+2_01119177326",
+            "reason": "الدكتوره تعبانه"
           },
           {
             "id": "d20a1839-54cf-4fde-95d1-8409d89a6e3e",
@@ -57065,7 +57192,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "هناء حسين حسن ء",
-            "phone": "+2_01002179462"
+            "phone": "+2_01002179462",
+            "reason": "الدكتوره تعبانه"
           },
           {
             "id": "9457f4b1-3afd-44ba-ab00-0bad153ffcdd",
@@ -57076,7 +57204,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "فتحية علي محمود محمد",
-            "phone": "+2_01041554701"
+            "phone": "+2_01041554701",
+            "reason": "الغاء"
           },
           {
             "id": "8950c5f1-ebb3-4293-b91c-020e070fb03c",
@@ -57087,7 +57216,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "امنه عثمان حاج ادريس",
-            "phone": "+2_01210408824"
+            "phone": "+2_01210408824",
+            "reason": "الدكتوره تعبانه"
           },
           {
             "id": "29bdac23-1276-4d3f-9649-bb697c4ebb6f",
@@ -57099,7 +57229,8 @@
             "branch": "BODYFIX Center",
             "patient": "هبه حمدي رفاعي خالد",
             "phone": "+20_1007926034",
-            "note": "ناكد ضرورييييييييي مووووكد"
+            "note": "ناكد ضرورييييييييي مووووكد",
+            "reason": "الدكتوره تعبانه"
           },
           {
             "id": "d722c703-41f8-47df-8bc0-403bbd75e46e",
@@ -57110,7 +57241,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "الاء محمد حسن الصعيدي",
-            "phone": "+2_01055067181"
+            "phone": "+2_01055067181",
+            "reason": "الدكتوره تعبانه"
           },
           {
             "id": "6eb57b26-b640-47f8-9f42-2e6f8d77ba37",
@@ -57121,7 +57253,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "دعاء محمد امام علي",
-            "phone": "+2_01000827610"
+            "phone": "+2_01000827610",
+            "reason": "الدكتوره تعبانه"
           },
           {
             "id": "18c8a06d-f40f-46fd-a5d2-ed50a4bb257c",
@@ -57132,7 +57265,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "الهام محمد محمد الصعيدي",
-            "phone": "+2_01055067181"
+            "phone": "+2_01055067181",
+            "reason": "الدكتوره تعبانه"
           },
           {
             "id": "4a7a86c4-9d11-4cca-9cf2-e7cf58807247",
@@ -57144,7 +57278,8 @@
             "branch": "BODYFIX Center",
             "patient": "خلود محمد حسني محمد",
             "phone": "+2_01009769259",
-            "note": "هتجي بعد رمضان"
+            "note": "هتجي بعد رمضان",
+            "reason": "الدكتوره تعبانه"
           },
           {
             "id": "aa9c6b48-8eff-4049-bdf3-516226ced208",
@@ -57155,7 +57290,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "ناريمان نبيل فهمي امام",
-            "phone": "+2_01033636632"
+            "phone": "+2_01033636632",
+            "reason": "الدكتوره تعبانه"
           },
           {
             "id": "72d22c1b-b14b-4e17-acfc-4b7da3c937c1",
@@ -57167,7 +57303,8 @@
             "branch": "BODYFIX Center",
             "patient": "تغريد جمال عبد الرؤوف غباشي",
             "phone": "+2_01270873911",
-            "note": "مش بترد 3:14"
+            "note": "مش بترد 3:14",
+            "reason": "الغاء الموعد"
           },
           {
             "id": "3298c544-0249-463d-ae39-3f4b7b33d78f",
@@ -57179,7 +57316,8 @@
             "branch": "BODYFIX Center",
             "patient": "دولت عبد الفتاح بركات عطية",
             "phone": "+2_01099675667",
-            "note": "مش بترد 3:14"
+            "note": "مش بترد 3:14",
+            "reason": "ماجله الاسبوع دا"
           },
           {
             "id": "fee4d046-fb66-4874-a9bc-92a9d93c1b58",
@@ -57191,7 +57329,8 @@
             "branch": "BODYFIX Center",
             "patient": "فاطمه احمد جبر محمد",
             "phone": "+2_01147551185",
-            "note": "مش بترد 3:14"
+            "note": "مش بترد 3:14",
+            "reason": "هتجي الخميس"
           },
           {
             "id": "4d011d7f-992f-4aa4-aeeb-055e4e9119e1",
@@ -57202,7 +57341,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "رؤى محمود شعبان جابر",
-            "phone": "+2_01020302332"
+            "phone": "+2_01020302332",
+            "reason": "الدكتوره تعبانه"
           },
           {
             "id": "36331fc1-d1e5-4fd6-9e09-779d7405a2bf",
@@ -57214,7 +57354,8 @@
             "branch": "BODYFIX Center",
             "patient": "ملك علاء عبد الغني البستاوي",
             "phone": "+2_01009594356",
-            "note": "تم الارسال واتساب 11:24"
+            "note": "تم الارسال واتساب 11:24",
+            "reason": "مش بترد ولا فون ولا واتساب"
           },
           {
             "id": "e7fc0b29-5ae3-4631-b68a-81e36bbb3e35",
@@ -57225,7 +57366,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "حنان حلمي عبد المعبود عبد الوهاب",
-            "phone": "+2_01126131419"
+            "phone": "+2_01126131419",
+            "reason": "هتاجل شهر"
           },
           {
             "id": "adb6b081-74ee-4386-8bad-c127501c020f",
@@ -57258,7 +57400,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "فايزه حسن حسن منصور",
-            "phone": "+2_01129749324"
+            "phone": "+2_01129749324",
+            "reason": "هتمشي وهنعت النظام"
           },
           {
             "id": "c73309cf-1c4e-495c-b82c-359f079b4384",
@@ -57270,7 +57413,8 @@
             "branch": "BODYFIX Center",
             "patient": "ساره يعقوب عطيه عوض الله",
             "phone": "+2_01060449167",
-            "note": "عندها كروونا"
+            "note": "عندها كروونا",
+            "reason": "تعبانه"
           },
           {
             "id": "47693da7-bf2e-4d61-a363-e3567f4d7c55",
@@ -57408,7 +57552,8 @@
             "branch": "BODYFIX Center",
             "patient": "كريم محمد سيد احمد",
             "phone": "+2_01033911677",
-            "note": "مش بيرد 2:41 تم الارسال واتساب"
+            "note": "مش بيرد 2:41 تم الارسال واتساب",
+            "reason": "الغاء الموعد"
           },
           {
             "id": "ccde82ef-8170-438f-bf10-9982c7e385a9",
@@ -57442,7 +57587,8 @@
             "branch": "BODYFIX Center",
             "patient": "ايمان فتحي عبد القادر الحبروك",
             "phone": "+2_01022219096",
-            "note": "مغلق 2:09 //تم الارسال واتساب"
+            "note": "مغلق 2:09 //تم الارسال واتساب",
+            "reason": "الغاء الموعد"
           },
           {
             "id": "37f4f0aa-edbb-4a53-9011-f2480a0e5974",
@@ -57453,7 +57599,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "ايمان خالد صالح خالد",
-            "phone": "+2_01141061917"
+            "phone": "+2_01141061917",
+            "reason": "تعبانه"
           },
           {
             "id": "fb82fd0d-ed63-4fb6-8ea3-7e5e6e4c5b5e",
@@ -57465,7 +57612,8 @@
             "branch": "BODYFIX Center",
             "patient": "منار محمد عبد الحليم عباس",
             "phone": "+2_01092240665",
-            "note": "هتشوف وهتاكدد لسه الصبح"
+            "note": "هتشوف وهتاكدد لسه الصبح",
+            "reason": "مش مناسب الفتره دي"
           },
           {
             "id": "925e93c2-d889-4373-9f0b-db9c2ad869ec",
@@ -57477,7 +57625,8 @@
             "branch": "BODYFIX Center",
             "patient": "سلمي علي اسماعيل حماد",
             "phone": "+2_01006187898",
-            "note": "مش بترد 2:11/ت الارسال واتساب"
+            "note": "مش بترد 2:11/ت الارسال واتساب",
+            "reason": "هتيجى الاتنين"
           },
           {
             "id": "51e3826b-624b-458b-846f-a862d6f3ec19",
@@ -57488,7 +57637,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "عبد الرحمن احمد عبد الله",
-            "phone": "+2_01151875517"
+            "phone": "+2_01151875517",
+            "reason": "هتاجل عندها مشوار"
           },
           {
             "id": "2921a097-8652-4d61-843e-b584474af854",
@@ -57499,7 +57649,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "هناء محمد حامد عبيد الله",
-            "phone": "+2_01111135552"
+            "phone": "+2_01111135552",
+            "reason": "عندها مشوار"
           },
           {
             "id": "4a878474-e73e-431e-82ba-ae93410e692d",
@@ -57511,7 +57662,8 @@
             "branch": "BODYFIX Center",
             "patient": "مصطفي فايز عبد الحليم مصطفي",
             "phone": "+20_1126000120",
-            "note": "ملق مغلق 2:09 //تم الارسال واتساب"
+            "note": "ملق مغلق 2:09 //تم الارسال واتساب",
+            "reason": "الغاء لعدم الرد"
           },
           {
             "id": "79ca77bf-052a-467d-aba0-15fa12875167",
@@ -57522,7 +57674,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "وفاء عبد الرحمن سيف احمد",
-            "phone": "+2_01096939706"
+            "phone": "+2_01096939706",
+            "reason": "الغاء لعد م رد فون واتساب"
           },
           {
             "id": "57a17789-5a35-4167-8b5b-4b1c96eefcc9",
@@ -57533,7 +57686,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "مريم اكرم اسماعيل عبد الظاهر",
-            "phone": "+2_01119118858"
+            "phone": "+2_01119118858",
+            "reason": "هتجي الاسبوع الجاي"
           },
           {
             "id": "9234059a-9a95-4197-840b-2defa4091243",
@@ -57566,7 +57720,8 @@
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "سلمي يسري محمد سليم",
-            "phone": "+2_01105462271"
+            "phone": "+2_01105462271",
+            "reason": "الغاء لعدم الرد"
           },
           {
             "id": "5faf7855-ccc5-42d9-80ab-9227dae0dee0",
@@ -57578,7 +57733,8 @@
             "branch": "BODYFIX Center",
             "patient": "محمد محسن حسين المجوحي",
             "phone": "+967_734592470",
-            "note": "مغلق 1:53"
+            "note": "مغلق 1:53",
+            "reason": "الغاء لعدم الرد"
           },
           {
             "id": "43c69673-a51b-4751-833a-0900c742f552",
@@ -57601,17 +57757,6 @@
             "branch": "BODYFIX Center",
             "patient": "رؤى محمود شعبان جابر",
             "phone": "+2_01020302332"
-          },
-          {
-            "id": "4d6268d6-5e11-4b03-8c77-853670f8d472",
-            "start": "2026-12-13T19:30:00.000Z",
-            "end": "2026-12-13T19:45:00.000Z",
-            "status": "Completed",
-            "type": "متابعة تغذيه",
-            "doctor": "Dr. Alaa Harfoush",
-            "branch": "BODYFIX Center",
-            "patient": "ناديه طه محمد الاشقر",
-            "phone": "+2_01009030329"
           }
         ]
       },
@@ -57715,7 +57860,7 @@
             "id": "773b6725-461a-44c0-953c-77bc79416a21",
             "start": "2026-12-17T15:00:00.000Z",
             "end": "2026-12-17T16:30:00.000Z",
-            "status": "Confirmed",
+            "status": "Checked In",
             "type": "جلسة علاج طبيعي",
             "doctor": "Dr. Mohammad Reda",
             "branch": "BODYFIX Center",
@@ -57731,7 +57876,8 @@
             "doctor": "Dr. Mohammad Reda",
             "branch": "BODYFIX Center",
             "patient": "علي عبدالله علي سريع",
-            "phone": "+967_770599449"
+            "phone": "+967_770599449",
+            "reason": "مش هيعملها النهارده"
           },
           {
             "id": "b3af1484-390d-4eaa-865a-c4886c0460e8",
@@ -57753,7 +57899,8 @@
             "doctor": "Dr. Mohammad Reda",
             "branch": "BODYFIX Center",
             "patient": "علي عبدالله علي سريع",
-            "phone": "+967_770599449"
+            "phone": "+967_770599449",
+            "reason": "عايز"
           },
           {
             "id": "fb0871d0-934f-45b3-9f7c-137c1aa29a1d",
@@ -57776,7 +57923,8 @@
             "branch": "BODYFIX Center",
             "patient": "احمد شاكر محمود شاكر",
             "phone": "+20_1113427692",
-            "note": "مش هيقدر يجى"
+            "note": "مش هيقدر يجى",
+            "reason": "la idr]v d[n"
           },
           {
             "id": "70441fb0-b91f-4f49-b5f9-510dd5653ff8",
@@ -57889,7 +58037,8 @@
             "doctor": "Dr. Mohammad Reda",
             "branch": "BODYFIX Center",
             "patient": "محمد محمود عبدالله محمود",
-            "phone": "+2_01065876388"
+            "phone": "+2_01065876388",
+            "reason": "عندو شغل"
           },
           {
             "id": "8a702f27-ab6c-498a-a47c-2ec13e92a857",
@@ -57945,7 +58094,8 @@
             "doctor": "Dr. Mohammad Reda",
             "branch": "BODYFIX Center",
             "patient": "احمد شاكر محمود شاكر",
-            "phone": "+20_1113427692"
+            "phone": "+20_1113427692",
+            "reason": "مش هيجى"
           },
           {
             "id": "6f8b43a3-dd36-43f9-aa6e-d5bdcee027b5",
@@ -60937,7 +61087,7 @@
         ]
       },
       "Dr. Sara Hussein": {
-        "total": 782,
+        "total": 785,
         "appointments": [
           {
             "id": "d79f7460-57bf-46dc-9190-3109f7c8fa8c",
@@ -61304,6 +61454,28 @@
             "phone": "+2_01109209376"
           },
           {
+            "id": "9a8309f2-1270-414d-ba12-57bc6aaf610d",
+            "start": "2026-12-19T14:00:00.000Z",
+            "end": "2026-12-19T15:00:00.000Z",
+            "status": "Open",
+            "type": "جلسة علاج طبيعي",
+            "doctor": "Dr. Sara Hussein",
+            "branch": "BODYFIX Center",
+            "patient": "قمزه ناصر شايف الشراب",
+            "phone": "+2_01223412731"
+          },
+          {
+            "id": "a2dd173a-206e-4217-b877-67d2bc8dcecf",
+            "start": "2026-12-19T13:00:00.000Z",
+            "end": "2026-12-19T14:00:00.000Z",
+            "status": "Open",
+            "type": "جلسة علاج طبيعي",
+            "doctor": "Dr. Sara Hussein",
+            "branch": "BODYFIX Center",
+            "patient": "فايده سيف عقيل علوي",
+            "phone": "+967_778225872"
+          },
+          {
             "id": "a5bc5bae-f924-4c2f-9fb0-55b10ddd7a97",
             "start": "2026-12-19T12:00:00.000Z",
             "end": "2026-12-19T13:30:00.000Z",
@@ -61314,6 +61486,17 @@
             "patient": "صفا محمد نجيب الزيدي",
             "phone": "+2_01024740630",
             "note": "مع ايه دكتور ه"
+          },
+          {
+            "id": "44ef5f37-10c5-49ba-82a9-bc4c80480d55",
+            "start": "2026-12-19T12:00:00.000Z",
+            "end": "2026-12-19T13:00:00.000Z",
+            "status": "Open",
+            "type": "جلسة علاج طبيعي",
+            "doctor": "Dr. Sara Hussein",
+            "branch": "BODYFIX Center",
+            "patient": "فاطمه حسين عقيل طالب",
+            "phone": "+2_01223412731"
           },
           {
             "id": "cbdf5ad5-62b6-4ee2-8caa-41291ffc7d61",
@@ -61335,13 +61518,14 @@
             "doctor": "Dr. Sara Hussein",
             "branch": "BODYFIX Center",
             "patient": "يسرا عيسي عبده ابراهيم",
-            "phone": "+2_01150439685"
+            "phone": "+2_01150439685",
+            "reason": "هتيجى الاحد"
           },
           {
             "id": "e9911fb9-337a-4447-9c83-0c745661aa26",
             "start": "2026-12-17T15:00:00.000Z",
             "end": "2026-12-17T16:00:00.000Z",
-            "status": "Confirmed",
+            "status": "Checked In",
             "type": "جلسة علاج طبيعي",
             "doctor": "Dr. Sara Hussein",
             "branch": "BODYFIX Center",
@@ -61368,7 +61552,8 @@
             "doctor": "Dr. Sara Hussein",
             "branch": "BODYFIX Center",
             "patient": "ولايه علي ناجي القرياني",
-            "phone": "+2_01069076255"
+            "phone": "+2_01069076255",
+            "reason": "بعتت انها تعبانه علي الواتساب"
           },
           {
             "id": "f631a254-eabc-4585-8591-c78027894c88",
@@ -61390,7 +61575,8 @@
             "doctor": "Dr. Sara Hussein",
             "branch": "BODYFIX Center",
             "patient": "فايزه حسن حسن منصور",
-            "phone": "+2_01129749324"
+            "phone": "+2_01129749324",
+            "reason": "تعبانه تيجى الاتنين"
           },
           {
             "id": "d143fb0c-10e4-40af-87c2-f06da2a155c8",
@@ -61458,7 +61644,8 @@
             "branch": "BODYFIX Center",
             "patient": "قمر ارحب شريف الدين الحسام",
             "phone": "+2_01109209376",
-            "note": "مش بترد مش بترد 7.00 تم ارسال واتس اب"
+            "note": "مش بترد مش بترد 7.00 تم ارسال واتس اب",
+            "reason": "هتيجى الخميس"
           },
           {
             "id": "bdd97d18-d6a6-428f-b95d-e28dc4974479",
@@ -61470,7 +61657,8 @@
             "branch": "BODYFIX Center",
             "patient": "ولايه علي ناجي القرياني",
             "phone": "+2_01069076255",
-            "note": "مش بترد مش بترد تم ارسال واتس اب // مش بترد مش بترد4.43 م"
+            "note": "مش بترد مش بترد تم ارسال واتس اب // مش بترد مش بترد4.43 م",
+            "reason": "بعتت انها تعبانه جدا"
           },
           {
             "id": "8a74bd89-c85f-4982-9c19-3f25fc4e77cc",
@@ -61481,7 +61669,8 @@
             "doctor": "Dr. Sara Hussein",
             "branch": "BODYFIX Center",
             "patient": "فاطمة الزهراء عادل محمد",
-            "phone": "+20_1130112797"
+            "phone": "+20_1130112797",
+            "reason": "جت النهارده"
           },
           {
             "id": "39cec918-2f42-4ac6-b950-0967c5e52f37",
@@ -61525,7 +61714,8 @@
             "doctor": "Dr. Sara Hussein",
             "branch": "BODYFIX Center",
             "patient": "زهراء صالح عبد القوي يحي",
-            "phone": "+966_503263310"
+            "phone": "+966_503263310",
+            "reason": "اعتذرت مش هتقدر تيجي النهارده"
           },
           {
             "id": "f7fc5af6-708d-4ff7-90b9-138f678caa2a",
@@ -61604,7 +61794,8 @@
             "doctor": "Dr. Sara Hussein",
             "branch": "BODYFIX Center",
             "patient": "سمية حسن عبد الغني سليمان",
-            "phone": "+2_01012696319"
+            "phone": "+2_01012696319",
+            "reason": "مش هتيجي اعتذرت"
           },
           {
             "id": "406a4281-a8c0-457f-a52f-b245c0026158",
@@ -61616,7 +61807,8 @@
             "branch": "BODYFIX Center",
             "patient": "ولايه علي ناجي القرياني",
             "phone": "+2_01069076255",
-            "note": "تعبانه"
+            "note": "تعبانه",
+            "reason": "JUFHKI"
           },
           {
             "id": "0b3e694e-b567-4e73-9747-d5a95e13add6",
@@ -61693,7 +61885,8 @@
             "doctor": "Dr. Sara Hussein",
             "branch": "BODYFIX Center",
             "patient": "ماريا عبدالله عبده محمد",
-            "phone": "+20_1041529890"
+            "phone": "+20_1041529890",
+            "reason": "رايحه مشوار"
           },
           {
             "id": "a2617b9e-d403-4e18-9639-76fe80696e25",
@@ -61704,7 +61897,8 @@
             "doctor": "Dr. Sara Hussein",
             "branch": "BODYFIX Center",
             "patient": "نجوي عدنان مسعد علي",
-            "phone": "+2_01272136813"
+            "phone": "+2_01272136813",
+            "reason": "تعبانه"
           },
           {
             "id": "b2841cb2-52db-4930-a7c3-4b9764b26022",
@@ -61727,7 +61921,8 @@
             "doctor": "Dr. Sara Hussein",
             "branch": "BODYFIX Center",
             "patient": "فتحيه محمد حسين السعفني",
-            "phone": "_01205156464"
+            "phone": "_01205156464",
+            "reason": "رايحه للدكتور"
           },
           {
             "id": "5922b293-5b47-423f-a991-8c8c5b887299",
@@ -61750,7 +61945,8 @@
             "branch": "BODYFIX Center",
             "patient": "ماريا عبدالله عبده محمد",
             "phone": "+20_1041529890",
-            "note": "فالطريق عشر دقايق"
+            "note": "فالطريق عشر دقايق",
+            "reason": "هتيجي بعد بكره"
           },
           {
             "id": "5e0ac98c-ed26-406a-abaa-71cd9f0ac559",
@@ -61806,7 +62002,8 @@
             "doctor": "Dr. Sara Hussein",
             "branch": "BODYFIX Center",
             "patient": "فايده سيف عقيل علوي",
-            "phone": "+967_778225872"
+            "phone": "+967_778225872",
+            "reason": "ظرف طارى"
           },
           {
             "id": "6d3d1e82-1b5b-4426-89d3-3d1759c94880",
@@ -61828,7 +62025,8 @@
             "doctor": "Dr. Sara Hussein",
             "branch": "BODYFIX Center",
             "patient": "قمزه ناصر شايف الشراب",
-            "phone": "+2_01223412731"
+            "phone": "+2_01223412731",
+            "reason": "عنده ظرف طارى"
           },
           {
             "id": "f55462fa-6fc1-40fa-9b1d-e657f42168a2",
@@ -61872,7 +62070,8 @@
             "doctor": "Dr. Sara Hussein",
             "branch": "BODYFIX Center",
             "patient": "فاطمه عيد بيومي محمد",
-            "phone": "+2_01123722885"
+            "phone": "+2_01123722885",
+            "reason": "هتيجى الاحد"
           },
           {
             "id": "2859035f-2bd5-4946-86eb-470b4b98a091",
@@ -61928,7 +62127,8 @@
             "doctor": "Dr. Sara Hussein",
             "branch": "BODYFIX Center",
             "patient": "فايزه حسن حسن منصور",
-            "phone": "+2_01129749324"
+            "phone": "+2_01129749324",
+            "reason": "تعبانه"
           },
           {
             "id": "115c01df-d535-4e5f-ba67-e6689fde620a",
@@ -64217,39 +64417,6 @@
             "branch": "BODYFIX Center",
             "patient": "قمر ارحب شريف الدين الحسام",
             "phone": "+2_01109209376"
-          },
-          {
-            "id": "8ddff562-1547-4b95-afcf-0dd911211e3c",
-            "start": "2026-11-10T12:15:00.000Z",
-            "end": "2026-11-10T12:30:00.000Z",
-            "status": "Completed",
-            "type": "اعادة تقييم",
-            "doctor": "Dr. Sara Hussein",
-            "branch": "BODYFIX Center",
-            "patient": "اسيا عبد الله علي حسن",
-            "phone": "+20_1501001369"
-          },
-          {
-            "id": "b8eed1b4-4099-4bf9-bacf-9d1482ed1929",
-            "start": "2026-11-10T12:00:00.000Z",
-            "end": "2026-11-10T13:30:00.000Z",
-            "status": "No Show",
-            "type": "جلسة علاج طبيعي",
-            "doctor": "Dr. Sara Hussein",
-            "branch": "BODYFIX Center",
-            "patient": "نورهان بهجت محمد ابو زايد",
-            "phone": "+2_01021194224"
-          },
-          {
-            "id": "701d61bc-eed6-4f4c-a41f-5ebe1777796f",
-            "start": "2026-11-10T12:00:00.000Z",
-            "end": "2026-11-10T12:15:00.000Z",
-            "status": "Completed",
-            "type": "اعادة تقييم",
-            "doctor": "Dr. Sara Hussein",
-            "branch": "BODYFIX Center",
-            "patient": "ولايه علي ناجي القرياني",
-            "phone": "+2_01069076255"
           }
         ]
       },
@@ -66547,7 +66714,7 @@
         ]
       },
       "Dr. Yasmin Mohamad": {
-        "total": 331,
+        "total": 330,
         "appointments": [
           {
             "id": "bf50d41e-d9b1-45f1-8a24-45a9ceeb8310",
@@ -66671,17 +66838,6 @@
             "phone": "+20_1015477489"
           },
           {
-            "id": "a2dd173a-206e-4217-b877-67d2bc8dcecf",
-            "start": "2026-12-19T13:00:00.000Z",
-            "end": "2026-12-19T14:00:00.000Z",
-            "status": "Open",
-            "type": "جلسة علاج طبيعي",
-            "doctor": "Dr. Yasmin Mohamad",
-            "branch": "BODYFIX Center",
-            "patient": "فايده سيف عقيل علوي",
-            "phone": "+967_778225872"
-          },
-          {
             "id": "d8f1d121-c5d6-4583-8494-f6983e3cb516",
             "start": "2026-12-19T12:00:00.000Z",
             "end": "2026-12-19T13:00:00.000Z",
@@ -66768,7 +66924,8 @@
             "doctor": "Dr. Yasmin Mohamad",
             "branch": "BODYFIX Center",
             "patient": "وفاء احمد مصلح العصار",
-            "phone": "+2_01037444283"
+            "phone": "+2_01037444283",
+            "reason": "مش هتقدر تجي"
           },
           {
             "id": "3db05596-3d3d-43dd-bcfa-438c5f044657",
@@ -66825,7 +66982,8 @@
             "doctor": "Dr. Yasmin Mohamad",
             "branch": "BODYFIX Center",
             "patient": "تقية صالح محمد علي",
-            "phone": "+967_733694239"
+            "phone": "+967_733694239",
+            "reason": "عتدها مشوار"
           },
           {
             "id": "f58fd4c0-3f5a-4852-8bb1-d2d4a6879c7d",
@@ -66859,7 +67017,8 @@
             "doctor": "Dr. Yasmin Mohamad",
             "branch": "BODYFIX Center",
             "patient": "هبه زكريا محمود محمد",
-            "phone": "+2_01274198564"
+            "phone": "+2_01274198564",
+            "reason": "هتيجى الثلاثاء"
           },
           {
             "id": "83192620-0710-40a8-8a56-a1f474f87e8e",
@@ -66870,7 +67029,8 @@
             "doctor": "Dr. Yasmin Mohamad",
             "branch": "BODYFIX Center",
             "patient": "سلمى محمد سيد سليمان",
-            "phone": "+20_1126104853"
+            "phone": "+20_1126104853",
+            "reason": "عنجها مناسبه"
           },
           {
             "id": "612923ea-a43f-4cd3-a758-847d0d94cea1",
@@ -66881,7 +67041,8 @@
             "doctor": "Dr. Yasmin Mohamad",
             "branch": "BODYFIX Center",
             "patient": "نجلاء عبد العزيز عبد الغني الشال",
-            "phone": "+2_01114250132"
+            "phone": "+2_01114250132",
+            "reason": "هتيجى الثلاثاء"
           },
           {
             "id": "aa3f60bc-5c5f-4430-bc65-0b26d5d50ccf",
@@ -66892,7 +67053,8 @@
             "doctor": "Dr. Yasmin Mohamad",
             "branch": "BODYFIX Center",
             "patient": "تقية صالح محمد علي",
-            "phone": "+967_733694239"
+            "phone": "+967_733694239",
+            "reason": "هتستنى د روان"
           },
           {
             "id": "b6b1d23e-fc3a-4b62-9e15-ac58c7942b13",
@@ -66926,7 +67088,8 @@
             "doctor": "Dr. Yasmin Mohamad",
             "branch": "BODYFIX Center",
             "patient": "فاطمه حسين عقيل طالب",
-            "phone": "+2_01223412731"
+            "phone": "+2_01223412731",
+            "reason": "ظرف طارئ"
           },
           {
             "id": "42648858-8ae3-4a60-bbef-6416bc033622",
@@ -66970,7 +67133,8 @@
             "doctor": "Dr. Yasmin Mohamad",
             "branch": "BODYFIX Center",
             "patient": "هانم جوده عبد العظيم السيد",
-            "phone": "+2_01068075207"
+            "phone": "+2_01068075207",
+            "reason": "الغاء الموعد"
           },
           {
             "id": "650a86f2-1336-4756-ba36-cf98b0a637e6",
@@ -69854,6 +70018,17 @@
             "branch": "BODYFIX Center",
             "patient": "حليمه مقبل حمود معجب",
             "phone": "+2_01222782338"
+          },
+          {
+            "id": "a15367d1-c851-4364-bf53-130296615dca",
+            "start": "2026-09-09T13:00:00.000Z",
+            "end": "2026-09-09T14:30:00.000Z",
+            "status": "Completed",
+            "type": "جلسة علاج طبيعي",
+            "doctor": "Dr. Yasmin Mohamad",
+            "branch": "BODYFIX Center",
+            "patient": "سلمى خالد علي محمد",
+            "phone": "+2_01001524399"
           }
         ]
       },
@@ -69903,6 +70078,18 @@
             "branch": "BODYFIX Center",
             "patient": "مزنه صالح بن صالح محمد",
             "phone": "+1_6625872332"
+          },
+          {
+            "id": "14a3d4f5-ceca-4cad-8ce5-f7369361d181",
+            "start": "2026-12-19T19:00:00.000Z",
+            "end": "2026-12-19T20:00:00.000Z",
+            "status": "Canceled",
+            "type": "كشف علاج طبيعي",
+            "doctor": "Dr. Yasmin Sakr",
+            "branch": "BODYFIX Center",
+            "patient": "سميرة عبد الجليل محمد",
+            "phone": "+2_01157388404",
+            "reason": "هتيجى الاحد"
           },
           {
             "id": "1561c92f-8d43-4a5a-ad02-9dd994bf78a6",
@@ -70092,7 +70279,8 @@
             "doctor": "Dr. Yasmin Sakr",
             "branch": "BODYFIX Center",
             "patient": "محبوبه فوزي احمد فرج",
-            "phone": "+20_1155187017"
+            "phone": "+20_1155187017",
+            "reason": "تعبت جدا ومركبه محاليل"
           },
           {
             "id": "64b9991d-e65a-4561-88b0-f64f0f5fdc9d",
@@ -70147,7 +70335,8 @@
             "doctor": "Dr. Yasmin Sakr",
             "branch": "BODYFIX Center",
             "patient": "راويه حسين سعيد علي",
-            "phone": "+2_01131418226"
+            "phone": "+2_01131418226",
+            "reason": "هتيجى الاحد"
           },
           {
             "id": "32dced97-9259-456c-a083-df4c44690286",
@@ -70181,7 +70370,8 @@
             "doctor": "Dr. Yasmin Sakr",
             "branch": "BODYFIX Center",
             "patient": "اشواق عبد الله مثني المنصوب",
-            "phone": "+2_01069214274"
+            "phone": "+2_01069214274",
+            "reason": "تعبانه"
           },
           {
             "id": "5f8a21dc-ffe7-4e54-a9e4-b732849faf1f",
@@ -70634,17 +70824,6 @@
             "branch": "BODYFIX Center",
             "patient": "نوال علي  محمد الكميم",
             "phone": "+20_1214793917"
-          },
-          {
-            "id": "418d5aca-abac-440e-a2f8-f786c9a324e8",
-            "start": "2026-11-28T13:00:00.000Z",
-            "end": "2026-11-28T14:30:00.000Z",
-            "status": "Completed",
-            "type": "جلسة علاج طبيعي",
-            "doctor": "Dr. Yasmin Sakr",
-            "branch": "BODYFIX Center",
-            "patient": "ايمان محمد عبد الباقي عثمان",
-            "phone": "+2_01032623955"
           },
           {
             "id": "2d0198b8-62ef-4bf1-ac41-83185a1c9e4d",
@@ -73654,7 +73833,8 @@
             "doctor": "Fares",
             "branch": "FIX ZONE",
             "patient": "عمر عبده ابراهيم حسين",
-            "phone": "+967_784336920"
+            "phone": "+967_784336920",
+            "reason": "عنده ميعاد مع الدكتور المعالج له وهايجي بعد بكرة"
           },
           {
             "id": "61dccd9e-7bc2-44f9-bea2-06a22461f562",
@@ -73677,7 +73857,8 @@
             "branch": "FIX ZONE",
             "patient": "محمد عز الدين محمد محمد",
             "phone": "+2_  01119873530",
-            "note": "مش بيرد 8:37  / مش بيرد 9:29 / مش بيرد 10:48 //10:08am  مبيردش//مبيردش//12:19 مبيردش"
+            "note": "مش بيرد 8:37  / مش بيرد 9:29 / مش بيرد 10:48 //10:08am  مبيردش//مبيردش//12:19 مبيردش",
+            "reason": "لسه معملش اشعة الرنين وقال اول لما يعملها هيبلغنا"
           },
           {
             "id": "81879a4a-7a35-446a-a8e7-de2848169bba",
@@ -76482,7 +76663,7 @@
         ]
       },
       "Fatma Mahmoud": {
-        "total": 403,
+        "total": 405,
         "appointments": [
           {
             "id": "92aac945-0f6f-46c5-bfd7-732c33cfbfd6",
@@ -76809,6 +76990,17 @@
             "phone": "+2_01111978805"
           },
           {
+            "id": "82496c22-9f55-4941-8957-951cf1851d08",
+            "start": "2026-12-19T18:30:00.000Z",
+            "end": "2026-12-19T20:00:00.000Z",
+            "status": "Open",
+            "type": "جلسة علاج طبيعي",
+            "doctor": "Fatma Mahmoud",
+            "branch": "BODYFIX Center",
+            "patient": "عايده محمد ابراهيم المشولي",
+            "phone": "+2_01068310018"
+          },
+          {
             "id": "fcbe2dbc-1e21-4f1c-aaaa-a2bb3e46ab19",
             "start": "2026-12-19T18:00:00.000Z",
             "end": "2026-12-19T19:30:00.000Z",
@@ -76823,7 +77015,7 @@
             "id": "d82daea7-af35-4c22-9c95-f3c14b382bfb",
             "start": "2026-12-19T17:00:00.000Z",
             "end": "2026-12-19T18:30:00.000Z",
-            "status": "Open",
+            "status": "Waiting List",
             "type": "جلسة علاج طبيعي",
             "doctor": "Fatma Mahmoud",
             "branch": "BODYFIX Center",
@@ -76844,14 +77036,25 @@
           },
           {
             "id": "120ce28e-6f69-4ff3-b51f-c3279c3208cf",
-            "start": "2026-12-19T15:00:00.000Z",
-            "end": "2026-12-19T16:30:00.000Z",
+            "start": "2026-12-19T16:00:00.000Z",
+            "end": "2026-12-19T17:30:00.000Z",
             "status": "Open",
             "type": "جلسة علاج طبيعي",
             "doctor": "Fatma Mahmoud",
             "branch": "BODYFIX Center",
             "patient": "لبني عبد العزيز علي محمد",
             "phone": "+20_1019270224"
+          },
+          {
+            "id": "9befb6a2-0107-48de-a1b6-ee6c6cda9815",
+            "start": "2026-12-19T14:00:00.000Z",
+            "end": "2026-12-19T15:00:00.000Z",
+            "status": "Open",
+            "type": "جلسة علاج طبيعي",
+            "doctor": "Fatma Mahmoud",
+            "branch": "BODYFIX Center",
+            "patient": "هاله انور محمد عبد المولى",
+            "phone": "+2_01063417171"
           },
           {
             "id": "d092b07f-64bd-4785-a05f-89f9a1af067c",
@@ -76929,7 +77132,8 @@
             "doctor": "Fatma Mahmoud",
             "branch": "BODYFIX Center",
             "patient": "سناء عبد الرحيم محمد يوسف",
-            "phone": "+2_01111978805"
+            "phone": "+2_01111978805",
+            "reason": "هتيجى السبت"
           },
           {
             "id": "6899e47c-b088-4510-87a5-d8624f7dc092",
@@ -76962,7 +77166,8 @@
             "doctor": "Fatma Mahmoud",
             "branch": "BODYFIX Center",
             "patient": "عايده محمد ابراهيم المشولي",
-            "phone": "+2_01068310018"
+            "phone": "+2_01068310018",
+            "reason": "تعبانه"
           },
           {
             "id": "d6e2898d-0476-401c-9eb0-5b84a4e22f36",
@@ -76995,7 +77200,8 @@
             "doctor": "Fatma Mahmoud",
             "branch": "BODYFIX Center",
             "patient": "لبني عبد العزيز علي محمد",
-            "phone": "+20_1019270224"
+            "phone": "+20_1019270224",
+            "reason": "عندها مشوار"
           },
           {
             "id": "317ea283-3769-4f25-927f-710a171639fb",
@@ -77061,7 +77267,8 @@
             "doctor": "Fatma Mahmoud",
             "branch": "BODYFIX Center",
             "patient": "رضا طه علي  طه حميد",
-            "phone": "+2_01120407685"
+            "phone": "+2_01120407685",
+            "reason": "هتستنى د روان"
           },
           {
             "id": "dca0996f-0b78-4dc0-a853-6dcaebf32d5f",
@@ -77107,7 +77314,8 @@
             "branch": "BODYFIX Center",
             "patient": "سناء عبد الرحيم محمد يوسف",
             "phone": "+2_01111978805",
-            "note": "مغلق مغلق 8.31 تم ارسال واتس اب"
+            "note": "مغلق مغلق 8.31 تم ارسال واتس اب",
+            "reason": "هتيجى الاتنين"
           },
           {
             "id": "1176b877-32af-4ddd-84f5-74a9629543a1",
@@ -79770,33 +79978,11 @@
             "branch": "BODYFIX Center",
             "patient": "صباح محمد عبد القادر عبده",
             "phone": "+2_01141066031"
-          },
-          {
-            "id": "5f4256d9-7def-4e10-99e4-f16cd3d1c867",
-            "start": "2026-09-30T18:00:00.000Z",
-            "end": "2026-09-30T19:00:00.000Z",
-            "status": "Completed",
-            "type": "جلسة علاج طبيعي",
-            "doctor": "Fatma Mahmoud",
-            "branch": "BODYFIX Center",
-            "patient": "اريج ابراهيم محمد علي",
-            "phone": "+2_01156802991"
-          },
-          {
-            "id": "bc2f84b7-5518-4b30-b25a-d9b2e540a73e",
-            "start": "2026-09-30T17:00:00.000Z",
-            "end": "2026-09-30T18:00:00.000Z",
-            "status": "Canceled",
-            "type": "جلسة علاج طبيعي",
-            "doctor": "Fatma Mahmoud",
-            "branch": "BODYFIX Center",
-            "patient": "ناهد محمد حسن الشحات",
-            "phone": "+20_1063212021"
           }
         ]
       },
       "Follow up": {
-        "total": 4175,
+        "total": 4177,
         "appointments": [
           {
             "id": "b6ecb335-73a9-44ae-bc84-5f1d51abff83",
@@ -81016,6 +81202,17 @@
             "patient": "حافظ فراج سعد عطيه",
             "phone": "+2_01115739934",
             "note": "مسافر قال نسيبه شويه"
+          },
+          {
+            "id": "1e3a2688-318f-4189-8f2f-af34b18e1e91",
+            "start": "2026-12-24T16:00:00.000Z",
+            "end": "2026-12-24T16:30:00.000Z",
+            "status": "Waiting List",
+            "type": "متابعه",
+            "doctor": "Follow up",
+            "branch": "BODYFIX Center",
+            "patient": "نور سيد محمد بخاطرو",
+            "phone": "+2_01153715543"
           },
           {
             "id": "6a319ecd-d93b-4265-9b73-32dfa7c39329",
@@ -83165,18 +83362,6 @@
             "branch": "BODYFIX Center",
             "patient": "اميمه محمود ابو زيد احمد",
             "phone": "+2_01019151122"
-          },
-          {
-            "id": "7b3c5647-afc9-4991-8309-2089b9fcd64d",
-            "start": "2026-12-16T19:00:00.000Z",
-            "end": "2026-12-16T19:30:00.000Z",
-            "status": "Completed",
-            "type": "متابعه",
-            "doctor": "Follow up",
-            "branch": "BODYFIX Center",
-            "patient": "مجيب الرحمن امين احمد الجمال",
-            "phone": "+2_01038318567",
-            "note": "غير متاح مرتين"
           }
         ]
       },
@@ -83435,7 +83620,8 @@
             "doctor": "Gomaa Mohammad",
             "branch": "BODYFIX Center",
             "patient": "صفوت رفعت شاروبيم ذخاري",
-            "phone": "+20_1203171379"
+            "phone": "+20_1203171379",
+            "reason": "هيجى الاحد"
           },
           {
             "id": "02162002-de74-4a00-b901-0991d4a11210",
@@ -83524,7 +83710,8 @@
             "doctor": "Gomaa Mohammad",
             "branch": "BODYFIX Center",
             "patient": "محمد جمال حسين عبده",
-            "phone": "+2_01111546909"
+            "phone": "+2_01111546909",
+            "reason": "اعتذر الموعد مش مناسب هيتاخر"
           },
           {
             "id": "591a3533-1776-47e6-ab7b-bbb79260e248",
@@ -83604,7 +83791,8 @@
             "branch": "BODYFIX Center",
             "patient": "حمزة محمد جبر مهدي",
             "phone": "+2_01061959988",
-            "note": "مش مناسب ليه الاحد"
+            "note": "مش مناسب ليه الاحد",
+            "reason": "هيجى الاتنين"
           },
           {
             "id": "08487ec3-a19b-4b7f-85d5-5fc0a6414b62",
@@ -83672,7 +83860,8 @@
             "branch": "BODYFIX Center",
             "patient": "محمد صالح عمر بن محمود",
             "phone": "+967_771611781",
-            "note": "مش بيرد مش بيرد 9.08 تم ارسال واتس اب"
+            "note": "مش بيرد مش بيرد 9.08 تم ارسال واتس اب",
+            "reason": "الغاء الموعد"
           },
           {
             "id": "0d4fdf64-0043-499a-b6cd-67006e14e182",
@@ -86738,7 +86927,8 @@
             "doctor": "Hazem Ibrahim",
             "branch": "BODYFIX Center",
             "patient": "توفيق احمد قاسم مثني",
-            "phone": "+20_1041448872"
+            "phone": "+20_1041448872",
+            "reason": "هيجى الخميس"
           },
           {
             "id": "9018adb1-12a5-473d-a0f6-ba696ac3b6df",
@@ -86807,7 +86997,8 @@
             "branch": "BODYFIX Center",
             "patient": "انس اشرف زكي مرسي",
             "phone": "+2_01142141168",
-            "note": "عنده ظرف"
+            "note": "عنده ظرف",
+            "reason": "uk]i /vt"
           },
           {
             "id": "a15d8d15-e20e-484b-bc08-5e49b160f35c",
@@ -86829,7 +87020,8 @@
             "doctor": "Hazem Ibrahim",
             "branch": "BODYFIX Center",
             "patient": "احمد محمد عزت اسماعيل",
-            "phone": "+2_01063139983"
+            "phone": "+2_01063139983",
+            "reason": "هيجى الاربعاء"
           },
           {
             "id": "63c451fd-8742-4b68-bb91-1bc284b38407",
@@ -86874,7 +87066,8 @@
             "doctor": "Hazem Ibrahim",
             "branch": "BODYFIX Center",
             "patient": "محمد قاسم صالح عوض",
-            "phone": "+1_6625872332"
+            "phone": "+1_6625872332",
+            "reason": "جى الاربعاء"
           },
           {
             "id": "1da98e82-5dd2-462a-a32a-bee57f4f044c",
@@ -86908,7 +87101,8 @@
             "branch": "BODYFIX Center",
             "patient": "احمد احمد محمد البوصي",
             "phone": "+2_0106704486",
-            "note": "الرقم غلط مرتين"
+            "note": "الرقم غلط مرتين",
+            "reason": "فالمستشفي"
           },
           {
             "id": "b7baa7be-b6dc-46cc-8480-d7e33483f6ae",
@@ -86919,7 +87113,8 @@
             "doctor": "Hazem Ibrahim",
             "branch": "BODYFIX Center",
             "patient": "عبد السلام فؤاد علي عبد الفتاح",
-            "phone": "+2_01043061903"
+            "phone": "+2_01043061903",
+            "reason": "فالتجمع الخامس وبعيد جدا"
           },
           {
             "id": "71832208-195d-4ad6-8712-5956daab97f9",
@@ -90093,7 +90288,8 @@
             "doctor": "Hisham",
             "branch": "BODYFIX Center",
             "patient": "هدير مصطفى عبد الباقى السيد",
-            "phone": "+2_01222341416"
+            "phone": "+2_01222341416",
+            "reason": "هتيجى الخميس"
           },
           {
             "id": "d99bb035-0f14-41ed-a393-4d2a7121e4be",
@@ -90104,7 +90300,8 @@
             "doctor": "Hisham",
             "branch": "BODYFIX Center",
             "patient": "محمد محمد محمد مدهش",
-            "phone": "+2_01014764229"
+            "phone": "+2_01014764229",
+            "reason": "في التجمع مش هيلحق ييجي"
           },
           {
             "id": "21fd2e6e-b30c-4382-af42-42a0e6d488ac",
@@ -90260,7 +90457,8 @@
             "doctor": "Hisham",
             "branch": "BODYFIX Center",
             "patient": "خالد احمد حواش علي",
-            "phone": "+2_01227547737"
+            "phone": "+2_01227547737",
+            "reason": "الاحد"
           },
           {
             "id": "2e2c8977-98a3-4cdc-9d35-3c3e03667c3d",
@@ -90271,7 +90469,8 @@
             "doctor": "Hisham",
             "branch": "BODYFIX Center",
             "patient": "هدير مصطفى عبد الباقى السيد",
-            "phone": "+2_01222341416"
+            "phone": "+2_01222341416",
+            "reason": "هتيجى الاحد"
           },
           {
             "id": "2b28069d-24da-4993-a6b7-daccd166f9f7",
@@ -93418,7 +93617,8 @@
             "branch": "BODYFIX Center",
             "patient": "ابانوب ماجد عدلي دانيال",
             "phone": "+2_01207726749",
-            "note": "مش بيرد بيكنسل بيكنسل 9.35 تم ارسال واتس اب"
+            "note": "مش بيرد بيكنسل بيكنسل 9.35 تم ارسال واتس اب",
+            "reason": "الغاء الموعد"
           },
           {
             "id": "b467c96b-e626-42fa-892f-d52fce5b4bf6",
@@ -93430,7 +93630,8 @@
             "branch": "BODYFIX Center",
             "patient": "مختار فرج  اسماعيل غليسي",
             "phone": "+2_01280746505",
-            "note": "ضرورى لو اتوفر موع نكلمه ///تم ارسال واتس اب"
+            "note": "ضرورى لو اتوفر موع نكلمه ///تم ارسال واتس اب",
+            "reason": "تعبان"
           },
           {
             "id": "6a9e9feb-2dac-4e99-9791-615bbd3c95d7",
@@ -93476,7 +93677,8 @@
             "branch": "BODYFIX Center",
             "patient": "علي محمد أحمد ساكيو",
             "phone": "+967_777104592",
-            "note": "نحاول يجى بدرى ضرورى // مغلق مغلق 8.49 تم ارسال واتس اب"
+            "note": "نحاول يجى بدرى ضرورى // مغلق مغلق 8.49 تم ارسال واتس اب",
+            "reason": "هيجي السبت لانه راح يعمل اشاعه"
           },
           {
             "id": "ef826ba2-08ca-4f85-b58a-2a99e60cc15a",
@@ -93499,7 +93701,8 @@
             "doctor": "Ibrahim",
             "branch": "BODYFIX Center",
             "patient": "مطهر حمود مقبل احمد",
-            "phone": "+966_535606504"
+            "phone": "+966_535606504",
+            "reason": "سافر"
           },
           {
             "id": "e5a725c9-be71-4835-a482-73d6d767de3b",
@@ -93533,7 +93736,8 @@
             "branch": "BODYFIX Center",
             "patient": "عمر عبدالرحمن امين عرابي",
             "phone": "+20_1014791279",
-            "note": "لازم جلسه بعد الكشف"
+            "note": "لازم جلسه بعد الكشف",
+            "reason": "الغاء الكشف"
           },
           {
             "id": "69c45f0f-4661-4a25-b062-819ff1c810d9",
@@ -93555,7 +93759,8 @@
             "doctor": "Ibrahim",
             "branch": "BODYFIX Center",
             "patient": "عاطف ربيع عوض جرجس",
-            "phone": "+2_01229233015"
+            "phone": "+2_01229233015",
+            "reason": "تعبان مش هيجي"
           },
           {
             "id": "6f2e7737-c493-4d45-9458-9f9e395dd582",
@@ -93590,7 +93795,8 @@
             "doctor": "Ibrahim",
             "branch": "BODYFIX Center",
             "patient": "ابانوب ماجد عدلي دانيال",
-            "phone": "+2_01207726749"
+            "phone": "+2_01207726749",
+            "reason": "اتاخر جدا مش هيلحق"
           },
           {
             "id": "69d6caff-95f7-4a4f-9c1b-c017d06014e2",
@@ -93693,7 +93899,8 @@
             "doctor": "Ibrahim",
             "branch": "BODYFIX Center",
             "patient": "عاطف ربيع عوض جرجس",
-            "phone": "+2_01229233015"
+            "phone": "+2_01229233015",
+            "reason": "مش قادر يجي"
           },
           {
             "id": "32cded7c-c150-420b-8cdd-7e43590918a7",
@@ -93704,7 +93911,8 @@
             "doctor": "Ibrahim",
             "branch": "BODYFIX Center",
             "patient": "شهاب الدين فتحي نور الدين",
-            "phone": "+20_1092156086"
+            "phone": "+20_1092156086",
+            "reason": "تعبان"
           },
           {
             "id": "233c9d52-0e16-45bf-810a-fe78ecc5f005",
@@ -93715,7 +93923,8 @@
             "doctor": "Ibrahim",
             "branch": "BODYFIX Center",
             "patient": "ابانوب ماجد عدلي دانيال",
-            "phone": "+2_01207726749"
+            "phone": "+2_01207726749",
+            "reason": "فى مشوار و و اتاخر"
           },
           {
             "id": "6758c26a-11f1-48dd-8b30-44ef33b9c508",
@@ -93762,7 +93971,8 @@
             "branch": "BODYFIX Center",
             "patient": "محمود احمد عبدالقادر عبد الغفار",
             "phone": "+20_1010006493",
-            "note": "مش بيرد 3:07/فالطريق3:20"
+            "note": "مش بيرد 3:07/فالطريق3:20",
+            "reason": "اتاخر جدا مش هيحلق يجي"
           },
           {
             "id": "2231cc51-1546-41d8-81eb-14ec8a449920",
@@ -93785,7 +93995,8 @@
             "branch": "BODYFIX Center",
             "patient": "عايش قاسم عبد الله يافعي",
             "phone": "+1_7082628530",
-            "note": "لو توفر جلسه نحجز الكشف 6 //لو اتوفر نكلمه"
+            "note": "لو توفر جلسه نحجز الكشف 6 //لو اتوفر نكلمه",
+            "reason": "عنده عياده"
           },
           {
             "id": "1cd19625-ad58-4dc1-9395-7d111f82e3dc",
@@ -93877,7 +94088,8 @@
             "branch": "BODYFIX Center",
             "patient": "محمود احمد عبدالقادر عبد الغفار",
             "phone": "+20_1010006493",
-            "note": "تحت وطالع"
+            "note": "تحت وطالع",
+            "reason": "الغاء الموعد"
           },
           {
             "id": "f6d35e73-d8e7-4e10-b5d0-563a1dfeb03c",
@@ -96657,6 +96869,17 @@
             "phone": "+2_01107311136"
           },
           {
+            "id": "676cd249-7a1d-444b-a13b-cd686ea91f00",
+            "start": "2026-12-19T13:00:00.000Z",
+            "end": "2026-12-19T13:30:00.000Z",
+            "status": "Open",
+            "type": "كشف علاج طبيعي",
+            "doctor": "Mahmoud El Kashef",
+            "branch": "FIX ZONE",
+            "patient": "نواف يحيي علي الصعيدي",
+            "phone": "+2_01031268968"
+          },
+          {
             "id": "3e4f5852-ceeb-4435-9143-5cdc2e04f145",
             "start": "2026-12-19T13:00:00.000Z",
             "end": "2026-12-19T14:30:00.000Z",
@@ -96699,7 +96922,8 @@
             "doctor": "Mahmoud El Kashef",
             "branch": "FIX ZONE",
             "patient": "رباب التوم محمد الشيخ",
-            "phone": "+2_01113592128"
+            "phone": "+2_01113592128",
+            "reason": "مسافرة اسكنرية ولما ترجع هاتكلمنا"
           },
           {
             "id": "d0ca0f23-22dd-46de-8d23-388799ee8dd4",
@@ -96710,7 +96934,8 @@
             "doctor": "Mahmoud El Kashef",
             "branch": "FIX ZONE",
             "patient": "محمد عبد الله سالم باوزير",
-            "phone": "+2_01152523128"
+            "phone": "+2_01152523128",
+            "reason": "مش هيقدر يجي بكرا عشان المعاد مش مناسب معاه"
           },
           {
             "id": "22d19f83-c263-42f2-a6bd-0f634d1f591c",
@@ -96722,17 +96947,6 @@
             "branch": "FIX ZONE",
             "patient": "محمد صالح عمر بن محمود",
             "phone": "+967_771611781"
-          },
-          {
-            "id": "676cd249-7a1d-444b-a13b-cd686ea91f00",
-            "start": "2026-12-17T13:00:00.000Z",
-            "end": "2026-12-17T14:30:00.000Z",
-            "status": "Open",
-            "type": "كشف علاج طبيعي",
-            "doctor": "Mahmoud El Kashef",
-            "branch": "FIX ZONE",
-            "patient": "نواف يحيي علي الصعيدي",
-            "phone": "+2_01031268968"
           },
           {
             "id": "5e18ffee-2765-4adb-8972-0ff86bcde347",
@@ -96755,7 +96969,8 @@
             "branch": "FIX ZONE",
             "patient": "عبدالله صالح احمد بدر",
             "phone": "+967_776849652",
-            "note": "وعايز ميعاد بدري هو والكشف الاستاذ ناصر"
+            "note": "وعايز ميعاد بدري هو والكشف الاستاذ ناصر",
+            "reason": "معاه مريضة دخلت العناية المركزة"
           },
           {
             "id": "4fedef60-e835-498c-9d3c-6dc598d20bf4",
@@ -96778,7 +96993,8 @@
             "doctor": "Mahmoud El Kashef",
             "branch": "FIX ZONE",
             "patient": "مدين عادل شاعر العبسي",
-            "phone": "+60_186655713"
+            "phone": "+60_186655713",
+            "reason": "مش هايقدر يجي النهاردة عشان هو في مشوار ومش هايلحق يجي في الميعاد"
           },
           {
             "id": "f94cb743-f3fa-4b45-adf7-3377fc4f0d8b",
@@ -96789,7 +97005,8 @@
             "doctor": "Mahmoud El Kashef",
             "branch": "FIX ZONE",
             "patient": "ناصر عبدالله ناصر احمد",
-            "phone": "+966_504603762"
+            "phone": "+966_504603762",
+            "reason": "لسة ماعملش الاشاعة وهايعملها بكرة وهايجي بكرة"
           },
           {
             "id": "33aaeeeb-350c-4fc2-a36b-0df9f36413fe",
@@ -96801,7 +97018,8 @@
             "branch": "FIX ZONE",
             "patient": "نادر حاتم عوض عبد الوهاب",
             "phone": "+20_1015596436",
-            "note": "مغلق 9:14"
+            "note": "مغلق 9:14",
+            "reason": "مشغول الاسبوع ده وعنده شغل كتير هايكلمن اول الاسبوع عشان يحجز"
           },
           {
             "id": "e75667dd-0092-4707-bac9-d6bda19db3c3",
@@ -96882,7 +97100,8 @@
             "doctor": "Mahmoud El Kashef",
             "branch": "FIX ZONE",
             "patient": "احمد عيسي عبده ابراهيم",
-            "phone": "+2_01014499565"
+            "phone": "+2_01014499565",
+            "reason": "مش هايقدر يجي يوم الاربعاء وهايكلمنا السبت عشان يحدد ميعاد تاني"
           },
           {
             "id": "123ef496-719e-45ec-90d1-f22df11ce52d",
@@ -96984,7 +97203,8 @@
             "doctor": "Mahmoud El Kashef",
             "branch": "FIX ZONE",
             "patient": "مازن محمد عفيفي عبد الرحيم",
-            "phone": "+2_01141702883"
+            "phone": "+2_01141702883",
+            "reason": "حصل ظرف ومش هايقدر يجي النهاردة وهايجي بكرة"
           },
           {
             "id": "fb4fed62-1ef5-439b-8d1f-f78b5291b46f",
@@ -97042,7 +97262,8 @@
             "branch": "FIX ZONE",
             "patient": "نادر حاتم عوض عبد الوهاب",
             "phone": "+20_1015596436",
-            "note": "ضروووري جلسه بعد الكشف لازم نكلمه ناكد الموووعد"
+            "note": "ضروووري جلسه بعد الكشف لازم نكلمه ناكد الموووعد",
+            "reason": "عنده شيفت في المستشفي وضغط شغل وهايكلمنا بعدين يحدد مياعد تاني"
           },
           {
             "id": "7d5eefa5-7e1a-4fbf-8a88-f048d4a19c3f",
@@ -97054,7 +97275,8 @@
             "branch": "FIX ZONE",
             "patient": "احمد ابراهيم مكاوي  حسن",
             "phone": "+2_01006401509",
-            "note": "عنده كشف مع دكتور امجد الساعة"
+            "note": "عنده كشف مع دكتور امجد الساعة",
+            "reason": "هايبدأ من بكرة"
           },
           {
             "id": "67d7e067-9790-496d-a023-d1ac4fe9b0f7",
@@ -97099,7 +97321,8 @@
             "doctor": "Mahmoud El Kashef",
             "branch": "FIX ZONE",
             "patient": "سميره راشد محمد ثابت",
-            "phone": "+967_733826643"
+            "phone": "+967_733826643",
+            "reason": "هاتيجي بكرة اعادة تقييم قبل الجلسة"
           },
           {
             "id": "a98a69ca-9f85-4f8d-818a-9097d3f21043",
@@ -97384,7 +97607,8 @@
             "branch": "FIX ZONE",
             "patient": "احمد شكري درويش موسي",
             "phone": "+2_01223999021",
-            "note": "مش بيرد 9:26 / مش بيرد 10:26 /مش بيرد 11:04"
+            "note": "مش بيرد 9:26 / مش بيرد 10:26 /مش بيرد 11:04",
+            "reason": "هو في مدينة نصر ومش هايلحق يجي"
           },
           {
             "id": "22c3c3e7-e9b5-4d3e-8627-90b4e16da56c",
@@ -97461,7 +97685,8 @@
             "doctor": "Mahmoud El Kashef",
             "branch": "FIX ZONE",
             "patient": "عبد الرحمن ماجد نعمان حسن",
-            "phone": "+2_01038491757"
+            "phone": "+2_01038491757",
+            "reason": "عندهم ظروف تمنعهم من الحضور دلوقتي وهايكلمنا لما يقدر يجي عشان يكمل الجلسات هو ووالدته"
           },
           {
             "id": "37445b03-e414-4c1c-bda6-88574a8273bf",
@@ -97472,7 +97697,8 @@
             "doctor": "Mahmoud El Kashef",
             "branch": "FIX ZONE",
             "patient": "ماجده عبدالصبور عبد ربه المحسناوي",
-            "phone": "+20_1008894833"
+            "phone": "+20_1008894833",
+            "reason": "عندها مشوار مش هتقدر تيجي وعندها برد"
           },
           {
             "id": "05144aab-0f4a-428f-8ecd-0055665e3e73",
@@ -100063,7 +100289,8 @@
             "doctor": "Malak Ashour",
             "branch": "BODYFIX Center",
             "patient": "يارا هاني محمد عبدالفتاح",
-            "phone": "+2_01554261333"
+            "phone": "+2_01554261333",
+            "reason": "تعبت جداا"
           },
           {
             "id": "c1c879c4-22a6-4f22-9531-615e67d366e1",
@@ -100096,7 +100323,8 @@
             "doctor": "Malak Ashour",
             "branch": "BODYFIX Center",
             "patient": "جواهر عمار احمد صالح",
-            "phone": "+1_5854906959"
+            "phone": "+1_5854906959",
+            "reason": "هتيجى الاتنين"
           },
           {
             "id": "4612a3ee-baf5-4c41-b30f-0decfd818941",
@@ -103126,7 +103354,8 @@
             "doctor": "Mariam Mahmoud",
             "branch": "BODYFIX Center",
             "patient": "عايده محمد ابراهيم المشولي",
-            "phone": "+2_01068310018"
+            "phone": "+2_01068310018",
+            "reason": "مش هتقدر تيجي النهارده"
           },
           {
             "id": "ccb5823a-1ebb-49f2-a904-7d420c1f22b6",
@@ -103149,7 +103378,8 @@
             "branch": "BODYFIX Center",
             "patient": "فاطمة الزهراء عادل محمد",
             "phone": "+20_1130112797",
-            "note": "لازم تجي التلات بدل الاربعاء ساره او ايه دكتور علشان تعبانه"
+            "note": "لازم تجي التلات بدل الاربعاء ساره او ايه دكتور علشان تعبانه",
+            "reason": "مجتش"
           },
           {
             "id": "2ee2f1d8-7c7c-4c6e-8282-e82c58342891",
@@ -103215,7 +103445,8 @@
             "doctor": "Mariam Mahmoud",
             "branch": "BODYFIX Center",
             "patient": "اميره سيد محمد ثابت",
-            "phone": "+2_01127313271"
+            "phone": "+2_01127313271",
+            "reason": "الغاء الموعد"
           },
           {
             "id": "d6c3e902-4d21-4cc0-b957-734f8d4cdd04",
@@ -103226,7 +103457,8 @@
             "doctor": "Mariam Mahmoud",
             "branch": "BODYFIX Center",
             "patient": "اشواق عبد الله مثني المنصوب",
-            "phone": "+2_01069214274"
+            "phone": "+2_01069214274",
+            "reason": "هتيجى الاتنين"
           },
           {
             "id": "bcd5a958-cee9-4ba4-93f4-fd6dc16487cb",
@@ -103248,7 +103480,8 @@
             "doctor": "Mariam Mahmoud",
             "branch": "BODYFIX Center",
             "patient": "راويه حسين سعيد علي",
-            "phone": "+2_01131418226"
+            "phone": "+2_01131418226",
+            "reason": "جاي من مسافه بعيده ومش هتعرف تيجي"
           },
           {
             "id": "e58bfae0-2784-4a54-b01a-28022e6853da",
@@ -103271,7 +103504,8 @@
             "branch": "BODYFIX Center",
             "patient": "جميله الصادق جميل عبد الوهاب",
             "phone": "+2_01034129025",
-            "note": "مغلق مغلق 8.00 تم ارسال واتس اب"
+            "note": "مغلق مغلق 8.00 تم ارسال واتس اب",
+            "reason": "عندها مشوار"
           },
           {
             "id": "b2e0d4bb-5e44-48e7-9f67-df229faf2419",
@@ -103306,7 +103540,8 @@
             "branch": "BODYFIX Center",
             "patient": "عايده محمد ابراهيم المشولي",
             "phone": "+2_01068310018",
-            "note": "مش بترد /مش بترد"
+            "note": "مش بترد /مش بترد",
+            "reason": "مجتش"
           },
           {
             "id": "b28c18be-8a51-4bc1-ac2c-6017fc78ba99",
@@ -103329,7 +103564,8 @@
             "doctor": "Mariam Mahmoud",
             "branch": "BODYFIX Center",
             "patient": "حنان محمد ذكريا احمد",
-            "phone": "+2_01023171017"
+            "phone": "+2_01023171017",
+            "reason": "هتيجى السبت"
           },
           {
             "id": "05b166c1-18ae-491b-b0b8-9cc0eaee28f5",
@@ -103340,7 +103576,8 @@
             "doctor": "Mariam Mahmoud",
             "branch": "BODYFIX Center",
             "patient": "اشواق عبد الله مثني المنصوب",
-            "phone": "+2_01069214274"
+            "phone": "+2_01069214274",
+            "reason": "هتيجى السبت"
           },
           {
             "id": "de38998b-522d-4cec-989b-9266620cc6cf",
@@ -104932,7 +105169,8 @@
             "doctor": "Mohamed Lashin",
             "branch": "BODYFIX Center",
             "patient": "جيفارا مصطفي احمد عبدالرحمن",
-            "phone": "+2_01202072222"
+            "phone": "+2_01202072222",
+            "reason": "هيبدا من الاحد"
           },
           {
             "id": "8dec4fcc-4a8b-42af-86e6-be84da2ba7db",
@@ -105007,7 +105245,7 @@
             "id": "0b4bf21d-60bc-437e-bdba-f5937718674c",
             "start": "2026-12-17T15:00:00.000Z",
             "end": "2026-12-17T16:00:00.000Z",
-            "status": "Confirmed",
+            "status": "Checked In",
             "type": "جلسة علاج طبيعي",
             "doctor": "Mohamed Lashin",
             "branch": "BODYFIX Center",
@@ -105035,7 +105273,8 @@
             "doctor": "Mohamed Lashin",
             "branch": "BODYFIX Center",
             "patient": "بلال اشرف محمود علي",
-            "phone": "+20_1121438897"
+            "phone": "+20_1121438897",
+            "reason": "هيجى الاحد"
           },
           {
             "id": "ab0d9547-6c3a-4582-973b-5166d3121294",
@@ -105092,7 +105331,8 @@
             "doctor": "Mohamed Lashin",
             "branch": "BODYFIX Center",
             "patient": "عبد الحكيم سالم عبده سليمان",
-            "phone": "+967_775412089"
+            "phone": "+967_775412089",
+            "reason": "اعتذر لانه عنده عميله مع اخوه"
           },
           {
             "id": "aa4181d2-31f3-4bbc-8e80-6df3b35aef6e",
@@ -105103,7 +105343,8 @@
             "doctor": "Mohamed Lashin",
             "branch": "BODYFIX Center",
             "patient": "فكري احمد احمد علي",
-            "phone": "+967_775281541"
+            "phone": "+967_775281541",
+            "reason": "بيعمل عمليه"
           },
           {
             "id": "5966814b-0886-4bbd-b4cc-4aeed49b096e",
@@ -105215,7 +105456,8 @@
             "doctor": "Mohamed Lashin",
             "branch": "BODYFIX Center",
             "patient": "جميل مصلح احمد راجح",
-            "phone": "+2_01123782985"
+            "phone": "+2_01123782985",
+            "reason": "مش هيعرف يجي انهارده"
           },
           {
             "id": "b24a8223-63a2-4986-b53a-540de1b79a9e",
@@ -107359,7 +107601,8 @@
             "doctor": "Mohammad Alaa",
             "branch": "BODYFIX Center",
             "patient": "محمد محسن محمود محمد",
-            "phone": "+2_01061155178"
+            "phone": "+2_01061155178",
+            "reason": "هيجى الاحد"
           },
           {
             "id": "2994aea2-a5e5-4290-9cf3-5dfde522e959",
@@ -107410,7 +107653,7 @@
             "id": "f42cc9f8-ef1a-4079-a00f-006755da7da7",
             "start": "2026-12-17T15:00:00.000Z",
             "end": "2026-12-17T16:30:00.000Z",
-            "status": "Checked In",
+            "status": "In Progress",
             "type": "جلسة علاج طبيعي",
             "doctor": "Mohammad Alaa",
             "branch": "BODYFIX Center",
@@ -107426,13 +107669,14 @@
             "doctor": "Mohammad Alaa",
             "branch": "BODYFIX Center",
             "patient": "حمزة محمد جبر مهدي",
-            "phone": "+2_01061959988"
+            "phone": "+2_01061959988",
+            "reason": "هيجى السبت"
           },
           {
             "id": "f376946a-976b-41cb-a9d5-1e0391c4aa3d",
             "start": "2026-12-17T13:30:00.000Z",
             "end": "2026-12-17T15:00:00.000Z",
-            "status": "In Progress",
+            "status": "Completed",
             "type": "جلسة علاج طبيعي",
             "doctor": "Mohammad Alaa",
             "branch": "BODYFIX Center",
@@ -107460,7 +107704,8 @@
             "doctor": "Mohammad Alaa",
             "branch": "BODYFIX Center",
             "patient": "جبران احمد محمد سعيد الرخمي",
-            "phone": "+967_772181449"
+            "phone": "+967_772181449",
+            "reason": "الغاء الموعد"
           },
           {
             "id": "20ecb342-8956-4543-8e88-1580466dfb1d",
@@ -107516,7 +107761,8 @@
             "doctor": "Mohammad Alaa",
             "branch": "BODYFIX Center",
             "patient": "سامر سامح عبد الغني محمد",
-            "phone": "+2_01283106152"
+            "phone": "+2_01283106152",
+            "reason": "رايح للدكتور"
           },
           {
             "id": "3822424d-397e-4005-b4f4-62c367ae73ec",
@@ -107539,7 +107785,8 @@
             "branch": "BODYFIX Center",
             "patient": "محمود احمد عبيد حمد",
             "phone": "+2_01278479807",
-            "note": "مش بيرد 5:07"
+            "note": "مش بيرد 5:07",
+            "reason": "اتوفى"
           },
           {
             "id": "fdf41540-ca05-4df4-ad6e-fb09281b7ec6",
@@ -107608,7 +107855,8 @@
             "doctor": "Mohammad Alaa",
             "branch": "BODYFIX Center",
             "patient": "محمد قاسم صالح عوض",
-            "phone": "+1_6625872332"
+            "phone": "+1_6625872332",
+            "reason": "تعبان"
           },
           {
             "id": "d58ba5da-366d-455d-8026-1096d5388a34",
@@ -107641,7 +107889,8 @@
             "doctor": "Mohammad Alaa",
             "branch": "BODYFIX Center",
             "patient": "علي عبدالله علي سريع",
-            "phone": "+967_770599449"
+            "phone": "+967_770599449",
+            "reason": "فى المطار"
           },
           {
             "id": "ef26b2f5-775f-4a15-a57c-9aaa882eabf0",
@@ -107686,7 +107935,8 @@
             "doctor": "Mohammad Alaa",
             "branch": "BODYFIX Center",
             "patient": "حمزة محمد جبر مهدي",
-            "phone": "+2_01061959988"
+            "phone": "+2_01061959988",
+            "reason": "عند مشوار"
           },
           {
             "id": "e4b9971d-2ad0-4ada-ad90-12bc76057733",
@@ -107720,7 +107970,8 @@
             "branch": "BODYFIX Center",
             "patient": "مجاهد احمد فرغلي حسن",
             "phone": "+2_01026301616",
-            "note": "لو اتوفر موعد نكلمه ///مش بيرد مش بيرد تم ارسال واتس اب"
+            "note": "لو اتوفر موعد نكلمه ///مش بيرد مش بيرد تم ارسال واتس اب",
+            "reason": "اليوم مشغول"
           },
           {
             "id": "6c3717dd-79bc-4298-b97c-eb33dfdde790",
@@ -107743,7 +107994,8 @@
             "doctor": "Mohammad Alaa",
             "branch": "BODYFIX Center",
             "patient": "محمد قاسم صالح عوض",
-            "phone": "+1_6625872332"
+            "phone": "+1_6625872332",
+            "reason": "هيجى الاتنين"
           },
           {
             "id": "188e85a0-5194-4ad4-8e15-889dea72b4b4",
@@ -107755,7 +108007,8 @@
             "branch": "BODYFIX Center",
             "patient": "اسلام محمد عبد الفتاح اسكندر",
             "phone": "+2_01093965241",
-            "note": "لو اتوفر موعد نكلمه ضرورى //مش بيرد 3 مرات 11:10 و 11:21"
+            "note": "لو اتوفر موعد نكلمه ضرورى //مش بيرد 3 مرات 11:10 و 11:21",
+            "reason": "الغاء الموعد"
           },
           {
             "id": "c69a5e28-0a4f-4287-acab-3ea6a84d81e9",
@@ -107766,7 +108019,8 @@
             "doctor": "Mohammad Alaa",
             "branch": "BODYFIX Center",
             "patient": "محمد محسن محمود محمد",
-            "phone": "+2_01061155178"
+            "phone": "+2_01061155178",
+            "reason": "هيجى الاحد"
           },
           {
             "id": "a908741f-f1e9-4345-9e11-2e9c774fdf04",
@@ -107834,7 +108088,8 @@
             "doctor": "Mohammad Alaa",
             "branch": "BODYFIX Center",
             "patient": "حمزة محمد جبر مهدي",
-            "phone": "+2_01061959988"
+            "phone": "+2_01061959988",
+            "reason": "اعتذر"
           },
           {
             "id": "fd6a9835-972c-45e2-858a-cf4713493b1c",
@@ -110697,7 +110952,7 @@
             "id": "10303c83-64b0-4c16-997c-04c05909c847",
             "start": "2026-12-17T15:00:00.000Z",
             "end": "2026-12-17T16:30:00.000Z",
-            "status": "Confirmed",
+            "status": "Checked In",
             "type": "جلسة علاج طبيعي",
             "doctor": "Mohammad Osama",
             "branch": "FIX ZONE",
@@ -114152,7 +114407,7 @@
             "id": "b57c61aa-eca5-47f6-b2c0-415e2083dbaa",
             "start": "2026-12-17T15:00:00.000Z",
             "end": "2026-12-17T16:30:00.000Z",
-            "status": "Confirmed",
+            "status": "Checked In",
             "type": "جلسة علاج طبيعي",
             "doctor": "Nourhan Shaker",
             "branch": "BODYFIX Center",
@@ -114168,7 +114423,8 @@
             "doctor": "Nourhan Shaker",
             "branch": "BODYFIX Center",
             "patient": "صفاء عبد العظيم توفيق ابراهيم",
-            "phone": "+2_01009938972"
+            "phone": "+2_01009938972",
+            "reason": "هتيجى الاحد"
           },
           {
             "id": "1d6caa5b-b648-44d8-8b40-c5085bf1cd6c",
@@ -114185,7 +114441,7 @@
             "id": "fed15f5e-8ece-431a-8aae-ba5b4d153955",
             "start": "2026-12-17T13:00:00.000Z",
             "end": "2026-12-17T14:00:00.000Z",
-            "status": "In Progress",
+            "status": "Completed",
             "type": "جلسة علاج طبيعي",
             "doctor": "Nourhan Shaker",
             "branch": "BODYFIX Center",
@@ -114247,7 +114503,8 @@
             "doctor": "Nourhan Shaker",
             "branch": "BODYFIX Center",
             "patient": "صفاء عبد العظيم توفيق ابراهيم",
-            "phone": "+2_01009938972"
+            "phone": "+2_01009938972",
+            "reason": "الغاء الموعد"
           },
           {
             "id": "76754f81-fd49-4da1-a0fc-be8821f3fc84",
@@ -114259,7 +114516,8 @@
             "branch": "BODYFIX Center",
             "patient": "وفاء احمد مصلح العصار",
             "phone": "+2_01037444283",
-            "note": "مش بترد مش بترد 6.55 تم ارسال واتس اب"
+            "note": "مش بترد مش بترد 6.55 تم ارسال واتس اب",
+            "reason": "اعتذرت علي الواتساب"
           },
           {
             "id": "6fdb5d85-bdd1-442c-b85a-dd7b0c1f8def",
@@ -114303,7 +114561,8 @@
             "doctor": "Nourhan Shaker",
             "branch": "BODYFIX Center",
             "patient": "جواهر عمار احمد صالح",
-            "phone": "+1_5854906959"
+            "phone": "+1_5854906959",
+            "reason": "هتيجى الاتنين"
           },
           {
             "id": "97652057-612c-424a-9a2a-5eeeef772901",
@@ -114326,7 +114585,8 @@
             "branch": "BODYFIX Center",
             "patient": "صفاء عبد العظيم توفيق ابراهيم",
             "phone": "+2_01009938972",
-            "note": "الدكتور قال تجي كل يوم لو حد لغاء حد تلات خميس لازم تتثبت"
+            "note": "الدكتور قال تجي كل يوم لو حد لغاء حد تلات خميس لازم تتثبت",
+            "reason": "هتيجى الاتنين"
           },
           {
             "id": "926b7b8f-f8cb-432b-b2e1-907aba2f2711",
@@ -114370,7 +114630,8 @@
             "doctor": "Nourhan Shaker",
             "branch": "BODYFIX Center",
             "patient": "كريمة محمد احمد الزبيدي",
-            "phone": "+967_775096776"
+            "phone": "+967_775096776",
+            "reason": "هتيجي جلسه 5 فقط"
           },
           {
             "id": "f8ce1e4f-a3ec-40c1-b44f-3cf7ee73deb7",
@@ -114381,7 +114642,8 @@
             "doctor": "Nourhan Shaker",
             "branch": "BODYFIX Center",
             "patient": "حسناء  حسن عبد الله خليل",
-            "phone": "+20_1099945599"
+            "phone": "+20_1099945599",
+            "reason": "اجلت للتلات"
           },
           {
             "id": "ebbd45f7-72f0-473f-8b59-8e6f8d7d5cdb",
@@ -114448,7 +114710,8 @@
             "doctor": "Nourhan Shaker",
             "branch": "BODYFIX Center",
             "patient": "رغد هاشم جبار الموسوى",
-            "phone": "+2_01062706723"
+            "phone": "+2_01062706723",
+            "reason": "هتبدا الاحد"
           },
           {
             "id": "60e68f52-7571-4a77-86d3-70a4a88c634b",
@@ -114470,7 +114733,8 @@
             "doctor": "Nourhan Shaker",
             "branch": "BODYFIX Center",
             "patient": "زكية سالم عبدالكريم",
-            "phone": "+967_777740782"
+            "phone": "+967_777740782",
+            "reason": "هتيجى الاسبوع القادم"
           },
           {
             "id": "89818c0b-90d2-46f1-a9e6-d4214aee27e5",
@@ -116516,7 +116780,7 @@
         ]
       },
       "Rawan Wessam": {
-        "total": 322,
+        "total": 323,
         "appointments": [
           {
             "id": "f1747f9d-b28f-483d-a248-a088ed3279a4",
@@ -116637,7 +116901,8 @@
             "doctor": "Rawan Wessam",
             "branch": "BODYFIX Center",
             "patient": "ماجده فوزي خله ميخائيل",
-            "phone": "+2_01223327736"
+            "phone": "+2_01223327736",
+            "reason": "هتيجى الاتنين"
           },
           {
             "id": "8425bc87-750e-4164-ae8f-72a308ca6d66",
@@ -116695,6 +116960,17 @@
             "phone": "+2_01200998749"
           },
           {
+            "id": "f5130ecf-1014-4b7e-a70f-364598ae5fd0",
+            "start": "2026-12-19T13:00:00.000Z",
+            "end": "2026-12-19T14:00:00.000Z",
+            "status": "Open",
+            "type": "جلسة علاج طبيعي",
+            "doctor": "Rawan Wessam",
+            "branch": "BODYFIX Center",
+            "patient": "عبير محمد عبد الظاهر احمد",
+            "phone": "+2_01116670719"
+          },
+          {
             "id": "c3c7fa9c-95a9-4d73-bc3d-e539651cdab4",
             "start": "2026-12-16T19:00:00.000Z",
             "end": "2026-12-16T20:00:00.000Z",
@@ -116737,7 +117013,8 @@
             "doctor": "Rawan Wessam",
             "branch": "BODYFIX Center",
             "patient": "حواء ادم سعد الله بخيت",
-            "phone": "+249_915381503"
+            "phone": "+249_915381503",
+            "reason": "هتيجى السبت"
           },
           {
             "id": "3ad0c77e-83e4-4543-831c-21f849788aef",
@@ -116759,7 +117036,8 @@
             "doctor": "Rawan Wessam",
             "branch": "BODYFIX Center",
             "patient": "ليلى محمد عبد الكريم",
-            "phone": "+2_01200998749"
+            "phone": "+2_01200998749",
+            "reason": "هتيجى السبت"
           },
           {
             "id": "c8a10310-824f-460e-bf5e-d70e042522a0",
@@ -116770,7 +117048,8 @@
             "doctor": "Rawan Wessam",
             "branch": "BODYFIX Center",
             "patient": "عبير محمد عبد الظاهر احمد",
-            "phone": "+2_01116670719"
+            "phone": "+2_01116670719",
+            "reason": "هتيجى السبت"
           },
           {
             "id": "ecd3c017-5907-4131-b036-32f1a17361e1",
@@ -116781,7 +117060,8 @@
             "doctor": "Rawan Wessam",
             "branch": "BODYFIX Center",
             "patient": "ماجده فوزي خله ميخائيل",
-            "phone": "+2_01223327736"
+            "phone": "+2_01223327736",
+            "reason": "هتيجو الاربعاء"
           },
           {
             "id": "5f66cd25-1019-413c-8ebd-bf4c395d7a1a",
@@ -116882,7 +117162,8 @@
             "branch": "BODYFIX Center",
             "patient": "صفا محمد نجيب الزيدي",
             "phone": "+2_01024740630",
-            "note": "عايزه ريكفري"
+            "note": "عايزه ريكفري",
+            "reason": "هتجي السبت الجاي"
           },
           {
             "id": "0b475dce-a91c-472f-b99d-18bc404ad0b6",
@@ -116893,7 +117174,8 @@
             "doctor": "Rawan Wessam",
             "branch": "BODYFIX Center",
             "patient": "اسماء عفيف سعيد يحي",
-            "phone": "+2_01508433001"
+            "phone": "+2_01508433001",
+            "reason": "الغاء الموعد"
           },
           {
             "id": "4fbb8479-3e2c-41f2-8fb9-5e709f8a6ce4",
@@ -119810,22 +120092,11 @@
             "branch": "BODYFIX Center",
             "patient": "منيره محمد حسين مرسي",
             "phone": "+2_01032408873"
-          },
-          {
-            "id": "a9240550-01e9-48e9-bf6e-4bf591ea2d11",
-            "start": "2026-09-09T16:00:00.000Z",
-            "end": "2026-09-09T17:30:00.000Z",
-            "status": "Completed",
-            "type": "جلسة علاج طبيعي",
-            "doctor": "Rawan Wessam",
-            "branch": "BODYFIX Center",
-            "patient": "فاطمه محمد سالم السعدي",
-            "phone": "+967_736651328"
           }
         ]
       },
       "Rawan Yasser": {
-        "total": 242,
+        "total": 240,
         "appointments": [
           {
             "id": "ba66c119-07dc-48e1-b4f7-064b45af002d",
@@ -120038,17 +120309,6 @@
             "note": "لازم تدخل ل د امجد ضرورى"
           },
           {
-            "id": "9a8309f2-1270-414d-ba12-57bc6aaf610d",
-            "start": "2026-12-19T14:00:00.000Z",
-            "end": "2026-12-19T15:00:00.000Z",
-            "status": "Open",
-            "type": "جلسة علاج طبيعي",
-            "doctor": "Rawan Yasser",
-            "branch": "BODYFIX Center",
-            "patient": "قمزه ناصر شايف الشراب",
-            "phone": "+2_01223412731"
-          },
-          {
             "id": "f5d88651-9292-438d-8056-f904de8b51ec",
             "start": "2026-12-19T13:00:00.000Z",
             "end": "2026-12-19T14:30:00.000Z",
@@ -120058,17 +120318,6 @@
             "branch": "BODYFIX Center",
             "patient": "عبير محمد عبد الظاهر احمد",
             "phone": "+2_01116670719"
-          },
-          {
-            "id": "44ef5f37-10c5-49ba-82a9-bc4c80480d55",
-            "start": "2026-12-19T12:00:00.000Z",
-            "end": "2026-12-19T13:00:00.000Z",
-            "status": "Open",
-            "type": "جلسة علاج طبيعي",
-            "doctor": "Rawan Yasser",
-            "branch": "BODYFIX Center",
-            "patient": "فاطمه حسين عقيل طالب",
-            "phone": "+2_01223412731"
           },
           {
             "id": "4c42ac53-a83c-481e-ad82-71fbc6afa61f",
@@ -120146,7 +120395,8 @@
             "doctor": "Rawan Yasser",
             "branch": "BODYFIX Center",
             "patient": "ماريا عبدالله عبده محمد",
-            "phone": "+20_1041529890"
+            "phone": "+20_1041529890",
+            "reason": "هتيجى السبت"
           },
           {
             "id": "76c58d89-6dc5-462b-9857-ba2bffab79e4",
@@ -120180,7 +120430,8 @@
             "doctor": "Rawan Yasser",
             "branch": "BODYFIX Center",
             "patient": "فوقيه يوسف السيد عز الدين",
-            "phone": "+2_01114250132"
+            "phone": "+2_01114250132",
+            "reason": "الجو وحش"
           },
           {
             "id": "8df72c7c-c4ee-4a80-93d8-e339e89e5189",
@@ -120268,7 +120519,8 @@
             "doctor": "Rawan Yasser",
             "branch": "BODYFIX Center",
             "patient": "سميرة عبد الجليل محمد",
-            "phone": "+2_01157388404"
+            "phone": "+2_01157388404",
+            "reason": "هتيجي الاربع"
           },
           {
             "id": "aff82d85-659b-4674-b85e-b3e50ac686e0",
@@ -120302,7 +120554,8 @@
             "doctor": "Rawan Yasser",
             "branch": "BODYFIX Center",
             "patient": "ماريا عبدالله عبده محمد",
-            "phone": "+20_1041529890"
+            "phone": "+20_1041529890",
+            "reason": "اعتذرت"
           },
           {
             "id": "1c8d682f-3a44-43ea-abd5-fb6c271adb67",
@@ -120313,7 +120566,8 @@
             "doctor": "Rawan Yasser",
             "branch": "BODYFIX Center",
             "patient": "رضا طه علي  طه حميد",
-            "phone": "+2_01120407685"
+            "phone": "+2_01120407685",
+            "reason": "هتستنى د روان"
           },
           {
             "id": "10e5d3b7-4621-409e-a62f-2d98782f0234",
@@ -120324,7 +120578,8 @@
             "doctor": "Rawan Yasser",
             "branch": "BODYFIX Center",
             "patient": "فوقيه يوسف السيد عز الدين",
-            "phone": "+2_01114250132"
+            "phone": "+2_01114250132",
+            "reason": "هتستنى د روان"
           },
           {
             "id": "4b035d71-891d-496c-856a-365a1d63b24e",
@@ -120368,7 +120623,8 @@
             "doctor": "Rawan Yasser",
             "branch": "BODYFIX Center",
             "patient": "نجلاء عبد العزيز عبد الغني الشال",
-            "phone": "+2_01114250132"
+            "phone": "+2_01114250132",
+            "reason": "مش هتيجى"
           },
           {
             "id": "803d5257-2fbf-4316-996b-7a88c2f35d30",
@@ -122497,7 +122753,7 @@
         ]
       },
       "Roba": {
-        "total": 433,
+        "total": 432,
         "appointments": [
           {
             "id": "7f0261a7-9e53-4c10-ad1c-4006dd3d0bd8",
@@ -122816,7 +123072,8 @@
             "doctor": "Roba",
             "branch": "BODYFIX Center",
             "patient": "عايده محمد ابراهيم المشولي",
-            "phone": "+2_01068310018"
+            "phone": "+2_01068310018",
+            "reason": "مش هتقدر تجي"
           },
           {
             "id": "7b6bb204-f16e-446f-bf3f-83a7dcdbf517",
@@ -122827,7 +123084,8 @@
             "doctor": "Roba",
             "branch": "BODYFIX Center",
             "patient": "وديان عادل محمد الخالدي",
-            "phone": "+2_01068310018"
+            "phone": "+2_01068310018",
+            "reason": "مش هتقدر تجي"
           },
           {
             "id": "dc094c24-7b2b-4d2b-99f8-abcc9320a938",
@@ -122872,7 +123130,8 @@
             "branch": "BODYFIX Center",
             "patient": "مريم ثابت عوض جرجس",
             "phone": "+20_1229233015",
-            "note": "عايزه تيجي في نفس معاد جوزها ( عاطف مع د ابراهيم )"
+            "note": "عايزه تيجي في نفس معاد جوزها ( عاطف مع د ابراهيم )",
+            "reason": "اعتذرت لان زوجها اعتذر"
           },
           {
             "id": "d83a4d13-359c-4d5b-9cbb-1ddeb9cc24b3",
@@ -122884,7 +123143,8 @@
             "branch": "BODYFIX Center",
             "patient": "اسماء مصطفى كمال الدين",
             "phone": "+2_01141005740",
-            "note": "عايزه تيجي 8"
+            "note": "عايزه تيجي 8",
+            "reason": "لسه في اكتوبر وهتتاخر"
           },
           {
             "id": "e8edad23-c648-4260-81fa-fd5674ac280e",
@@ -122919,7 +123179,8 @@
             "branch": "BODYFIX Center",
             "patient": "بسنت نور الدين منشاوي عبد الحيلم",
             "phone": "+2_01119783667",
-            "note": "مش بترد مش بترد 9.38 تم ارسال واتس اب"
+            "note": "مش بترد مش بترد 9.38 تم ارسال واتس اب",
+            "reason": "مجتش"
           },
           {
             "id": "47859e0b-a42b-4650-ab70-891217df4622",
@@ -122930,7 +123191,8 @@
             "doctor": "Roba",
             "branch": "BODYFIX Center",
             "patient": "فرح علي محمد احمد",
-            "phone": "+2_01034053077"
+            "phone": "+2_01034053077",
+            "reason": "الغاء  الموعد"
           },
           {
             "id": "e68dd73d-5a58-4744-a13a-fc7a9b1290ba",
@@ -122952,7 +123214,8 @@
             "doctor": "Roba",
             "branch": "BODYFIX Center",
             "patient": "سارة عبد العزيز عبد الله محمد",
-            "phone": "+2_01099741825"
+            "phone": "+2_01099741825",
+            "reason": "الغاء الموعد"
           },
           {
             "id": "d944047a-feee-45c6-a611-63963ccbedac",
@@ -122963,7 +123226,8 @@
             "doctor": "Roba",
             "branch": "BODYFIX Center",
             "patient": "شذي علي سعيد محمود",
-            "phone": "+2_01111657890"
+            "phone": "+2_01111657890",
+            "reason": "هتجي في شهر 1"
           },
           {
             "id": "0d996247-32a5-47b6-83a7-ffb67fb04e5e",
@@ -122975,7 +123239,8 @@
             "branch": "BODYFIX Center",
             "patient": "مريم ثابت عوض جرجس",
             "phone": "+20_1229233015",
-            "note": "عايزه تيجي في نفس معاد جوزها ( عاطف مع د ابراهيم )"
+            "note": "عايزه تيجي في نفس معاد جوزها ( عاطف مع د ابراهيم )",
+            "reason": "عندها ظرف"
           },
           {
             "id": "06e33e3a-46fd-424e-8b53-19f8ef629df2",
@@ -123009,7 +123274,8 @@
             "branch": "BODYFIX Center",
             "patient": "اسماء مصطفى كمال الدين",
             "phone": "+2_01141005740",
-            "note": "تم ارسال واتس اب فقط"
+            "note": "تم ارسال واتس اب فقط",
+            "reason": "العريبه عطلت بيها"
           },
           {
             "id": "1bc74676-db96-41ee-aca8-18d11208f06b",
@@ -123053,7 +123319,8 @@
             "doctor": "Roba",
             "branch": "BODYFIX Center",
             "patient": "رنا وليد عبدالحكيم محمد",
-            "phone": "+20_1068755801"
+            "phone": "+20_1068755801",
+            "reason": "هتجي بكره"
           },
           {
             "id": "a74324f1-fcc8-4416-82e2-359faa21c11c",
@@ -123065,7 +123332,8 @@
             "branch": "BODYFIX Center",
             "patient": "نظيرة قطب عبد الجواد علي",
             "phone": "+20_1156068841",
-            "note": "لو اتوفر موعد نكلمها"
+            "note": "لو اتوفر موعد نكلمها",
+            "reason": "الغاء"
           },
           {
             "id": "3e24565f-3573-46ac-94b3-4526039fe61f",
@@ -123111,7 +123379,8 @@
             "doctor": "Roba",
             "branch": "BODYFIX Center",
             "patient": "امانى ثروت الطيب قاسم",
-            "phone": "+2_01096526262"
+            "phone": "+2_01096526262",
+            "reason": "الغاء الموعد"
           },
           {
             "id": "dd14a265-aabd-4389-af2d-96fc76269f2f",
@@ -123122,7 +123391,8 @@
             "doctor": "Roba",
             "branch": "BODYFIX Center",
             "patient": "اسماء مصطفى كمال الدين",
-            "phone": "+2_01141005740"
+            "phone": "+2_01141005740",
+            "reason": "الجرح تابعها"
           },
           {
             "id": "62c8397f-b099-4185-b509-5e5d532d2197",
@@ -123156,7 +123426,8 @@
             "doctor": "Roba",
             "branch": "BODYFIX Center",
             "patient": "نظيرة قطب عبد الجواد علي",
-            "phone": "+20_1156068841"
+            "phone": "+20_1156068841",
+            "reason": "بنته بتولد"
           },
           {
             "id": "c026ece5-26ea-47bd-9a26-87513898981c",
@@ -123189,7 +123460,8 @@
             "doctor": "Roba",
             "branch": "BODYFIX Center",
             "patient": "سارة عبد العزيز عبد الله محمد",
-            "phone": "+2_01099741825"
+            "phone": "+2_01099741825",
+            "reason": "الغاء الموعد"
           },
           {
             "id": "4a96377a-8c65-408f-b63e-be644c0ab4fc",
@@ -126099,7 +126371,8 @@
             "branch": "BODYFIX Center",
             "patient": "ماريان سمير عزيز",
             "phone": "+20_1063365292",
-            "note": "تبقي علي الويت مع د ساره احمد لحد ما استاذه نجاه تخلص تتثبت مكانهاا"
+            "note": "تبقي علي الويت مع د ساره احمد لحد ما استاذه نجاه تخلص تتثبت مكانهاا",
+            "reason": "عندها عيدميلاد ابنها"
           },
           {
             "id": "09ee1a4b-2e0b-4095-bf2b-3abb0e3675d0",
@@ -126111,7 +126384,8 @@
             "branch": "BODYFIX Center",
             "patient": "عايده محمد احمد احمد",
             "phone": "+2_01011515747",
-            "note": "مش بترد مش بترد6.42 تم ارسال واتس اب"
+            "note": "مش بترد مش بترد6.42 تم ارسال واتس اب",
+            "reason": "عندها مشوار"
           },
           {
             "id": "4e1dd166-fa50-4872-91f7-db1f915b8190",
@@ -126134,7 +126408,8 @@
             "doctor": "Sarah Ahmad",
             "branch": "BODYFIX Center",
             "patient": "سوسن رمضان يونس محمد",
-            "phone": "+2_01223464654"
+            "phone": "+2_01223464654",
+            "reason": "تم الالغاء لهدم الرد"
           },
           {
             "id": "55310431-ab61-47ac-9fdc-850446c807ef",
@@ -126167,7 +126442,8 @@
             "doctor": "Sarah Ahmad",
             "branch": "BODYFIX Center",
             "patient": "مريان مكرم صادق برسوم",
-            "phone": "+20_1200863524"
+            "phone": "+20_1200863524",
+            "reason": "هتيجى  الخميس"
           },
           {
             "id": "faa4e2ae-f1d6-484b-ad72-62294add65c6",
@@ -126190,7 +126466,8 @@
             "branch": "BODYFIX Center",
             "patient": "ماريان سمير عزيز",
             "phone": "+20_1063365292",
-            "note": "تبقي علي الويت مع د ساره احمد لحد ما استاذه نجاه تخلص تتثبت مكانهاا"
+            "note": "تبقي علي الويت مع د ساره احمد لحد ما استاذه نجاه تخلص تتثبت مكانهاا",
+            "reason": "الاحد"
           },
           {
             "id": "a86740fa-c31e-4752-87f2-16d932477afd",
@@ -126212,7 +126489,8 @@
             "doctor": "Sarah Ahmad",
             "branch": "BODYFIX Center",
             "patient": "سمانه عزيز سمعان شحاته",
-            "phone": "+20_1277124594"
+            "phone": "+20_1277124594",
+            "reason": "الاحد"
           },
           {
             "id": "a60e4b11-033e-42ab-8bed-60c43b3fc28a",
@@ -126257,7 +126535,8 @@
             "branch": "BODYFIX Center",
             "patient": "سوسن رمضان يونس محمد",
             "phone": "+2_01223464654",
-            "note": "مش بترد مش بترد 7.00 تم ارسال واتس اب"
+            "note": "مش بترد مش بترد 7.00 تم ارسال واتس اب",
+            "reason": "اعتذرت علي الواتساب"
           },
           {
             "id": "b4f364e6-dab7-4666-ad83-8479987a71c1",
@@ -126291,7 +126570,8 @@
             "doctor": "Sarah Ahmad",
             "branch": "BODYFIX Center",
             "patient": "سهيلة خالد احمد اسماعىل",
-            "phone": "+2_01065930777"
+            "phone": "+2_01065930777",
+            "reason": "مجتش"
           },
           {
             "id": "dfe0556d-d235-44ea-be54-f387c2d6a250",
@@ -126314,7 +126594,8 @@
             "branch": "BODYFIX Center",
             "patient": "عايده محمد احمد احمد",
             "phone": "+2_01011515747",
-            "note": "مغلق مغلق 7.33 تم ارسال واتس اب"
+            "note": "مغلق مغلق 7.33 تم ارسال واتس اب",
+            "reason": "هتيجى الاحد"
           },
           {
             "id": "2c74e2d3-79dc-4a51-9ebb-b161ea681843",
@@ -126337,7 +126618,8 @@
             "branch": "BODYFIX Center",
             "patient": "يارا هاني محمد عبدالفتاح",
             "phone": "+2_01554261333",
-            "note": "مش بترد 4:09"
+            "note": "مش بترد 4:09",
+            "reason": "تعبت جدا وسخنت مش هتقدر تنزل"
           },
           {
             "id": "1f8e671b-2b2f-4b05-94f6-0252d7cc6ac7",
@@ -126373,7 +126655,8 @@
             "branch": "BODYFIX Center",
             "patient": "سوسن رمضان يونس محمد",
             "phone": "+2_01223464654",
-            "note": "مش بترد مش بترد 7.27 تم ارسال واتس اب"
+            "note": "مش بترد مش بترد 7.27 تم ارسال واتس اب",
+            "reason": "هتيجى الثلاثاء"
           },
           {
             "id": "0da303ec-d5e5-462a-a775-ec8850a3389e",
@@ -126420,7 +126703,8 @@
             "branch": "BODYFIX Center",
             "patient": "ماريان سمير عزيز",
             "phone": "+20_1063365292",
-            "note": "تبقي علي الويت مع د ساره احمد لحد ما استاذه نجاه تخلص تتثبت مكانهاا"
+            "note": "تبقي علي الويت مع د ساره احمد لحد ما استاذه نجاه تخلص تتثبت مكانهاا",
+            "reason": "هتيجى الاحد"
           },
           {
             "id": "a26a4fa8-032c-4585-9c0d-e6178f429b52",
@@ -126453,7 +126737,8 @@
             "doctor": "Sarah Ahmad",
             "branch": "BODYFIX Center",
             "patient": "بسنت نور الدين منشاوي عبد الحيلم",
-            "phone": "+2_01119783667"
+            "phone": "+2_01119783667",
+            "reason": "عندها شغل"
           },
           {
             "id": "386519c0-bec1-4803-bd29-797610c154df",
@@ -129477,7 +129762,8 @@
             "doctor": "Sarah Nady",
             "branch": "FIX ZONE",
             "patient": "ايمان سيد منصور عبد الظاهر",
-            "phone": "+2_01024665234"
+            "phone": "+2_01024665234",
+            "reason": "مش هاتقدر تيجي النهاردة عشان المياه قاطعة عندها وهاتيجي الاثنين"
           },
           {
             "id": "d2fc23f5-d51c-4243-a062-7367a9e7ddd1",
@@ -131397,7 +131683,8 @@
             "doctor": "Sayed Galal",
             "branch": "BODYFIX Center",
             "patient": "احمد حسن احمد محمد",
-            "phone": "+2_01143951059"
+            "phone": "+2_01143951059",
+            "reason": "تعبان هيجى السبت"
           },
           {
             "id": "edefa8ab-8415-4ea5-b55b-e10359f6e691",
@@ -131442,7 +131729,8 @@
             "doctor": "Sayed Galal",
             "branch": "BODYFIX Center",
             "patient": "عبد الكريم توفيق احمد",
-            "phone": "+2_01041448872"
+            "phone": "+2_01041448872",
+            "reason": "هيجى الميس"
           },
           {
             "id": "8177052b-0fab-4bd3-818d-dcab2fff0630",
@@ -131508,7 +131796,8 @@
             "doctor": "Sayed Galal",
             "branch": "BODYFIX Center",
             "patient": "احمد حسن احمد محمد",
-            "phone": "+2_01143951059"
+            "phone": "+2_01143951059",
+            "reason": "هيجى الاربعاء"
           },
           {
             "id": "afde96bb-ff17-45e2-8e10-1d17ebd864aa",
@@ -131543,7 +131832,8 @@
             "branch": "BODYFIX Center",
             "patient": "جميل مصلح احمد راجح",
             "phone": "+2_01123782985",
-            "note": "مش بيرد مش بيرد 10.12مش بيرد 11.04  تم ارسال واتس اب"
+            "note": "مش بيرد مش بيرد 10.12مش بيرد 11.04  تم ارسال واتس اب",
+            "reason": "هيجي بعد 5 ايام"
           },
           {
             "id": "b5b1bec3-66e8-4ee4-884f-d7a14d42d0aa",
@@ -131577,7 +131867,8 @@
             "doctor": "Sayed Galal",
             "branch": "BODYFIX Center",
             "patient": "عبد الرحمن مثني ابوبكر",
-            "phone": "+967_776169436"
+            "phone": "+967_776169436",
+            "reason": "مش هيقدر يجي بعت واتساب"
           },
           {
             "id": "0fa0558b-584b-4a1d-a3d4-501d0efe87d1",
@@ -131622,7 +131913,8 @@
             "doctor": "Sayed Galal",
             "branch": "BODYFIX Center",
             "patient": "احمد حسن احمد محمد",
-            "phone": "+2_01143951059"
+            "phone": "+2_01143951059",
+            "reason": "هيجى الاتنين"
           },
           {
             "id": "6aa12e2b-63c6-4f82-8e48-f5108c6d9356",
@@ -131645,7 +131937,8 @@
             "doctor": "Sayed Galal",
             "branch": "BODYFIX Center",
             "patient": "جميل مصلح احمد راجح",
-            "phone": "+2_01123782985"
+            "phone": "+2_01123782985",
+            "reason": "اعتذر لانه مش متواجد"
           },
           {
             "id": "f6143b96-d370-487b-90fd-484b3b849b3e",
@@ -135055,7 +135348,8 @@
             "doctor": "Youssef Mohammad",
             "branch": "BODYFIX Center",
             "patient": "عبد الله صالح علي عنبر",
-            "phone": "+2_01020426133"
+            "phone": "+2_01020426133",
+            "reason": "هيجى الثلاثاء"
           },
           {
             "id": "02daba49-d32b-4cf0-913f-4da322e92b47",
@@ -141026,6 +141320,17 @@
             "phone": "+2_01116368611"
           },
           {
+            "id": "676cd249-7a1d-444b-a13b-cd686ea91f00",
+            "start": "2026-12-19T13:00:00.000Z",
+            "end": "2026-12-19T13:30:00.000Z",
+            "status": "Open",
+            "type": "كشف علاج طبيعي",
+            "doctor": "Mahmoud El Kashef",
+            "branch": "FIX ZONE",
+            "patient": "نواف يحيي علي الصعيدي",
+            "phone": "+2_01031268968"
+          },
+          {
             "id": "435eb632-1feb-4b9d-ae63-850cf3fb21e6",
             "start": "2026-12-19T13:00:00.000Z",
             "end": "2026-12-19T13:30:00.000Z",
@@ -141180,7 +141485,8 @@
             "doctor": "Mahmoud El Kashef",
             "branch": "FIX ZONE",
             "patient": "رباب التوم محمد الشيخ",
-            "phone": "+2_01113592128"
+            "phone": "+2_01113592128",
+            "reason": "مسافرة اسكنرية ولما ترجع هاتكلمنا"
           },
           {
             "id": "5f5fae14-b2f9-4c19-9c1f-da483c73aaae",
@@ -141213,7 +141519,8 @@
             "doctor": "Mahmoud El Kashef",
             "branch": "FIX ZONE",
             "patient": "محمد عبد الله سالم باوزير",
-            "phone": "+2_01152523128"
+            "phone": "+2_01152523128",
+            "reason": "مش هيقدر يجي بكرا عشان المعاد مش مناسب معاه"
           },
           {
             "id": "8d2687d1-f9ce-4d4d-8e17-da651fc93fd2",
@@ -141224,7 +141531,8 @@
             "doctor": "Amal Hussein",
             "branch": "FIX ZONE",
             "patient": "مني سالم عبد الله باوزير",
-            "phone": "+2_01152523128"
+            "phone": "+2_01152523128",
+            "reason": "مش هتقدر تيجي بكرا"
           },
           {
             "id": "22d19f83-c263-42f2-a6bd-0f634d1f591c",
@@ -141280,13 +141588,14 @@
             "branch": "FIX ZONE",
             "patient": "فرحة السيد عبد الواحد السيد",
             "phone": "+2_01016484150",
-            "note": "8:00 تم الاتصال مرتين ولم يتم الرد"
+            "note": "8:00 تم الاتصال مرتين ولم يتم الرد",
+            "reason": "تعبانه وهتوقف اسبوع"
           },
           {
             "id": "10303c83-64b0-4c16-997c-04c05909c847",
             "start": "2026-12-17T15:00:00.000Z",
             "end": "2026-12-17T16:30:00.000Z",
-            "status": "Confirmed",
+            "status": "Checked In",
             "type": "جلسة علاج طبيعي",
             "doctor": "Mohammad Osama",
             "branch": "FIX ZONE",
@@ -141320,7 +141629,7 @@
             "id": "9b4fffd8-ba06-44f1-b833-cf41cbf15882",
             "start": "2026-12-17T14:00:00.000Z",
             "end": "2026-12-17T14:30:00.000Z",
-            "status": "Checked In",
+            "status": "Completed",
             "type": "تيكار",
             "doctor": "Abeer",
             "branch": "FIX ZONE",
@@ -141367,7 +141676,7 @@
             "id": "92512f16-74fe-4d2d-9671-2e32bbc572ac",
             "start": "2026-12-17T13:00:00.000Z",
             "end": "2026-12-17T14:30:00.000Z",
-            "status": "In Progress",
+            "status": "Completed",
             "type": "جلسة علاج طبيعي",
             "doctor": "Abeer",
             "branch": "FIX ZONE",
@@ -141385,17 +141694,6 @@
             "patient": "محمد سعيد السيد عبد العظيم",
             "phone": "+2_01111890344",
             "note": "10:23 am  مشغول\nمشغول 12:30//3:05 مشغول"
-          },
-          {
-            "id": "676cd249-7a1d-444b-a13b-cd686ea91f00",
-            "start": "2026-12-17T13:00:00.000Z",
-            "end": "2026-12-17T14:30:00.000Z",
-            "status": "Open",
-            "type": "كشف علاج طبيعي",
-            "doctor": "Mahmoud El Kashef",
-            "branch": "FIX ZONE",
-            "patient": "نواف يحيي علي الصعيدي",
-            "phone": "+2_01031268968"
           },
           {
             "id": "5e18ffee-2765-4adb-8972-0ff86bcde347",
@@ -141418,7 +141716,8 @@
             "branch": "FIX ZONE",
             "patient": "ماجده عبدالصبور عبد ربه المحسناوي",
             "phone": "+20_1008894833",
-            "note": "عايزة تيجي الساعة 2 عشان تعمل اعادة تقييم"
+            "note": "عايزة تيجي الساعة 2 عشان تعمل اعادة تقييم",
+            "reason": "اجلتها للاحد عشان عايزة تعمل تقييم مع الدكتور وعشان الجو برد كمان"
           },
           {
             "id": "85b352cd-68cb-4898-89f3-20294d337832",
@@ -141486,7 +141785,8 @@
             "doctor": "Abeer",
             "branch": "FIX ZONE",
             "patient": "هدي نجاح الدين محمد",
-            "phone": "+2_01006640999"
+            "phone": "+2_01006640999",
+            "reason": "عندها ميعاد دكتور تاني بكرة وهاتيجي في ميعادها يوم الثلاثاء القادم"
           },
           {
             "id": "ff107fcf-44ad-499f-a2ad-ad0064399a6a",
@@ -141557,7 +141857,8 @@
             "branch": "FIX ZONE",
             "patient": "عبدالله صالح احمد بدر",
             "phone": "+967_776849652",
-            "note": "وعايز ميعاد بدري هو والكشف الاستاذ ناصر"
+            "note": "وعايز ميعاد بدري هو والكشف الاستاذ ناصر",
+            "reason": "معاه مريضة دخلت العناية المركزة"
           },
           {
             "id": "4fedef60-e835-498c-9d3c-6dc598d20bf4",
@@ -141580,7 +141881,8 @@
             "doctor": "Mahmoud El Kashef",
             "branch": "FIX ZONE",
             "patient": "مدين عادل شاعر العبسي",
-            "phone": "+60_186655713"
+            "phone": "+60_186655713",
+            "reason": "مش هايقدر يجي النهاردة عشان هو في مشوار ومش هايلحق يجي في الميعاد"
           },
           {
             "id": "f94cb743-f3fa-4b45-adf7-3377fc4f0d8b",
@@ -141591,7 +141893,8 @@
             "doctor": "Mahmoud El Kashef",
             "branch": "FIX ZONE",
             "patient": "ناصر عبدالله ناصر احمد",
-            "phone": "+966_504603762"
+            "phone": "+966_504603762",
+            "reason": "لسة ماعملش الاشاعة وهايعملها بكرة وهايجي بكرة"
           },
           {
             "id": "91fa3c51-d3c0-4a61-af1d-641a7aef7857",
@@ -141615,7 +141918,8 @@
             "branch": "FIX ZONE",
             "patient": "نادر حاتم عوض عبد الوهاب",
             "phone": "+20_1015596436",
-            "note": "مغلق 9:14"
+            "note": "مغلق 9:14",
+            "reason": "مشغول الاسبوع ده وعنده شغل كتير هايكلمن اول الاسبوع عشان يحجز"
           },
           {
             "id": "0c15ca3f-aec6-45d8-8ebe-6307e2bf76b9",
@@ -141694,7 +141998,8 @@
             "doctor": "Doaa Tarek",
             "branch": "FIX ZONE",
             "patient": "انيسة عبده محمد غانم",
-            "phone": "+2_01038491757"
+            "phone": "+2_01038491757",
+            "reason": "تعبانه مش هتقدر تيجي"
           },
           {
             "id": "0c7f5e3c-90a0-46d4-ac5a-46748823e69a",
@@ -141716,7 +142021,8 @@
             "doctor": "Doaa Tarek",
             "branch": "FIX ZONE",
             "patient": "افراح صالح ناجي مهدي",
-            "phone": "+2_01505666648"
+            "phone": "+2_01505666648",
+            "reason": "مش هتقدر تيجي"
           },
           {
             "id": "2c972eaa-3a4b-4523-ba3b-5a6c73c4eea4",
@@ -141786,7 +142092,8 @@
             "doctor": "Mahmoud El Kashef",
             "branch": "FIX ZONE",
             "patient": "احمد عيسي عبده ابراهيم",
-            "phone": "+2_01014499565"
+            "phone": "+2_01014499565",
+            "reason": "مش هايقدر يجي يوم الاربعاء وهايكلمنا السبت عشان يحدد ميعاد تاني"
           },
           {
             "id": "34dc51cd-e61e-48b6-885e-5e715f9fcd0f",
@@ -142027,7 +142334,8 @@
             "doctor": "Mahmoud El Kashef",
             "branch": "FIX ZONE",
             "patient": "مازن محمد عفيفي عبد الرحيم",
-            "phone": "+2_01141702883"
+            "phone": "+2_01141702883",
+            "reason": "حصل ظرف ومش هايقدر يجي النهاردة وهايجي بكرة"
           },
           {
             "id": "05a0e444-baa2-4246-98c9-65102c9933bf",
@@ -142084,7 +142392,8 @@
             "doctor": "Abeer",
             "branch": "FIX ZONE",
             "patient": "فرحة السيد عبد الواحد السيد",
-            "phone": "+2_01016484150"
+            "phone": "+2_01016484150",
+            "reason": "عندها دور برد شديد ومش هاتقدر تيجي"
           },
           {
             "id": "435a33f2-1136-4eac-b13d-6d2cac63685b",
@@ -142430,7 +142739,8 @@
             "doctor": "Dr Amgad Khedr",
             "branch": "FIX ZONE",
             "patient": "عمر عبده ابراهيم حسين",
-            "phone": "+967_784336920"
+            "phone": "+967_784336920",
+            "reason": "عنده ميعاد مع الدكتور المعالج له وهايجي بعد بكرة"
           },
           {
             "id": "334e8dd1-4d55-470e-85b3-d05b1b4ad171",
@@ -142464,7 +142774,8 @@
             "doctor": "Fares",
             "branch": "FIX ZONE",
             "patient": "عمر عبده ابراهيم حسين",
-            "phone": "+967_784336920"
+            "phone": "+967_784336920",
+            "reason": "عنده ميعاد مع الدكتور المعالج له وهايجي بعد بكرة"
           },
           {
             "id": "99b04e15-1999-4b54-8548-5b39091c72d2",
@@ -142544,7 +142855,8 @@
             "branch": "FIX ZONE",
             "patient": "نادر حاتم عوض عبد الوهاب",
             "phone": "+20_1015596436",
-            "note": "ضروووري جلسه بعد الكشف لازم نكلمه ناكد الموووعد"
+            "note": "ضروووري جلسه بعد الكشف لازم نكلمه ناكد الموووعد",
+            "reason": "عنده شيفت في المستشفي وضغط شغل وهايكلمنا بعدين يحدد مياعد تاني"
           },
           {
             "id": "61dccd9e-7bc2-44f9-bea2-06a22461f562",
@@ -142579,7 +142891,8 @@
             "branch": "FIX ZONE",
             "patient": "محمد عز الدين محمد محمد",
             "phone": "+2_  01119873530",
-            "note": "مش بيرد 8:37  / مش بيرد 9:29 / مش بيرد 10:48 //10:08am  مبيردش//مبيردش//12:19 مبيردش"
+            "note": "مش بيرد 8:37  / مش بيرد 9:29 / مش بيرد 10:48 //10:08am  مبيردش//مبيردش//12:19 مبيردش",
+            "reason": "لسه معملش اشعة الرنين وقال اول لما يعملها هيبلغنا"
           },
           {
             "id": "fb9b6f01-15c5-450b-aa09-4eb999f25ee5",
@@ -142603,7 +142916,8 @@
             "branch": "FIX ZONE",
             "patient": "محمد عز الدين محمد محمد",
             "phone": "+2_  01119873530",
-            "note": "مش بيرد 8:37 / مش بيرد 9:29 / مش بيرد 10:48 //10:08am  مبيردش/مبيردش//12:19 مبيردش"
+            "note": "مش بيرد 8:37 / مش بيرد 9:29 / مش بيرد 10:48 //10:08am  مبيردش/مبيردش//12:19 مبيردش",
+            "reason": "لسه معملش اشعة الرنين وقال اول لما يعملها هيبلغنا"
           },
           {
             "id": "2230bb69-b927-45fc-9988-4e9dbc3b96c4",
@@ -142626,7 +142940,8 @@
             "branch": "FIX ZONE",
             "patient": "نادر حاتم عوض عبد الوهاب",
             "phone": "+20_1015596436",
-            "note": "مغلق 5:56"
+            "note": "مغلق 5:56",
+            "reason": "عنده شيفت في المستشفي وضغط شغل وهايكلمنا بعدين يحدد مياعد تاني"
           },
           {
             "id": "ee5709ad-0cfc-40fe-a37d-107ba35b2f37",
@@ -142660,7 +142975,8 @@
             "branch": "FIX ZONE",
             "patient": "احمد ابراهيم مكاوي  حسن",
             "phone": "+2_01006401509",
-            "note": "عنده كشف مع دكتور امجد الساعة"
+            "note": "عنده كشف مع دكتور امجد الساعة",
+            "reason": "هايبدأ من بكرة"
           },
           {
             "id": "45facb24-b305-49dd-98a5-1de66a47854b",
@@ -142672,7 +142988,8 @@
             "branch": "FIX ZONE",
             "patient": "احمد محمد توفيق السوطري",
             "phone": "+2_01069140768",
-            "note": "بلغته انه ربع ساعة ويطلع وقالي تمام 6:30 / مش بيرد 8:59"
+            "note": "بلغته انه ربع ساعة ويطلع وقالي تمام 6:30 / مش بيرد 8:59",
+            "reason": "أجل الميعاد لبكرة عشان مش قادر يدوس علي رجله"
           },
           {
             "id": "78cd248c-f13c-45cd-971d-abcda55c5538",
@@ -142695,7 +143012,8 @@
             "doctor": "Dr Amgad Khedr",
             "branch": "FIX ZONE",
             "patient": "مدين عادل شاعر العبسي",
-            "phone": "+60_186655713"
+            "phone": "+60_186655713",
+            "reason": "عنده مشوار بكرة ومش هايقدر يجي"
           },
           {
             "id": "988f535f-0128-4116-8bae-57019580f5fa",
@@ -142773,7 +143091,8 @@
             "doctor": "Dr Amgad Khedr",
             "branch": "FIX ZONE",
             "patient": "مسك عبد الفتاح محمد المسني",
-            "phone": "+2_01035143246"
+            "phone": "+2_01035143246",
+            "reason": "عندها علاجي مائي بكرة وهاتبدأ جلساتها من الاسبوع القادم"
           },
           {
             "id": "29d0c797-2815-4847-b9f5-f4b99f4a2309",
@@ -142841,7 +143160,8 @@
             "branch": "FIX ZONE",
             "patient": "هنا عبدالرحمن محمد الاعصر",
             "phone": "+2_01289224906",
-            "note": "مغلق//"
+            "note": "مغلق//",
+            "reason": "مش هتقدر تيجي"
           },
           {
             "id": "68e85796-2327-4c79-a28e-480aacaf7114",
@@ -142865,7 +143185,8 @@
             "branch": "FIX ZONE",
             "patient": "ايمان سيد منصور عبد الظاهر",
             "phone": "+2_01024665234",
-            "note": "في الجلسة"
+            "note": "في الجلسة",
+            "reason": "عندها مشوار ومستعجلة"
           },
           {
             "id": "5a1cbe70-5f41-4ede-a4ac-f81113a30215",
@@ -143016,7 +143337,8 @@
             "doctor": "Mahmoud El Kashef",
             "branch": "FIX ZONE",
             "patient": "سميره راشد محمد ثابت",
-            "phone": "+967_733826643"
+            "phone": "+967_733826643",
+            "reason": "هاتيجي بكرة اعادة تقييم قبل الجلسة"
           },
           {
             "id": "a98a69ca-9f85-4f8d-818a-9097d3f21043",
@@ -143470,9 +143792,9 @@
         }
       },
       "2026-12-24": {
-        "total": 77,
+        "total": 78,
         "doctors": {
-          "Follow up": 12,
+          "Follow up": 13,
           "Dr. Alaa Harfoush": 24,
           "Mohammad Alaa": 3,
           "Mahmoud El Kashef": 1,
@@ -143596,26 +143918,26 @@
         }
       },
       "2026-12-19": {
-        "total": 163,
+        "total": 168,
         "doctors": {
           "Follow up": 40,
           "Fares": 7,
           "Hazem Ibrahim": 7,
-          "Rawan Wessam": 6,
+          "Rawan Wessam": 7,
           "Dr. Ahmad Mokhtar": 5,
           "Sayed Galal": 8,
+          "Dr. Yasmin Sakr": 9,
           "Ahmad Abdelazim": 3,
-          "Dr. Sara Hussein": 4,
+          "Dr. Sara Hussein": 7,
           "Youssef Mohammad": 7,
-          "Fatma Mahmoud": 6,
+          "Fatma Mahmoud": 8,
           "Dina Ahmad": 6,
-          "Dr. Yasmin Mohamad": 6,
+          "Dr. Yasmin Mohamad": 5,
           "Dr Amgad Khedr": 14,
-          "Dr. Yasmin Sakr": 8,
           "Dr. Adel Ashraf": 5,
-          "Rawan Yasser": 5,
+          "Rawan Yasser": 3,
           "Sarah Nady": 4,
-          "Mahmoud El Kashef": 5,
+          "Mahmoud El Kashef": 6,
           "Roba": 2,
           "Dr. Ahmed Ashraf": 4,
           "Doaa Tarek": 4,
@@ -143634,7 +143956,7 @@
         "total": 202,
         "doctors": {
           "Follow up": 31,
-          "Dr. Alaa Harfoush": 38,
+          "Dr. Alaa Harfoush": 39,
           "Hisham": 7,
           "Dr Amgad Khedr": 11,
           "Mohammad Alaa": 11,
@@ -143642,7 +143964,7 @@
           "Mohamed Lashin": 14,
           "Nourhan Shaker": 9,
           "Ibrahim": 12,
-          "Mahmoud El Kashef": 7,
+          "Mahmoud El Kashef": 6,
           "Roba": 7,
           "Sarah Ahmad": 8,
           "Rawan Yasser": 7,
@@ -144107,13 +144429,13 @@
         }
       },
       "2026-11-28": {
-        "total": 221,
+        "total": 220,
         "doctors": {
           "Follow up": 49,
           "Dr Amgad Khedr": 2,
           "Dr. Sara Hussein": 8,
           "Mahmoud El Kashef": 8,
-          "Dr. Yasmin Sakr": 8,
+          "Dr. Yasmin Sakr": 7,
           "Youssef Mohammad": 10,
           "Hisham": 1,
           "Dr. Ahmad Mokhtar": 8,
@@ -144667,16 +144989,16 @@
       }
     },
     "by_type": {
-      "جلسة علاج طبيعي": 10995,
-      "متابعه": 2245,
-      "متابعة تغذيه": 1928,
+      "جلسة علاج طبيعي": 10993,
+      "متابعه": 2246,
+      "متابعة تغذيه": 1927,
       "متابعه انقطاع": 1174,
       "اعادة تقييم": 1097,
       "تقييم الجلسه الأخيره": 873,
-      "منقطع نهائي": 738,
+      "منقطع نهائي": 739,
       "كشف علاج طبيعي": 718,
       "الغاء مفاجئ": 550,
-      "حقن مونجارو": 438,
+      "حقن مونجارو": 439,
       "موعد محجوز": 423,
       "جلسه منزليه": 216,
       "كشف تغذيه": 214,
@@ -144705,15 +145027,15 @@
       "تصوير": 1
     },
     "by_status": {
-      "Completed": 15144,
-      "Canceled": 3943,
+      "Completed": 15142,
+      "Canceled": 3945,
       "No Show": 1621,
-      "Waiting List": 961,
-      "Open": 713,
+      "Waiting List": 963,
+      "Open": 715,
       "Note": 442,
-      "Confirmed": 152,
-      "In Progress": 13,
-      "Checked In": 9,
+      "Confirmed": 145,
+      "Checked In": 13,
+      "In Progress": 12,
       "Delayed": 2
     },
     "today_date": "2026-12-17",
@@ -144763,7 +145085,8 @@
         "doctor": "Dr. Alaa Harfoush",
         "branch": "BODYFIX Center",
         "patient": "محمد غلاب عبد الحميد محمد",
-        "phone": "+2_01114918911"
+        "phone": "+2_01114918911",
+        "reason": "عدم الرد"
       },
       {
         "id": "c7a01d6f-683a-485c-8d9c-ef562b60c0d7",
@@ -144866,7 +145189,8 @@
         "branch": "BODYFIX Center",
         "patient": "زايد علي محمد علي",
         "phone": "+2_01121660497",
-        "note": "مغلق  4:58"
+        "note": "مغلق  4:58",
+        "reason": "الغاء عدم الرد"
       },
       {
         "id": "90f69bcc-437c-4b71-a8d7-317d2c0d233a",
@@ -144922,7 +145246,8 @@
         "doctor": "Dr. Alaa Harfoush",
         "branch": "BODYFIX Center",
         "patient": "دينا وائل عبدالنبى حماد",
-        "phone": "+2_01140179272"
+        "phone": "+2_01140179272",
+        "reason": "مامته قالت مش موجوده"
       },
       {
         "id": "a6866381-7d75-4ee9-b464-f2acc570c69f",
@@ -145000,7 +145325,8 @@
         "doctor": "Mohammad Alaa",
         "branch": "BODYFIX Center",
         "patient": "محمد محسن محمود محمد",
-        "phone": "+2_01061155178"
+        "phone": "+2_01061155178",
+        "reason": "هيجى الاحد"
       },
       {
         "id": "76844939-c983-4e3a-9f97-5e967f4e25f0",
@@ -145092,7 +145418,8 @@
         "branch": "BODYFIX Center",
         "patient": "ريهام محمد احمد مقلد",
         "phone": "+2_01004899172",
-        "note": "مغلق 5:05"
+        "note": "مغلق 5:05",
+        "reason": "الغاء الموعد"
       },
       {
         "id": "2dca8e66-1eb5-4aca-a22d-0e7fecd97556",
@@ -145104,7 +145431,8 @@
         "branch": "BODYFIX Center",
         "patient": "هبه الله ممدوح هاشم حسين",
         "phone": "+2_01009374123",
-        "note": "مش بترد 3:30///مش بترد 4:57"
+        "note": "مش بترد 3:30///مش بترد 4:57",
+        "reason": "الغاء الموعد"
       },
       {
         "id": "b061e231-dc0b-49da-9d33-69310e20293c",
@@ -145284,7 +145612,8 @@
         "doctor": "Mohamed Lashin",
         "branch": "BODYFIX Center",
         "patient": "جيفارا مصطفي احمد عبدالرحمن",
-        "phone": "+2_01202072222"
+        "phone": "+2_01202072222",
+        "reason": "هيبدا من الاحد"
       },
       {
         "id": "6ae80430-9c95-4b4f-8a11-c3ebf4b14f2c",
@@ -145362,7 +145691,8 @@
         "doctor": "Mahmoud El Kashef",
         "branch": "FIX ZONE",
         "patient": "رباب التوم محمد الشيخ",
-        "phone": "+2_01113592128"
+        "phone": "+2_01113592128",
+        "reason": "مسافرة اسكنرية ولما ترجع هاتكلمنا"
       },
       {
         "id": "a9187801-ec86-49eb-8fff-6d4bdf61a4bb",
@@ -145486,7 +145816,8 @@
         "branch": "BODYFIX Center",
         "patient": "ابانوب ماجد عدلي دانيال",
         "phone": "+2_01207726749",
-        "note": "مش بيرد بيكنسل بيكنسل 9.35 تم ارسال واتس اب"
+        "note": "مش بيرد بيكنسل بيكنسل 9.35 تم ارسال واتس اب",
+        "reason": "الغاء الموعد"
       },
       {
         "id": "d10f4f66-11e2-4ba1-bd56-229e4b64a152",
@@ -145509,7 +145840,8 @@
         "doctor": "Mahmoud El Kashef",
         "branch": "FIX ZONE",
         "patient": "محمد عبد الله سالم باوزير",
-        "phone": "+2_01152523128"
+        "phone": "+2_01152523128",
+        "reason": "مش هيقدر يجي بكرا عشان المعاد مش مناسب معاه"
       },
       {
         "id": "b467c96b-e626-42fa-892f-d52fce5b4bf6",
@@ -145521,7 +145853,8 @@
         "branch": "BODYFIX Center",
         "patient": "مختار فرج  اسماعيل غليسي",
         "phone": "+2_01280746505",
-        "note": "ضرورى لو اتوفر موع نكلمه ///تم ارسال واتس اب"
+        "note": "ضرورى لو اتوفر موع نكلمه ///تم ارسال واتس اب",
+        "reason": "تعبان"
       },
       {
         "id": "8dec4fcc-4a8b-42af-86e6-be84da2ba7db",
@@ -145544,7 +145877,8 @@
         "doctor": "Amal Hussein",
         "branch": "FIX ZONE",
         "patient": "مني سالم عبد الله باوزير",
-        "phone": "+2_01152523128"
+        "phone": "+2_01152523128",
+        "reason": "مش هتقدر تيجي بكرا"
       },
       {
         "id": "8456049d-db4a-4420-8206-1d3ecfb7727b",
@@ -145714,7 +146048,8 @@
         "doctor": "Dr. Alaa Harfoush",
         "branch": "BODYFIX Center",
         "patient": "سارة رشاد ابو طالب ء",
-        "phone": "+2_01025444568"
+        "phone": "+2_01025444568",
+        "reason": "بعتذر مش هقدر اجي"
       },
       {
         "id": "afe5c760-91a6-4b6f-aead-db133a183e2d",
@@ -145849,7 +146184,8 @@
         "doctor": "Dr. Sara Hussein",
         "branch": "BODYFIX Center",
         "patient": "يسرا عيسي عبده ابراهيم",
-        "phone": "+2_01150439685"
+        "phone": "+2_01150439685",
+        "reason": "هتيجى الاحد"
       },
       {
         "id": "a1b219fb-be08-4847-82d7-e0bd16885a62",
@@ -146017,7 +146353,8 @@
         "doctor": "Roba",
         "branch": "BODYFIX Center",
         "patient": "عايده محمد ابراهيم المشولي",
-        "phone": "+2_01068310018"
+        "phone": "+2_01068310018",
+        "reason": "مش هتقدر تجي"
       },
       {
         "id": "d0f9ca72-2bbd-4afe-8d32-803139d00276",
@@ -146069,7 +146406,7 @@
         "id": "f42cc9f8-ef1a-4079-a00f-006755da7da7",
         "start": "2026-12-17T15:00:00.000Z",
         "end": "2026-12-17T16:30:00.000Z",
-        "status": "Checked In",
+        "status": "In Progress",
         "type": "جلسة علاج طبيعي",
         "doctor": "Mohammad Alaa",
         "branch": "BODYFIX Center",
@@ -146091,7 +146428,7 @@
         "id": "e9911fb9-337a-4447-9c83-0c745661aa26",
         "start": "2026-12-17T15:00:00.000Z",
         "end": "2026-12-17T16:00:00.000Z",
-        "status": "Confirmed",
+        "status": "Checked In",
         "type": "جلسة علاج طبيعي",
         "doctor": "Dr. Sara Hussein",
         "branch": "BODYFIX Center",
@@ -146125,7 +146462,7 @@
         "id": "b57c61aa-eca5-47f6-b2c0-415e2083dbaa",
         "start": "2026-12-17T15:00:00.000Z",
         "end": "2026-12-17T16:30:00.000Z",
-        "status": "Confirmed",
+        "status": "Checked In",
         "type": "جلسة علاج طبيعي",
         "doctor": "Nourhan Shaker",
         "branch": "BODYFIX Center",
@@ -146158,7 +146495,7 @@
         "id": "9f0433b7-9ce6-4d34-87f4-783b69dc7ee3",
         "start": "2026-12-17T15:00:00.000Z",
         "end": "2026-12-17T15:15:00.000Z",
-        "status": "Confirmed",
+        "status": "Checked In",
         "type": "متابعة تغذيه",
         "doctor": "Dr. Alaa Harfoush",
         "branch": "BODYFIX Center",
@@ -146185,13 +146522,14 @@
         "doctor": "Roba",
         "branch": "BODYFIX Center",
         "patient": "وديان عادل محمد الخالدي",
-        "phone": "+2_01068310018"
+        "phone": "+2_01068310018",
+        "reason": "مش هتقدر تجي"
       },
       {
         "id": "773b6725-461a-44c0-953c-77bc79416a21",
         "start": "2026-12-17T15:00:00.000Z",
         "end": "2026-12-17T16:30:00.000Z",
-        "status": "Confirmed",
+        "status": "Checked In",
         "type": "جلسة علاج طبيعي",
         "doctor": "Dr. Mohammad Reda",
         "branch": "BODYFIX Center",
@@ -146207,7 +146545,8 @@
         "doctor": "Mohammad Alaa",
         "branch": "BODYFIX Center",
         "patient": "حمزة محمد جبر مهدي",
-        "phone": "+2_01061959988"
+        "phone": "+2_01061959988",
+        "reason": "هيجى السبت"
       },
       {
         "id": "21385f85-061c-48e3-9c7c-5470099408b9",
@@ -146230,13 +146569,14 @@
         "branch": "FIX ZONE",
         "patient": "فرحة السيد عبد الواحد السيد",
         "phone": "+2_01016484150",
-        "note": "8:00 تم الاتصال مرتين ولم يتم الرد"
+        "note": "8:00 تم الاتصال مرتين ولم يتم الرد",
+        "reason": "تعبانه وهتوقف اسبوع"
       },
       {
         "id": "10303c83-64b0-4c16-997c-04c05909c847",
         "start": "2026-12-17T15:00:00.000Z",
         "end": "2026-12-17T16:30:00.000Z",
-        "status": "Confirmed",
+        "status": "Checked In",
         "type": "جلسة علاج طبيعي",
         "doctor": "Mohammad Osama",
         "branch": "FIX ZONE",
@@ -146248,7 +146588,7 @@
         "id": "0b4bf21d-60bc-437e-bdba-f5937718674c",
         "start": "2026-12-17T15:00:00.000Z",
         "end": "2026-12-17T16:00:00.000Z",
-        "status": "Confirmed",
+        "status": "Checked In",
         "type": "جلسة علاج طبيعي",
         "doctor": "Mohamed Lashin",
         "branch": "BODYFIX Center",
@@ -146257,16 +146597,28 @@
         "note": "مغلق مغلق 7.53 تم ارسال واتس اب //مغلق 1:30//تم الارسال واتساب تاني"
       },
       {
+        "id": "cbe3647f-7593-4eca-9ff5-c9e844f9d833",
+        "start": "2026-12-17T14:45:00.000Z",
+        "end": "2026-12-17T15:00:00.000Z",
+        "status": "Checked In",
+        "type": "حقن مونجارو",
+        "doctor": "Dr. Alaa Harfoush",
+        "branch": "BODYFIX Center",
+        "patient": "ناريمان نبيل فهمي امام",
+        "phone": "+2_01033636632"
+      },
+      {
         "id": "bede952c-63f6-4117-b892-17f931db0ac9",
         "start": "2026-12-17T14:45:00.000Z",
         "end": "2026-12-17T15:00:00.000Z",
-        "status": "Confirmed",
+        "status": "Canceled",
         "type": "حقن مونجارو",
         "doctor": "Dr. Alaa Harfoush",
         "branch": "BODYFIX Center",
         "patient": "حنان محمد ذكريا احمد",
         "phone": "+2_01023171017",
-        "note": "فالطريق"
+        "note": "فالطريق",
+        "reason": "الغاء هتجي الاحد"
       },
       {
         "id": "27084efc-45ec-43ca-9aa4-95c15e0ca205",
@@ -146301,7 +146653,8 @@
         "branch": "BODYFIX Center",
         "patient": "نور فايز عبد الحليم مصطفي",
         "phone": "+2_01112987405",
-        "note": "مش بترد 4:30/ تم الارسال 3 مرات واتساب"
+        "note": "مش بترد 4:30/ تم الارسال 3 مرات واتساب",
+        "reason": "الغاء لعد م رد يومين فون واتساب"
       },
       {
         "id": "e154fd64-01d1-46a4-927b-d0ea7506122b",
@@ -146334,7 +146687,8 @@
         "doctor": "Dr. Mohammad Reda",
         "branch": "BODYFIX Center",
         "patient": "علي عبدالله علي سريع",
-        "phone": "+967_770599449"
+        "phone": "+967_770599449",
+        "reason": "مش هيعملها النهارده"
       },
       {
         "id": "d2a12957-4eee-4ba4-87a2-4df8d9b771ef",
@@ -146384,7 +146738,7 @@
         "id": "9b4fffd8-ba06-44f1-b833-cf41cbf15882",
         "start": "2026-12-17T14:00:00.000Z",
         "end": "2026-12-17T14:30:00.000Z",
-        "status": "Checked In",
+        "status": "Completed",
         "type": "تيكار",
         "doctor": "Abeer",
         "branch": "FIX ZONE",
@@ -146414,7 +146768,8 @@
         "branch": "BODYFIX Center",
         "patient": "ماريان سمير عزيز",
         "phone": "+20_1063365292",
-        "note": "تبقي علي الويت مع د ساره احمد لحد ما استاذه نجاه تخلص تتثبت مكانهاا"
+        "note": "تبقي علي الويت مع د ساره احمد لحد ما استاذه نجاه تخلص تتثبت مكانهاا",
+        "reason": "عندها عيدميلاد ابنها"
       },
       {
         "id": "8668ddbe-6f63-4d32-8c23-2fbd6258861f",
@@ -146425,7 +146780,8 @@
         "doctor": "Nourhan Shaker",
         "branch": "BODYFIX Center",
         "patient": "صفاء عبد العظيم توفيق ابراهيم",
-        "phone": "+2_01009938972"
+        "phone": "+2_01009938972",
+        "reason": "هتيجى الاحد"
       },
       {
         "id": "69926783-1e88-4b60-97d5-3ab9dd5ef7a4",
@@ -146459,7 +146815,8 @@
         "branch": "BODYFIX Center",
         "patient": "علي محمد أحمد ساكيو",
         "phone": "+967_777104592",
-        "note": "نحاول يجى بدرى ضرورى // مغلق مغلق 8.49 تم ارسال واتس اب"
+        "note": "نحاول يجى بدرى ضرورى // مغلق مغلق 8.49 تم ارسال واتس اب",
+        "reason": "هيجي السبت لانه راح يعمل اشاعه"
       },
       {
         "id": "09ee1a4b-2e0b-4095-bf2b-3abb0e3675d0",
@@ -146471,13 +146828,14 @@
         "branch": "BODYFIX Center",
         "patient": "عايده محمد احمد احمد",
         "phone": "+2_01011515747",
-        "note": "مش بترد مش بترد6.42 تم ارسال واتس اب"
+        "note": "مش بترد مش بترد6.42 تم ارسال واتس اب",
+        "reason": "عندها مشوار"
       },
       {
         "id": "1dd3f176-0f66-491a-bc3a-72a028cf4b83",
         "start": "2026-12-17T13:45:00.000Z",
         "end": "2026-12-17T14:15:00.000Z",
-        "status": "Checked In",
+        "status": "In Progress",
         "type": "كشف تغذيه",
         "doctor": "Dr. Alaa Harfoush",
         "branch": "BODYFIX Center",
@@ -146488,7 +146846,7 @@
         "id": "f376946a-976b-41cb-a9d5-1e0391c4aa3d",
         "start": "2026-12-17T13:30:00.000Z",
         "end": "2026-12-17T15:00:00.000Z",
-        "status": "In Progress",
+        "status": "Completed",
         "type": "جلسة علاج طبيعي",
         "doctor": "Mohammad Alaa",
         "branch": "BODYFIX Center",
@@ -146532,7 +146890,7 @@
         "id": "fed15f5e-8ece-431a-8aae-ba5b4d153955",
         "start": "2026-12-17T13:00:00.000Z",
         "end": "2026-12-17T14:00:00.000Z",
-        "status": "In Progress",
+        "status": "Completed",
         "type": "جلسة علاج طبيعي",
         "doctor": "Nourhan Shaker",
         "branch": "BODYFIX Center",
@@ -146584,7 +146942,8 @@
         "doctor": "Dr. Mohammad Reda",
         "branch": "BODYFIX Center",
         "patient": "علي عبدالله علي سريع",
-        "phone": "+967_770599449"
+        "phone": "+967_770599449",
+        "reason": "عايز"
       },
       {
         "id": "cb0d963f-67ce-49ff-a028-d1cc7ff82bad",
@@ -146595,7 +146954,8 @@
         "doctor": "Dr. Sara Hussein",
         "branch": "BODYFIX Center",
         "patient": "ولايه علي ناجي القرياني",
-        "phone": "+2_01069076255"
+        "phone": "+2_01069076255",
+        "reason": "بعتت انها تعبانه علي الواتساب"
       },
       {
         "id": "bae1cef5-3b70-4cb3-bf22-07f50bda8e6f",
@@ -146606,7 +146966,8 @@
         "doctor": "Mohamed Lashin",
         "branch": "BODYFIX Center",
         "patient": "بلال اشرف محمود علي",
-        "phone": "+20_1121438897"
+        "phone": "+20_1121438897",
+        "reason": "هيجى الاحد"
       },
       {
         "id": "b12b094a-753e-48cd-9f7d-82d3f93074d0",
@@ -146681,7 +147042,7 @@
         "id": "92512f16-74fe-4d2d-9671-2e32bbc572ac",
         "start": "2026-12-17T13:00:00.000Z",
         "end": "2026-12-17T14:30:00.000Z",
-        "status": "In Progress",
+        "status": "Completed",
         "type": "جلسة علاج طبيعي",
         "doctor": "Abeer",
         "branch": "FIX ZONE",
@@ -146709,18 +147070,8 @@
         "doctor": "Mohammad Alaa",
         "branch": "BODYFIX Center",
         "patient": "جبران احمد محمد سعيد الرخمي",
-        "phone": "+967_772181449"
-      },
-      {
-        "id": "676cd249-7a1d-444b-a13b-cd686ea91f00",
-        "start": "2026-12-17T13:00:00.000Z",
-        "end": "2026-12-17T14:30:00.000Z",
-        "status": "Open",
-        "type": "كشف علاج طبيعي",
-        "doctor": "Mahmoud El Kashef",
-        "branch": "FIX ZONE",
-        "patient": "نواف يحيي علي الصعيدي",
-        "phone": "+2_01031268968"
+        "phone": "+967_772181449",
+        "reason": "الغاء الموعد"
       },
       {
         "id": "6061b0cf-791a-469a-a94a-6780e810efb0",
@@ -146765,7 +147116,8 @@
         "doctor": "Rawan Yasser",
         "branch": "BODYFIX Center",
         "patient": "ماريا عبدالله عبده محمد",
-        "phone": "+20_1041529890"
+        "phone": "+20_1041529890",
+        "reason": "هتيجى السبت"
       },
       {
         "id": "f631a254-eabc-4585-8591-c78027894c88",
@@ -146787,7 +147139,8 @@
         "doctor": "Ibrahim",
         "branch": "BODYFIX Center",
         "patient": "مطهر حمود مقبل احمد",
-        "phone": "+966_535606504"
+        "phone": "+966_535606504",
+        "reason": "سافر"
       },
       {
         "id": "9de16201-b05d-432b-bf1d-33b05956ceb5",
@@ -146799,7 +147152,8 @@
         "branch": "FIX ZONE",
         "patient": "ماجده عبدالصبور عبد ربه المحسناوي",
         "phone": "+20_1008894833",
-        "note": "عايزة تيجي الساعة 2 عشان تعمل اعادة تقييم"
+        "note": "عايزة تيجي الساعة 2 عشان تعمل اعادة تقييم",
+        "reason": "اجلتها للاحد عشان عايزة تعمل تقييم مع الدكتور وعشان الجو برد كمان"
       },
       {
         "id": "8ed9cbde-4d35-48f5-9715-0282a853cdf7",
@@ -146832,7 +147186,8 @@
         "doctor": "Dr. Alaa Harfoush",
         "branch": "BODYFIX Center",
         "patient": "مريم تامر محمد محمد",
-        "phone": "+2_01029590575"
+        "phone": "+2_01029590575",
+        "reason": "موقفه متابعه فترة"
       },
       {
         "id": "48f9a1b5-389c-4cdf-bf8b-2df295599972",
@@ -146887,7 +147242,8 @@
         "doctor": "Sarah Ahmad",
         "branch": "BODYFIX Center",
         "patient": "سوسن رمضان يونس محمد",
-        "phone": "+2_01223464654"
+        "phone": "+2_01223464654",
+        "reason": "تم الالغاء لهدم الرد"
       },
       {
         "id": "0e444c48-63a4-4280-bf2f-d4f967099e62",
@@ -146956,7 +147312,8 @@
         "doctor": "Dr. Sara Hussein",
         "branch": "BODYFIX Center",
         "patient": "فايزه حسن حسن منصور",
-        "phone": "+2_01129749324"
+        "phone": "+2_01129749324",
+        "reason": "تعبانه تيجى الاتنين"
       },
       {
         "id": "55310431-ab61-47ac-9fdc-850446c807ef",
@@ -146990,7 +147347,8 @@
         "doctor": "Abeer",
         "branch": "FIX ZONE",
         "patient": "هدي نجاح الدين محمد",
-        "phone": "+2_01006640999"
+        "phone": "+2_01006640999",
+        "reason": "عندها ميعاد دكتور تاني بكرة وهاتيجي في ميعادها يوم الثلاثاء القادم"
       },
       {
         "id": "19158ccf-6342-4e75-8d46-a856c328341b",

@@ -20,11 +20,11 @@ async def main():
           const T=planTasks(true), out=[], iso=t=>t==null?null:new Date(t).toISOString().slice(0,16);
           mcEp();
           for(const s in T) T[s].forEach(t=>{ const g=(t.grp||[])[0]; if(g!=='mcall') return;
-            const d=String(t.key).split('|').pop(), e=(MC.ep||[]).find(x=>x.s==='miss'&&x.ph===t.phone&&x.ln===t.line&&cfDay(x.t0)===d)||{};
-            const after=(MC.calls||[]).filter(c=>c.ph===t.phone&&e.t0!=null&&c.t>=e.t0).sort((a,b)=>a.t-b.t).map(c=>[iso(c.t),c.ty,Math.round(c.dur||0),c.ln]);
-            const before=(MC.calls||[]).filter(c=>c.ph===t.phone&&e.t0!=null&&c.t<e.t0).length;
-            const pt=mcPt(t.phone), tr=e.t0!=null?mcTries(e,ALERTS_DATA.today):{};
-            out.push({ph:t.phone,name:mcName(t.phone)||'',br:t.br,ln:t.line,owner:planOwner(t,g),state:planState(t),sys:t.sys||'',day:d,t0:iso(e.t0),after,before,last:pt.last||'',tries:{n:tr.n,nd:tr.nd,full:(tr.full||[]).length},st:(PLAN_ST[t.key]||{})}); });
+            const K=String(t.key).split('|'), d=K[3], P=K[2], e=(MC.ep||[]).find(x=>x.s==='miss'&&x.ph===P&&x.ln===K[1]&&cfDay(x.t0)===d)||{};
+            const after=(MC.calls||[]).filter(c=>c.ph===P&&e.t0!=null&&c.t>=e.t0).sort((a,b)=>a.t-b.t).map(c=>[iso(c.t),c.ty,Math.round(c.dur||0),c.ln]);
+            const before=(MC.calls||[]).filter(c=>c.ph===P&&e.t0!=null&&c.t<e.t0).length;
+            const pt=mcPt(P), tr=e.t0!=null?mcTries(e,ALERTS_DATA.today):{};
+            out.push({ph:t.phone,name:mcName(P)||'',ep:!!e.t0,tC:iso(e.tC),br:t.br,ln:t.line,owner:planOwner(t,g),state:planState(t),sys:t.sys||'',day:d,t0:iso(e.t0),after,before,last:pt.last||'',tries:{n:tr.n,nd:tr.nd,full:(tr.full||[]).length},st:(PLAN_ST[t.key]||{})}); });
           return {today:ALERTS_DATA&&ALERTS_DATA.today, n:out.length, rows:out}; }""")
         await b.close()
     print(f"RESULT: ok — {r.get('n')} rows")

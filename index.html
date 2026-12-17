@@ -3703,8 +3703,7 @@ function audMapLoad(onDone){
     AUD_MAP_OVR=o; try{ localStorage.setItem('audMapOvr',JSON.stringify(o)); }catch(e){}
     fin();
   };
-  sc.src=REQ_SCRIPT_URL+'?action=getAll&callback='+cb;
-  document.head.appendChild(sc);
+  reqAllShared(cb);
 }
 function audMapSaveOne(g,val,st){
   AUD_MAP_OVR[g]=val; try{ localStorage.setItem('audMapOvr',JSON.stringify(AUD_MAP_OVR)); }catch(e){}
@@ -3714,7 +3713,7 @@ function audMapSaveOne(g,val,st){
   var t=setTimeout(function(){ if(done)return; done=true; try{document.head.removeChild(sc);}catch(e){} delete window[cb]; if(st) st.textContent='⚠️ على الجهاز ده بس'; },12000);
   window[cb]=function(res){ if(done)return; done=true; clearTimeout(t); try{document.head.removeChild(sc);}catch(e){} delete window[cb];
     var e=document.getElementById('audMapSt'); if(e){ e.textContent=(res&&res.ok)?'✅ اتحفظ: '+g:'⚠️ ما اتحفظش في الشيت — على الجهاز ده بس'; } };
-  sc.src=REQ_SCRIPT_URL+'?action=saveAction&reqId='+encodeURIComponent('AUDMAP|'+g)+'&decision=audmap&reason='+encodeURIComponent(JSON.stringify(val))+'&callback='+cb;
+  reqAllStale();sc.src=REQ_SCRIPT_URL+'?action=saveAction&reqId='+encodeURIComponent('AUDMAP|'+g)+'&decision=audmap&reason='+encodeURIComponent(JSON.stringify(val))+'&callback='+cb;
   document.head.appendChild(sc);
 }
 function _audLines(t){ return String(t||'').split(/[\n،,]+/).map(function(x){return x.trim();}).filter(Boolean); }
@@ -3852,7 +3851,7 @@ function audNoteSave(id,inp){
   var t=setTimeout(function(){ if(done)return; done=true; try{document.head.removeChild(sc);}catch(e){} delete window[cb]; if(st){ st.style.color='#E74C3C'; st.textContent='⚠️'; st.title='اتحفظت على الجهاز ده بس'; } },12000);
   window[cb]=function(res){ if(done)return; done=true; clearTimeout(t); try{document.head.removeChild(sc);}catch(e){} delete window[cb];
     if(st){ if(res&&res.ok){ st.style.color='#27AE60'; st.textContent='✅'; } else { st.style.color='#E74C3C'; st.textContent='⚠️'; st.title='اتحفظت على الجهاز ده بس'; } } };
-  sc.src=REQ_SCRIPT_URL+'?action=saveAction&reqId='+encodeURIComponent('AUDNOTE|'+id)+'&decision=note&reason='+encodeURIComponent(v)+'&callback='+cb;
+  reqAllStale();sc.src=REQ_SCRIPT_URL+'?action=saveAction&reqId='+encodeURIComponent('AUDNOTE|'+id)+'&decision=note&reason='+encodeURIComponent(v)+'&callback='+cb;
   document.head.appendChild(sc);
 }
 function _audMoney(v){ return (v==null||v==='')?'—':Number(v).toLocaleString('en-US',{maximumFractionDigits:2}); }
@@ -5176,6 +5175,28 @@ font-size: 0.8125rem; align-items: center; transition: background 0.1s;
 </div>
 
 <script>var REQ_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzy1UbUmQmVOLnrgP69vALV_RH8VlejQ5Npo9a9xS1u9Hhz5oRiPKF7GIgSVYAxCp_m/exec';
+/* 🪶 قراية شيت الطلبات (getAll) مرة واحدة مشتركة على الجهاز: كل الأماكن اللي بتقراه بتاخد نفس الرد.
+   لو فيه قراية شغالة الباقي يستناها، والرد يتعاد استخدامه 30 ثانية، وأي حفظ (saveAction) بيخلي القراية الجاية جديدة.
+   السبب: تحذير جوجل إن السكريبت قرّب من حد التشغيلات في نفس الوقت (17 ديسمبر). */
+var REQ_ALL={data:null,at:0,wait:null,saveAt:0,TTL:30000};
+function reqAllStale(){ REQ_ALL.data=null; REQ_ALL.at=0; REQ_ALL.saveAt=Date.now(); }
+function reqAllShared(cbName){
+  var give=function(name,d){ try{ if(typeof window[name]==='function') window[name](d); }catch(e){} };
+  if(REQ_ALL.data&&Date.now()-REQ_ALL.at<REQ_ALL.TTL){ var d0=REQ_ALL.data; setTimeout(function(){ give(cbName,d0); },0); return; }
+  if(REQ_ALL.wait){ REQ_ALL.wait.push(cbName); return; }
+  REQ_ALL.wait=[cbName];
+  var k='_reqall_'+Date.now()+Math.floor(Math.random()*999), sc=document.createElement('script'), started=Date.now(), over=false;
+  var end=function(d){ if(over) return; over=true; clearTimeout(t); var w=REQ_ALL.wait||[]; REQ_ALL.wait=null;
+    try{document.head.removeChild(sc);}catch(e){} try{ delete window[k]; }catch(e){}
+    if(d&&started-REQ_ALL.saveAt>15000){ REQ_ALL.data=d; REQ_ALL.at=Date.now(); }   // قراية بدأت في أول 15 ثانية بعد حفظ ما تتخزنش
+    if(d) w.forEach(function(n){ give(n,d); }); };
+  var t=setTimeout(function(){ end(null); },50000);
+  window[k]=function(d){ end(d); };
+  sc.onerror=function(){ end(null); };
+  sc.src=REQ_SCRIPT_URL+'?action=getAll&callback='+k;
+  document.head.appendChild(sc);
+}
+
 var REQ_DATA = [];
 var REQ_SEEN_IDS = [];
 var REQ_ACTIONS = {};
@@ -5347,6 +5368,7 @@ function reqReasonConfirm(idx,action){
       reqToast('⚠️ خطأ في الحفظ: '+(res&&res.error||''),'var(--r)');
     }
   };
+  reqAllStale();
   sc.src=REQ_SCRIPT_URL+
     '?action=saveAction'+
     '&reqId='+encodeURIComponent(id)+
@@ -5501,8 +5523,7 @@ function reqFetch(){
       if(newOnes.length>0)reqToast('🆕 '+newOnes.length+' طلب جديد!','var(--acc)');
     }else{if(listEl)listEl.innerHTML='<p style="color:var(--r);font-size:.74rem">⚠️ خطأ في البيانات</p>';}
   };
-  sc.src=REQ_SCRIPT_URL+'?action=getAll&callback='+cb;
-  document.head.appendChild(sc);
+  reqAllShared(cb);
 }
 function reqBuildKPIs(){
   var counts={};REQ_DATA.forEach(function(r){counts[r._type]=(counts[r._type]||0)+1;});
@@ -11051,8 +11072,7 @@ function alNotesLoad(onDone){
     });
     alNotesLocalSave(); alFixLocalSave(); AL_NOTES_LOADED=true; AL_FIX_LOADED=true; if(onDone)onDone();
   };
-  sc.src=REQ_SCRIPT_URL+'?action=getAll&callback='+cb;
-  document.head.appendChild(sc);
+  reqAllShared(cb);
 }
 /* القوايم المختصرة: صفوف أصغر · التليفون أيقونة في سطر الاسم · سطر الشرح سطر واحد (دوسة تفتحه) · الفلاتر أصغر */
 (function(){
@@ -11104,7 +11124,7 @@ function alNoteSave(id, dom){
       else { st.style.color='var(--r)'; st.textContent='⚠️ الشيت رفض الحفظ: '+((res&&res.error)||''); }
     }
   };
-  sc.src=REQ_SCRIPT_URL+'?action=saveAction&reqId='+encodeURIComponent(id)+'&decision=note&reason='+encodeURIComponent('['+at+'] '+text)+'&callback='+cb;
+  reqAllStale();sc.src=REQ_SCRIPT_URL+'?action=saveAction&reqId='+encodeURIComponent(id)+'&decision=note&reason='+encodeURIComponent('['+at+'] '+text)+'&callback='+cb;
   document.head.appendChild(sc);
 }
 
@@ -11116,7 +11136,7 @@ function alNoteSetSilent(id, text, by){
   if(typeof REQ_SCRIPT_URL==='undefined'||!REQ_SCRIPT_URL) return;
   var cb='_alnq_'+Date.now()+Math.floor(Math.random()*999), sc=document.createElement('script');
   window[cb]=function(){ try{document.head.removeChild(sc);}catch(e){} delete window[cb]; };
-  sc.src=REQ_SCRIPT_URL+'?action=saveAction&reqId='+encodeURIComponent(id)+'&decision=note&reason='+encodeURIComponent('['+at+'] '+t)+'&callback='+cb;
+  reqAllStale();sc.src=REQ_SCRIPT_URL+'?action=saveAction&reqId='+encodeURIComponent(id)+'&decision=note&reason='+encodeURIComponent('['+at+'] '+t)+'&callback='+cb;
   document.head.appendChild(sc);
 }
 /* 📅 وعد في الملحوظة: «هتيجي 11/11» / «جاي بكره» / «النهارده» → تاريخ الوعد (ISO) */
@@ -11268,7 +11288,7 @@ function alFixPut(k, v){
   AL_FIX_WRITES++;
   var cb='_alfix_'+Date.now()+'_'+AL_FIX_WRITES, sc=document.createElement('script');
   window[cb]=function(){ try{document.head.removeChild(sc);}catch(e){} delete window[cb]; };
-  sc.src=REQ_SCRIPT_URL+'?action=saveAction&reqId='+encodeURIComponent('FIXSEEN|'+k)+'&decision=config&reason='+encodeURIComponent(JSON.stringify(v))+'&callback='+cb;
+  reqAllStale();sc.src=REQ_SCRIPT_URL+'?action=saveAction&reqId='+encodeURIComponent('FIXSEEN|'+k)+'&decision=config&reason='+encodeURIComponent(JSON.stringify(v))+'&callback='+cb;
   document.head.appendChild(sc);
 }
 var AL_FIX_LOADING=false;
@@ -13673,8 +13693,7 @@ function planLoad(){
     if(!typing&&!_same){ planLoad._h=_ph; planLoad._r=Date.now(); planRender(); }
     if(!_same) try{ var ap=document.getElementById('alerts-panel'); if(ap&&ap.offsetParent!==null&&typeof alertsRender==='function') alertsRender(); }catch(e){}   // شاشة المدير تتحدث بحالة المهام
   };
-  sc.src=REQ_SCRIPT_URL+'?action=getAll&callback='+cb;
-  document.head.appendChild(sc);
+  reqAllShared(cb);
 }
 /* 💾 الحفظ اللي فشل ما يضيعش: لو الشيت ما ردش (بطيء / النت فصل) الحاجة بتفضل محفوظة على الجهاز وبتتبعت تاني لوحدها كل شوية،
    وبيظهر «⚠️ ما اتحفظش لسه» على المهمة وتحت في الصفحة لحد ما توصل — وبعد تحميل الشيت بنحطها فوق اللي جاي منه عشان ما ترجعش للقديم */
@@ -13713,7 +13732,7 @@ function planSaveRaw0(reqId, val, onok){
   var cb='_plans_'+Date.now()+Math.floor(Math.random()*999), sc=document.createElement('script'), done=false;
   var t=setTimeout(function(){ if(done)return; done=true; try{document.head.removeChild(sc);}catch(e){} delete window[cb]; if(onok) onok(false); },12000);
   window[cb]=function(res){ if(done)return; done=true; clearTimeout(t); try{document.head.removeChild(sc);}catch(e){} delete window[cb]; if(onok) onok(!!(res&&res.ok)); };
-  sc.src=REQ_SCRIPT_URL+'?action=saveAction&reqId='+encodeURIComponent(reqId)+'&decision=plan&reason='+encodeURIComponent(val)+'&callback='+cb;
+  reqAllStale();sc.src=REQ_SCRIPT_URL+'?action=saveAction&reqId='+encodeURIComponent(reqId)+'&decision=plan&reason='+encodeURIComponent(val)+'&callback='+cb;
   document.head.appendChild(sc);
 }
 function planSetMe(v){
@@ -16894,8 +16913,7 @@ function attLinksLoad(onDone){
     try{ localStorage.setItem('attLinks', JSON.stringify(ATT_LINKS)); }catch(e){}
     if(onDone)onDone();
   };
-  sc.src=REQ_SCRIPT_URL+'?action=getAll&callback='+cb;
-  document.head.appendChild(sc);
+  reqAllShared(cb);
 }
 function attFixBadLinks(){
   var L=(window._attFixList||[]).slice(); if(!L.length) return;
@@ -16917,7 +16935,7 @@ function attLinkSave(sheetName, sel){
     if(st){ if(res&&res.ok){ st.style.color='var(--g)'; st.textContent='✅'; } else { st.style.color='var(--r)'; st.textContent='⚠️'; } }
     try{ _alMatchCache={}; alertsRender(); }catch(e){}
   };
-  sc.src=REQ_SCRIPT_URL+'?action=saveAction&reqId='+encodeURIComponent('ATTLINK|'+sheetName)+'&decision=link&reason='+encodeURIComponent(emp)+'&callback='+cb;
+  reqAllStale();sc.src=REQ_SCRIPT_URL+'?action=saveAction&reqId='+encodeURIComponent('ATTLINK|'+sheetName)+'&decision=link&reason='+encodeURIComponent(emp)+'&callback='+cb;
   document.head.appendChild(sc);
 }
 function attLinksRender(){
@@ -17038,7 +17056,7 @@ function attSheetUrlSave(){
   if(typeof REQ_SCRIPT_URL!=='undefined'&&REQ_SCRIPT_URL){
     var cb='_attsu_'+Date.now(), sc=document.createElement('script');
     window[cb]=function(){ try{document.head.removeChild(sc);}catch(e){} delete window[cb]; };
-    sc.src=REQ_SCRIPT_URL+'?action=saveAction&reqId='+encodeURIComponent('CFG|attSheetUrl')+'&decision=config&reason='+encodeURIComponent(u)+'&callback='+cb;
+    reqAllStale();sc.src=REQ_SCRIPT_URL+'?action=saveAction&reqId='+encodeURIComponent('CFG|attSheetUrl')+'&decision=config&reason='+encodeURIComponent(u)+'&callback='+cb;
     document.head.appendChild(sc);
   }
   if(st){ st.style.color='var(--am)'; st.textContent='⏳ بيقرا الأسامي...'; }
@@ -17071,7 +17089,7 @@ function attSheetStatusHtml(){
         window[cb]=function(data){ if(done)return; done=true; clearTimeout(t); try{document.head.removeChild(sc);}catch(e){} delete window[cb];
           var v=((data&&data.reasons)||{})['CFG|attSheetUrl']; if(v){ ATT_SHEET_URL=String(v).trim(); try{localStorage.setItem('attSheetUrl',ATT_SHEET_URL);}catch(e){} }
           fin(); };
-        sc.src=REQ_SCRIPT_URL+'?action=getAll&callback='+cb; document.head.appendChild(sc);
+        reqAllShared(cb);
       }catch(e){ if(onDone) onDone(); }
     });
   };

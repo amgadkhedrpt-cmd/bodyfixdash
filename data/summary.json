@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-17T13:41:26.371567+00:00",
+  "last_updated": "2026-12-17T13:59:55.253884+00:00",
   "total": 23000,
   "doctors": [
     "Abeer",
@@ -53,7 +53,7 @@
     "FIX ZONE"
   ],
   "by_type": {
-    "جلسة علاج طبيعي": 10995,
+    "جلسة علاج طبيعي": 10993,
     "متابعه": 2247,
     "متابعة تغذيه": 1921,
     "متابعه انقطاع": 1174,
@@ -61,7 +61,7 @@
     "تقييم الجلسه الأخيره": 874,
     "منقطع نهائي": 738,
     "كشف علاج طبيعي": 718,
-    "الغاء مفاجئ": 546,
+    "الغاء مفاجئ": 548,
     "حقن مونجارو": 436,
     "موعد محجوز": 425,
     "جلسه منزليه": 216,
@@ -92,14 +92,14 @@
   },
   "by_status": {
     "Completed": 15153,
-    "Canceled": 3937,
+    "Canceled": 3942,
     "No Show": 1623,
-    "Waiting List": 969,
+    "Waiting List": 965,
     "Open": 686,
     "Note": 444,
-    "Confirmed": 167,
+    "Confirmed": 162,
+    "Checked In": 11,
     "In Progress": 11,
-    "Checked In": 7,
     "Delayed": 3
   },
   "by_date": {
@@ -1784,38 +1784,16 @@
       "note": "مش بيرد 2:23//مش بيرد 3:04"
     },
     {
-      "id": "faeb453e-20fa-4f57-afc6-0ec875721d14",
-      "start": "2026-12-17T20:15:00.000Z",
-      "end": "2026-12-17T20:45:00.000Z",
-      "status": "Waiting List",
-      "type": "كشف تغذيه",
-      "doctor": "Dr. Alaa Harfoush",
-      "branch": "BODYFIX Center",
-      "patient": "اسلام سمير محمد عبد الرحمن",
-      "phone": "+20_1119226807",
-      "note": "لاااازم يجي"
-    },
-    {
-      "id": "7bb27a50-ccb6-4e3d-a80b-b4d1077a0d01",
-      "start": "2026-12-17T20:15:00.000Z",
-      "end": "2026-12-17T20:30:00.000Z",
-      "status": "Waiting List",
-      "type": "كشف تغذيه",
-      "doctor": "Dr. Alaa Harfoush",
-      "branch": "BODYFIX Center",
-      "patient": "دينا وائل عبدالنبى حماد",
-      "phone": "+2_01140179272"
-    },
-    {
       "id": "3a8acc38-ee38-4d69-acd9-449b727a6f79",
       "start": "2026-12-17T20:15:00.000Z",
       "end": "2026-12-17T20:30:00.000Z",
-      "status": "Waiting List",
+      "status": "Canceled",
       "type": "متابعة تغذيه",
       "doctor": "Dr. Alaa Harfoush",
       "branch": "BODYFIX Center",
       "patient": "محمد غلاب عبد الحميد محمد",
-      "phone": "+2_01114918911"
+      "phone": "+2_01114918911",
+      "reason": "عدم الرد"
     },
     {
       "id": "c7a01d6f-683a-485c-8d9c-ef562b60c0d7",
@@ -1839,17 +1817,6 @@
       "patient": "عربي رفعت سلطان احمد",
       "phone": "+2_01000008590",
       "note": "مش فاضي ومسافر الايام دي"
-    },
-    {
-      "id": "90f69bcc-437c-4b71-a8d7-317d2c0d233a",
-      "start": "2026-12-17T20:00:00.000Z",
-      "end": "2026-12-17T20:15:00.000Z",
-      "status": "Waiting List",
-      "type": "متابعة تغذيه",
-      "doctor": "Dr. Alaa Harfoush",
-      "branch": "BODYFIX Center",
-      "patient": "ميرال محمد فضل عبد الفضيل",
-      "phone": "+2_01117107197"
     },
     {
       "id": "89df1c30-4baa-4c29-89dd-f2d124bc3009",
@@ -1923,13 +1890,25 @@
       "id": "bb0c437f-e3c6-4727-8e01-7aaf046fc306",
       "start": "2026-12-17T19:45:00.000Z",
       "end": "2026-12-17T20:00:00.000Z",
-      "status": "Waiting List",
+      "status": "Canceled",
       "type": "متابعة تغذيه",
       "doctor": "Dr. Alaa Harfoush",
       "branch": "BODYFIX Center",
       "patient": "زايد علي محمد علي",
       "phone": "+2_01121660497",
-      "note": "مغلق  4:58"
+      "note": "مغلق  4:58",
+      "reason": "الغاء عدم الرد"
+    },
+    {
+      "id": "90f69bcc-437c-4b71-a8d7-317d2c0d233a",
+      "start": "2026-12-17T19:45:00.000Z",
+      "end": "2026-12-17T20:00:00.000Z",
+      "status": "Waiting List",
+      "type": "متابعة تغذيه",
+      "doctor": "Dr. Alaa Harfoush",
+      "branch": "BODYFIX Center",
+      "patient": "ميرال محمد فضل عبد الفضيل",
+      "phone": "+2_01117107197"
     },
     {
       "id": "2399457c-f0ac-48f9-83ca-908a288a2d66",
@@ -1943,6 +1922,18 @@
       "phone": "+2_01229233015"
     },
     {
+      "id": "faeb453e-20fa-4f57-afc6-0ec875721d14",
+      "start": "2026-12-17T19:30:00.000Z",
+      "end": "2026-12-17T20:00:00.000Z",
+      "status": "Open",
+      "type": "كشف تغذيه",
+      "doctor": "Dr. Alaa Harfoush",
+      "branch": "BODYFIX Center",
+      "patient": "اسلام سمير محمد عبد الرحمن",
+      "phone": "+20_1119226807",
+      "note": "لاااازم يجي"
+    },
+    {
       "id": "db2c90b2-7a36-4ed1-a7d4-575bfc860252",
       "start": "2026-12-17T19:30:00.000Z",
       "end": "2026-12-17T19:45:00.000Z",
@@ -1952,6 +1943,18 @@
       "branch": "BODYFIX Center",
       "patient": "نورهان عادل سيد عبد المقصود",
       "phone": "+2_01106273046"
+    },
+    {
+      "id": "7bb27a50-ccb6-4e3d-a80b-b4d1077a0d01",
+      "start": "2026-12-17T19:30:00.000Z",
+      "end": "2026-12-17T20:00:00.000Z",
+      "status": "Canceled",
+      "type": "كشف تغذيه",
+      "doctor": "Dr. Alaa Harfoush",
+      "branch": "BODYFIX Center",
+      "patient": "دينا وائل عبدالنبى حماد",
+      "phone": "+2_01140179272",
+      "reason": "مامته قالت مش موجوده"
     },
     {
       "id": "a6866381-7d75-4ee9-b464-f2acc570c69f",
@@ -3041,12 +3044,13 @@
       "id": "d9fea551-4cfb-4f7b-b04a-b4ead784d79f",
       "start": "2026-12-17T15:30:00.000Z",
       "end": "2026-12-17T17:00:00.000Z",
-      "status": "Confirmed",
-      "type": "جلسة علاج طبيعي",
+      "status": "Canceled",
+      "type": "الغاء مفاجئ",
       "doctor": "Roba",
       "branch": "BODYFIX Center",
       "patient": "عايده محمد ابراهيم المشولي",
-      "phone": "+2_01068310018"
+      "phone": "+2_01068310018",
+      "reason": "مش هتقدر تجي"
     },
     {
       "id": "d0f9ca72-2bbd-4afe-8d32-803139d00276",
@@ -3209,12 +3213,13 @@
       "id": "7b6bb204-f16e-446f-bf3f-83a7dcdbf517",
       "start": "2026-12-17T15:00:00.000Z",
       "end": "2026-12-17T16:30:00.000Z",
-      "status": "Confirmed",
-      "type": "جلسة علاج طبيعي",
+      "status": "Canceled",
+      "type": "الغاء مفاجئ",
       "doctor": "Roba",
       "branch": "BODYFIX Center",
       "patient": "وديان عادل محمد الخالدي",
-      "phone": "+2_01068310018"
+      "phone": "+2_01068310018",
+      "reason": "مش هتقدر تجي"
     },
     {
       "id": "773b6725-461a-44c0-953c-77bc79416a21",
@@ -3381,7 +3386,7 @@
       "id": "b3af1484-390d-4eaa-865a-c4886c0460e8",
       "start": "2026-12-17T14:00:00.000Z",
       "end": "2026-12-17T15:30:00.000Z",
-      "status": "Confirmed",
+      "status": "Checked In",
       "type": "جلسة علاج طبيعي",
       "doctor": "Dr. Mohammad Reda",
       "branch": "BODYFIX Center",
@@ -3463,7 +3468,7 @@
       "id": "69926783-1e88-4b60-97d5-3ab9dd5ef7a4",
       "start": "2026-12-17T14:00:00.000Z",
       "end": "2026-12-17T15:00:00.000Z",
-      "status": "Confirmed",
+      "status": "Checked In",
       "type": "جلسة علاج طبيعي",
       "doctor": "Hisham",
       "branch": "BODYFIX Center",
@@ -3532,7 +3537,7 @@
       "id": "7fc9366a-cfc5-40af-8e33-f7966c8fc94b",
       "start": "2026-12-17T13:30:00.000Z",
       "end": "2026-12-17T13:45:00.000Z",
-      "status": "Confirmed",
+      "status": "Checked In",
       "type": "حقن مونجارو",
       "doctor": "Dr. Alaa Harfoush",
       "branch": "BODYFIX Center",
@@ -3543,7 +3548,7 @@
       "id": "2634e278-ea00-4811-8956-92e86324d300",
       "start": "2026-12-17T13:30:00.000Z",
       "end": "2026-12-17T15:00:00.000Z",
-      "status": "Confirmed",
+      "status": "Checked In",
       "type": "جلسة علاج طبيعي",
       "doctor": "Mohammad Osama",
       "branch": "FIX ZONE",

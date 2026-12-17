@@ -13413,9 +13413,9 @@ function sumRender0(){
   var renew=grp('renew'), early=((D.plan||{}).early_drop||[]).filter(function(x){ return inb(x.branch||alBranchOf(x.doctor,x.branch)); });
   var wait=grp('waittoday'), conf=grp('conf'), aud=grp('aud'), stale=grp('stale');
   // 📵 المكالمات الفايتة في الفترة (من سجل المكالمات): فاتتنا كام · اترجعلهم / اتكلمنا · جه العيادة · لسه
-  var MCok=typeof MC!=='undefined'&&MC.calls&&MC.calls.length, mE=[];
+  var MCok=typeof MC!=='undefined'&&MC.calls&&MC.calls.length, mE=[], mcF=(isT&&SUM_MCF)?SUM_MCF:F, mcLbl=mcF<F?'النهارده + آخر 3 أيام':perLbl;   // 📵 «مكتبي»: النهارده + آخر 3 أيام
   if(MCok){ mcEp(); var LN=MC.lines||{};
-    mE=MC.ep.filter(function(e){ return e.s==='miss'&&String(e.ph).length>=9&&inR(cfDay(e.t0))&&inb((LN[e.ln]||{}).br||'BODYFIX Center'); }).map(function(e){ var pt=mcPt(e.ph), cm=mcCame(pt,e.t0);
+    mE=MC.ep.filter(function(e){ return e.s==='miss'&&String(e.ph).length>=9&&(function(d){ return d&&d>=mcF&&d<=TO; })(cfDay(e.t0))&&inb((LN[e.ln]||{}).br||'BODYFIX Center'); }).map(function(e){ var pt=mcPt(e.ph), cm=mcCame(pt,e.t0);
       return {e:e, nm:pt.n, st:e.tC!=null?'talk':cm?'came':'open'}; }); }
   // 📂 خطوط ما اترفعلهاش سجل في الأيام دي (لحد النهارده) → الأرقام ناقصة
   var upMiss=[]; if(typeof MC!=='undefined'&&MC.lines&&MC.upl){ var dd=[], x0=new Date(F+'T12:00:00'); while(x0.toISOString().slice(0,10)<=TO&&dd.length<62){ dd.push(x0.toISOString().slice(0,10)); x0.setDate(x0.getDate()+1); }
@@ -13423,7 +13423,7 @@ function sumRender0(){
       dd.forEach(function(d){ if(new Date(d+'T12:00:00').getDay()===5) return;   // الجمعة إجازة
         if(!(MC.upl||[]).some(function(u){ return u.ln===ln&&mcCairoDay(u.at)===d; })) upMiss.push({ln:ln, d:d, br:br}); }); }); }
   var mT=mE.filter(function(x){ return x.st==='talk'; }), mC=mE.filter(function(x){ return x.st==='came'; }), mO=mE.filter(function(x){ return x.st==='open'; });
-  var mRows=function(L){ return L.map(function(x){ var e=x.e; return '<div style="padding:3px 0;border-top:1px solid var(--brd);font-size:.64rem">'+(x.nm?planPtLink(x.nm,''):'<bdi dir="ltr">'+alEsc(cfPh0(e.ph))+'</bdi> <span style="color:#f59e0b">رقم مش متسجل</span>')+' <span style="color:var(--mute)">— خط '+alEsc(e.ln)+' · '+alEsc(cfFmt(e.t0))+(x.st==='talk'?' · ✅ '+(e.how==='we'?'رجعناله':'هو اتصل تاني')+' '+alEsc(cfFmt(e.tC)):x.st==='came'?' · 🏥 جه العيادة':' · ⬜ لسه')+'</span></div>'; }).join(''); };
+  var mRows=function(L){ return L.slice().sort(function(a,b){ return (b.e.t0||0)-(a.e.t0||0); }).map(function(x){ var e=x.e; return '<div style="padding:3px 0;border-top:1px solid var(--brd);font-size:.64rem">'+(x.nm?planPtLink(x.nm,''):'<bdi dir="ltr">'+alEsc(cfPh0(e.ph))+'</bdi> <span style="color:#f59e0b">رقم مش متسجل</span>')+' <span style="color:var(--mute)">— خط '+alEsc(e.ln)+' · '+alEsc(cfFmt(e.t0))+(x.st==='talk'?' · ✅ '+(e.how==='we'?'رجعناله':'هو اتصل تاني')+' '+alEsc(cfFmt(e.tC)):x.st==='came'?' · 🏥 جه العيادة':' · ⬜ لسه')+'</span></div>'; }).join(''); };
   // أخطاء الكومبليت في الفترة (Completed بس — زي تاب المراجعة)
   var audR=[]; if(!isT&&typeof AUD_DATA!=='undefined'&&AUD_DATA&&typeof _aud_doAudit==='function'){ try{ var Lm=audMapLook(); planBR().forEach(function(b){ var ok=function(r){ return inR(r.d)&&r.b===b.key; };
     var aR=AUD_DATA.appts.filter(function(r){ return ok(r)&&Lm.A[audN(r.s)]; }).map(function(r){ return {Start:r.d,Patient:r.p,Doctor:r.dr,Type:r.s,_svc:Lm.A[audN(r.s)]}; });
@@ -13470,7 +13470,7 @@ function sumRender0(){
       pk.sort(function(a,b){ return (+a.s===6?0:+a.s===12?1:2)-(+b.s===6?0:+b.s===12?1:2); }).map(function(v){ return ptRow(nameOf[v.p]||'(اسم مش متاح)',v.p,'— <b>'+(+v.s===6?'باقة 6':+v.s===12?'باقة 12':(v.n?alEsc(v.n):'أخرى (الاسم هيظهر بعد السحب الجاي)')+(v.s?' ('+v.s+' جلسات)':''))+'</b>'+(isT?'':' · '+alEsc(alFmtDay(v.d)))+(v.r?' · المصدر: '+alEsc(v.r):'')); }).join('')||'<div style="font-size:.6rem;color:var(--mute)">مفيش باقات جديدة متسجلة</div>'));
   try{ var mlu=mcLastUpTxt(act); }catch(e){ mlu=''; }
   h+=sec('📞 التليفون والحضور'+(mlu?'</div>'+mlu.replace('margin:-4px 0 8px','margin:2px 0 4px')+'<div>':''),
-    card('mcall','📵','مكالمات فايتة — '+alEsc(perLbl),MCok?mE.length:'—',MCok?((upMiss.length?'<b style="color:var(--r)">📂 ما اترفعش: '+(F===TO?upMiss.map(function(u){ return alEsc(u.ln); }).join('، '):upMiss.length+' مرة')+'</b><br>':'')+'اتكلمنا '+mT.length+' · جه العيادة '+mC.length+' · <b style="color:'+(mO.length?'var(--r)':'var(--g)')+'">لسه '+mO.length+'</b>'):(typeof CS!=='undefined'&&CS.cfg()?'⏳ بيحمّل سجل المكالمات…':'الجهاز مش مربوط'),
+    card('mcall','📵','مكالمات فايتة — '+alEsc(mcLbl),MCok?mE.length:'—',MCok?((upMiss.length?'<b style="color:var(--r)">📂 ما اترفعش: '+(F===TO?upMiss.map(function(u){ return alEsc(u.ln); }).join('، '):upMiss.length+' مرة')+'</b><br>':'')+'اتكلمنا '+mT.length+' · جه العيادة '+mC.length+' · <b style="color:'+(mO.length?'var(--r)':'var(--g)')+'">لسه '+mO.length+'</b>'):(typeof CS!=='undefined'&&CS.cfg()?'⏳ بيحمّل سجل المكالمات…':'الجهاز مش مربوط'),
       MCok?((upMiss.length?'<div style="font-size:.62rem;font-weight:800;margin-top:4px;color:var(--r);background:rgba(239,68,68,.08);border-radius:7px;padding:4px 8px">📂 ما اترفعش سجل: '+upMiss.map(function(u){ return 'خط '+alEsc(u.ln)+(F===TO?'':' ('+alEsc(alFmtDay(u.d))+')'); }).join('، ')+' — المكالمات الفايتة بتاعته مش محسوبة هنا</div>':'')+'<div style="font-size:.6rem;font-weight:800;margin-top:4px;color:var(--r)">⬜ لسه ('+mO.length+')</div>'+mRows(mO)+'<div style="font-size:.6rem;font-weight:800;margin-top:6px;color:var(--g)">✅ اتكلمنا ('+mT.length+')</div>'+mRows(mT)+(mC.length?'<div style="font-size:.6rem;font-weight:800;margin-top:6px">🏥 جه العيادة ('+mC.length+')</div>'+mRows(mC):'')):'',mO.length?'var(--r)':'')+
     (isT?card('conf','✔️','تأكيد يوم الشغل الجاي',pct(dn(conf).length,conf.length),dn(conf).length+' من '+conf.length,taskRows(conf.filter(function(t){ return planState(t)!=='done'; })))+
       card('sud','⚡','إلغاء مفاجئ / No Show',medOk?sud.length+' / '+ns.length:'⏳',medOk?'':'بيحمّل مواعيد النهارده…',
@@ -17750,9 +17750,10 @@ function mkOpen(){ if(typeof sumOpen==='function'){ try{ sumOpen(); }catch(e){} 
   if(!MK_T) MK_T=setInterval(function(){ if(mkActive()&&!document.hidden) mkRender(); },60000);
   setTimeout(function(){ if(mkActive()&&MK_DATA&&MK_DATA.miss) mkRender(); },8000); }   // مرة واحدة كمان لو فيه داتا لسه بتتحمّل (…)
 function mkTog(k){ MK_OPEN[k]=!MK_OPEN[k]; mkDraw(); }
+var SUM_MCF='';   // 📵 مكالمات فايتة في «مكتبي» = النهارده + آخر 3 أيام (ملخص اليوم نفسه = النهارده بس)
 function mkCap(br){ var old=[SUM_BRX,SUM_FROM,SUM_TO,PLAN_CMAP], cap={};
-  SUM_BRX=br; SUM_FROM=''; SUM_TO=''; SUM_CAP=cap; SUM_CAPBOX=document.createElement('div'); PLAN_CMAP=null;
-  try{ sumRender0(); }catch(e){ console.log('mkcap',e); } finally{ SUM_CAP=null; SUM_CAPBOX=null; SUM_BRX=old[0]; SUM_FROM=old[1]; SUM_TO=old[2]; PLAN_CMAP=null; }
+  SUM_BRX=br; SUM_FROM=''; SUM_TO=''; SUM_CAP=cap; try{ var _t=new Date((ALERTS_DATA&&ALERTS_DATA.today||new Date().toISOString().slice(0,10))+'T12:00:00Z'); _t.setUTCDate(_t.getUTCDate()-3); SUM_MCF=_t.toISOString().slice(0,10); }catch(e){ SUM_MCF=''; } SUM_CAPBOX=document.createElement('div'); PLAN_CMAP=null;
+  try{ sumRender0(); }catch(e){ console.log('mkcap',e); } finally{ SUM_CAP=null; SUM_CAPBOX=null; SUM_MCF=''; SUM_BRX=old[0]; SUM_FROM=old[1]; SUM_TO=old[2]; PLAN_CMAP=null; }
   return cap; }
 function mkTxt(h){ var d=document.createElement('div'); d.innerHTML=String(h==null?'':h); return d.textContent.trim(); }
 function mkSig(){ try{ return [ALERTS_DATA&&ALERTS_DATA.generated_at, typeof PLAN_ST!=='undefined'?JSON.stringify(PLAN_ST).length:'', typeof COLBAR!=='undefined'?COLBAR.at:'', typeof WL!=='undefined'&&WL.d?WL.d.at:'', typeof REQ_DATA!=='undefined'?REQ_DATA.length:'', typeof ATT_DATA!=='undefined'?Object.keys(ATT_DATA).length:'', typeof SUM_PKG!=='undefined'&&SUM_PKG?1:0, typeof MED_SUMMARY!=='undefined'&&MED_SUMMARY?MED_SUMMARY.generated_at||MED_SUMMARY.today_date:'', typeof AUD_DATA!=='undefined'&&AUD_DATA?1:0, mkIsMgr()].join('~'); }catch(e){ return String(Math.random()); } }

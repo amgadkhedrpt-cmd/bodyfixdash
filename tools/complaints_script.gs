@@ -1,5 +1,5 @@
-// شكاوي واقتراحات المرضى — بيتلزق في شيت "شكاوي واقتراحات المرضى" (Extensions > Apps Script)
-// وبيتعمل Deploy كـ Web app (Execute as: Me · Who has access: Anyone). الرابط بيتحط في data/complaints_cfg.json
+// شكاوي واقتراحات المرضى — مشروع Apps Script مستقل (script.google.com > New project)، بيكتب في شيت "شكاوي واقتراحات المرضى"
+// بيتعمل Deploy كـ Web app (Execute as: Me · Who has access: Anyone). الرابط بيتحط في data/complaints_cfg.json
 var MAX = 1000;
 var BR = { haram: 'الهرم', dokki: 'الدقي' };
 var DR = { amgad: 'د. أمجد خضر', alaa: 'د. آلاء حرفوش' };
@@ -20,7 +20,7 @@ function doPost(e) {
     c.put('n', String(n + 1), 60);
     var L = LockService.getScriptLock(); L.waitLock(10000);
     try {
-      SpreadsheetApp.getActiveSpreadsheet().getSheets()[0].appendRow([
+      SpreadsheetApp.openById('1W8X5x-xit72NbSIoxI4FTWIJ6X0mhi0RhVzIr5LgT_0').getSheets()[0].appendRow([
         new Date(), BR[b.b] || '', DR[b.d] || '', clean_(b.n, 6),
         b.k === 's' ? 'اقتراح' : 'شكوى', clean_(t, MAX), clean_(String(b.ph || '').replace(/\D/g, ''), 14)
       ]);

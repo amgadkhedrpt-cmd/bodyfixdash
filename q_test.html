@@ -38,8 +38,8 @@
 
   #ww{margin-top:16px}
   #ww .wl{font-size:13px;color:var(--mut);margin:0 4px 8px}
-  #ww .wr{display:flex;gap:8px}
-  #ww button.wb{flex:1;width:auto;margin:0;padding:10px 4px;font-size:13px;font-weight:600;background:#fff;color:var(--ink);border:1px solid #dde3ea;border-radius:12px;line-height:1.5}
+  #ww .wr{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #ww button.wb{width:auto;margin:0;padding:10px 4px;font-size:13px;font-weight:600;background:#fff;color:var(--ink);border:1px solid #dde3ea;border-radius:12px;line-height:1.5}
   #ww button.wb i{display:block;font-style:normal;font-size:20px}
   .sh{position:fixed;inset:0;background:rgba(0,41,59,.4);display:none;align-items:flex-end;justify-content:center;z-index:8}
   .sp{background:#fff;width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));max-height:86vh;overflow:auto;color:var(--ink)}
@@ -95,6 +95,7 @@
     <button class="wb" data-s="r"><i>⭐</i>آراء المرضى</button>
     <button class="wb" data-s="s"><i>📋</i>خدماتنا</button>
     <button class="wb" data-s="w"><i>🌐</i>موقعنا وتواصل</button>
+    <button class="wb" data-s="c"><i>💬</i>شكوى أو اقتراح</button>
   </div>
 </div>
   <div class="note" id="upd"></div>
@@ -303,7 +304,10 @@ function contact(){
   s.appendChild(el('i','','🌐')); s.appendChild(el('span','','افتح الموقع')); s.onclick=site; b.appendChild(s);
   b.appendChild(lnk('💬','واتساب 01000479637',WA));
   var so=el('div','soc'); SOC.forEach(function(x){ var a=el('a','',x[0]); a.href=x[2]; a.target='_blank'; a.rel='noopener'; a.style.background=x[1]; so.appendChild(a); }); b.appendChild(so);
-  var f=el('div','cf'); f.appendChild(el('b','','شكوى أو اقتراح'));
+}
+function complain(){
+  var b=$('sbd'); b.innerHTML=''; b.style.cssText='';
+  var f=el('div','cf');
   var k='c', kd=el('div','kd'), k1=el('button','tb on','شكوى'), k2=el('button','tb','اقتراح');
   k1.onclick=function(){ k='c'; k1.className='tb on'; k2.className='tb'; }; k2.onclick=function(){ k='s'; k2.className='tb on'; k1.className='tb'; };
   kd.appendChild(k1); kd.appendChild(k2); f.appendChild(kd);
@@ -329,6 +333,7 @@ function contact(){
   var s=x.getAttribute('data-s'); $('sbd').style.cssText='';
   if(s==='r'){ open_('آراء المرضى'); revs(); }
   else if(s==='s'){ open_('خدماتنا'); svcs(0); }
+  else if(s==='c'){ open_('شكوى أو اقتراح'); complain(); }
   else { open_('موقعنا وتواصل'); contact(); }
 }; });
 })();

@@ -1,5 +1,5 @@
 {
- "at": "2026-12-17T14:59:45.404Z",
+ "at": "2026-12-17T21:48:24.227Z",
  "errors": [],
  "exp_types_from": "{me{company{expenseTypes}}}",
  "finance_links": [
@@ -100,23 +100,32 @@
  "rsn_field": "cancelReason",
  "ub_field": "updatedBy",
  "ph2_field": "phoneNumber2",
- "ph2_n": 34,
+ "ph2_n": 36,
  "conf_hist": {
   "from": "2026-10-25",
-  "events": 10422,
+  "events": 10580,
   "added": 0,
-  "named": 5819
+  "named": 5938
  },
  "conf": {
-  "confirmed_now": 89,
-  "new": 3,
+  "confirmed_now": 134,
+  "new": 6,
   "cx_changed": 4
  },
  "payroll": {
-  "pr_enc": 599,
+  "pr_enc": 604,
   "pr_asst": 165,
   "pr_notes": 6,
-  "pr_ops": 3225
+  "pr_ops": 8358
+ },
+ "docerr": {
+  "overrides": 6,
+  "override_error": null,
+  "appts": 3202,
+  "steps": 3209,
+  "day": "2026-12-17",
+  "open_now": 23,
+  "added": 0
  },
  "kinds": {
   "pay": {
@@ -139,7 +148,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 21538,
+    "rows": 21587,
     "cols": [
      "type",
      "amount",
@@ -179,7 +188,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 1140,
+    "rows": 1147,
     "cols": [
      "type",
      "amount",
@@ -220,7 +229,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 3108,
+    "rows": 3112,
     "cols": [
      "type",
      "amount",
@@ -277,7 +286,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 18297,
+    "rows": 18336,
     "cols": [
      "id",
      "referenceId",
@@ -298,7 +307,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 877,
+    "rows": 882,
     "cols": [
      "id",
      "referenceId",
@@ -334,7 +343,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 137166,
+    "rows": 137269,
     "cols": [
      "start",
      "status",
@@ -353,10 +362,8 @@
     "values": {
      "status": [
       "CANCELED",
-      "CHECKEDIN",
       "COMPLETED",
       "CONFIRMED",
-      "INPROGRESS",
       "NOSHOW",
       "NOTE",
       "OPEN",
@@ -366,7 +373,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 7364,
+    "rows": 7382,
     "cols": [
      "start",
      "status",
@@ -413,7 +420,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 3104,
+    "rows": 3108,
     "cols": [
      "name",
      "type",
@@ -499,7 +506,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 1544,
+    "rows": 1545,
     "cols": [
      "duration",
      "createdAt",
@@ -532,7 +539,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 17242,
+    "rows": 17266,
     "cols": [
      "name",
      "end",
@@ -558,7 +565,7 @@
     "months": 3,
     "first": "2026-10",
     "last": "2026-12",
-    "rows": 7278,
+    "rows": 7416,
     "cols": [
      "aid",
      "start",
@@ -616,7 +623,7 @@
     "months": 2,
     "first": "2026-11",
     "last": "2026-12",
-    "rows": 1425,
+    "rows": 1458,
     "cols": [
      "aid",
      "start",
@@ -674,7 +681,7 @@
     "months": 3,
     "first": "2026-10",
     "last": "2026-12",
-    "rows": 468,
+    "rows": 497,
     "cols": [
      "التاريخ",
      "اسم المريض",
@@ -724,7 +731,7 @@
     "months": 5,
     "first": "2026-08",
     "last": "2026-12",
-    "rows": 1501,
+    "rows": 1506,
     "cols": [
      "createdAt",
      "doctor",
@@ -940,7 +947,7 @@
     "months": 8,
     "first": "2026-05",
     "last": "2026-12",
-    "rows": 17304,
+    "rows": 17375,
     "cols": [
      "name",
      "end",
@@ -1163,11 +1170,11 @@
     "prod": 1
    },
    "2026-12": {
-    "fu": 106,
-    "dev": 32,
-    "inj": 41,
-    "physio": 42,
-    "exam": 17,
+    "fu": 118,
+    "dev": 33,
+    "inj": 50,
+    "physio": 47,
+    "exam": 19,
     "mezo": 5
    }
   }
@@ -1194,10 +1201,23 @@
  },
  "hash": {
   "data/fin.enc": "fccbf018159999d0",
-  "data/fin_c.enc": "1571e306afc5c986"
+  "data/fin_c.enc": "2c86ac63e48ffd7a"
  },
  "written": [
   "data/fin_c.enc"
  ],
- "secs": 171
+ "secs": 224,
+ "skipped_at": "2026-12-18T15:39:58.443Z",
+ "today_hash": "a47856a24a3dded2",
+ "today_at": "2026-12-18T15:39:58.443Z",
+ "today_n": {
+  "pay": {
+   "haram": 0,
+   "dokki": 0
+  },
+  "apt": {
+   "haram": 0,
+   "dokki": 0
+  }
+ }
 }

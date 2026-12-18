@@ -35,6 +35,45 @@
   @keyframes pulse{from{background:#da2e80}to{background:#01a3dd}}
   .tk+.tk{border-top:2px dashed #e3e8ef;margin-top:16px;padding-top:16px}
   .in{color:var(--pri);font-size:22px;font-weight:800;text-align:center;margin:10px 0}
+
+  #ww{margin-top:16px}
+  #ww .wl{font-size:13px;color:var(--mut);margin:0 4px 8px}
+  #ww .pn,.cf .pn{font-size:13px;color:#555;margin:6px 0 2px;line-height:1.6}
+#ww .wr{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #ww button.wb{width:auto;margin:0;padding:10px 4px;font-size:13px;font-weight:600;background:#fff;color:var(--ink);border:1px solid #dde3ea;border-radius:12px;line-height:1.5}
+  #ww button.wb i{display:block;font-style:normal;font-size:20px}
+  .sh{position:fixed;inset:0;background:rgba(0,41,59,.4);display:none;align-items:flex-end;justify-content:center;z-index:8}
+  .sp{background:#fff;width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));max-height:86vh;overflow:auto;color:var(--ink)}
+  .sp.full{height:92vh;max-height:92vh;display:flex;flex-direction:column}
+  .sph{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .sph b{font-size:17px}
+  .sp button.x{width:34px;height:34px;margin:0;padding:0;border-radius:50%;background:#eef1f5;color:var(--ink);font-size:18px;font-weight:600}
+  .rv{background:var(--bg);border-radius:14px;padding:14px;line-height:1.8;font-size:15px;min-height:120px}
+  .rv .st{color:var(--pink);letter-spacing:2px}
+  .rv .rn{color:var(--mut);font-size:13px;margin-top:6px}
+  .rvn{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:13px;color:var(--mut)}
+  .sp button.sm{width:auto;margin:0;padding:7px 14px;font-size:14px;font-weight:600;background:#fff;color:var(--ink);border:1px solid #dde3ea;border-radius:10px}
+  .tbs{display:flex;gap:6px;margin-bottom:6px}
+  .sp button.tb{flex:1;width:auto;margin:0;padding:8px 2px;font-size:14px;font-weight:600;background:#fff;color:var(--ink);border:1px solid #dde3ea;border-radius:10px}
+  .sp button.tb.on{background:var(--pri);border-color:var(--pri);color:#fff}
+  .sp button.sv{display:block;width:100%;margin:0;text-align:right;background:none;color:var(--ink);border-radius:0;border-bottom:1px solid #eef1f5;padding:12px 2px;font-size:15px;font-weight:600}
+  .sd{display:none;font-size:14px;line-height:1.8;color:var(--mut);padding:4px 2px 12px}
+  .sd a{color:var(--pri)}
+  .sd .ask{color:var(--pink);margin-top:4px}
+  .ln{display:flex;align-items:center;gap:10px;border:1px solid #dde3ea;border-radius:12px;padding:12px;margin-bottom:8px;color:var(--ink);text-decoration:none;font-size:15px;font-weight:600}
+  .ln i{font-style:normal;font-size:20px}
+  .soc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 14px}
+  .soc a{display:block;text-align:center;border-radius:10px;padding:10px 4px;color:#fff;text-decoration:none;font-size:14px;font-weight:600}
+  .cf{border:1px solid #dde3ea;border-radius:12px;padding:12px}
+  .cf b{display:block;margin-bottom:8px}
+  .cf .kd{display:flex;gap:6px;margin-bottom:8px}
+  .cf textarea{width:100%;min-height:90px;font:inherit;font-size:15px;padding:10px;border:1.5px solid #d5dae3;border-radius:10px;resize:vertical;direction:rtl}
+  .cf input{font-size:16px;padding:9px;margin-top:8px;letter-spacing:0}
+  .cf button.snd{margin-top:10px;padding:11px;font-size:16px}
+  .cf .er{color:var(--warn);font-size:13px;min-height:18px;margin-top:4px}
+  .cf .ok{color:#15803d;font-size:14px;margin-top:6px}
+  .fr{flex:1;width:100%;border:0;border-radius:12px;background:var(--bg)}
+
 </style>
 </head>
 <body>
@@ -51,6 +90,15 @@
   </div>
 
   <div class="card" id="res" style="display:none"></div>
+  <div id="ww" style="display:none">
+  <div class="wl">وانت مستني</div>
+  <div class="wr">
+    <button class="wb" data-s="r"><i>⭐</i>آراء المرضى</button>
+    <button class="wb" data-s="s"><i>📋</i>خدماتنا</button>
+    <button class="wb" data-s="w"><i>🌐</i>موقعنا وتواصل</button>
+    <button class="wb" data-s="c"><i>💬</i>شكوى أو اقتراح</button>
+  </div>
+</div>
   <div class="note" id="upd"></div>
 </div>
 
@@ -108,6 +156,7 @@ function show(h){ $('ask').style.display='none'; $('res').style.display='block';
 
 function nmOf(h){ return h.nm?esc(h.nm):''; }
 function render(j){
+  $('ww').style.display='none';
   var age=j.at?Math.round((Date.now()-new Date(j.at).getTime())/60000):999;
   $('upd').textContent=age<5?'بيتحدث لوحده كل شوية':'⚠️ آخر تحديث من '+age+' دقيقة';
   if(j.why==='phone'){ $('ask').style.display='block'; $('res').style.display='none'; $('upd').textContent='اكتب الرقم كامل (11 رقم).'; return; }
@@ -146,6 +195,8 @@ function render(j){
     else if(h.st==='pend') html+='<div class="msg tk">'+(who?who+'— ':'')+'ميعاد '+esc(h.appt)+'<button onclick="check(1,\''+esc(h.id||'')+'\')">'+(act.length?'وصل كمان':'سجّل وصولي')+'</button></div>';
   });
   show(html+(act.length?'<div class="note">الوقت تقريبي وممكن يتغير.</div>':'')+again);
+  var wt=act.filter(function(h){ return h.st==='wait'; });
+  window.bfMyNum=wt.length?wt[0].n:''; $('ww').style.display=wt.length?'block':'none';
   var c=act.filter(function(h){ return h.called&&(String(j.at||'').slice(0,10)+'|'+h.q+'|'+h.callK)!==ackK; })[0];
   if(c) showCall(c,String(j.at||'').slice(0,10)+'|'+c.q+'|'+c.callK); else hideCall();
 }
@@ -157,6 +208,7 @@ function pickGo(){
 function showCall(h,ck){
   $('callN').textContent=h.n; $('callT').textContent=(h.nm?h.nm+' — ':'')+'اتفضل لـ '+(h.doc||'الدكتور');
   if($('call').style.display!=='flex'){
+    if(window.bfSheetClose) bfSheetClose();
     $('call').style.display='flex';
     try{ if(document.hidden&&window.Notification&&Notification.permission==='granted') new Notification('دورك جه — رقم '+h.n,{body:'اتفضل لـ '+(h.doc||'الدكتور')}); }catch(e){}
   }
@@ -164,7 +216,7 @@ function showCall(h,ck){
 }
 function hideCall(){ $('call').style.display='none'; clearInterval(beepT); }
 $('ack').onclick=function(){ ackK=window._callK; try{ localStorage.setItem('bf_q_ack',ackK); }catch(e){} hideCall(); };
-function reset(){ clearTimeout(timer); hideCall(); $('ask').style.display='block'; $('res').style.display='none'; $('ph').focus(); }
+function reset(){ clearTimeout(timer); hideCall(); $('ww').style.display='none'; if(window.bfSheetClose) bfSheetClose(); $('ask').style.display='block'; $('res').style.display='none'; $('ph').focus(); }
 $('go').onclick=function(){
   var v=$('ph').value.replace(/[٠-٩]/g,function(c){return String(c.charCodeAt(0)-1632);}).replace(/\D/g,'');
   if(v.length<10){ $('upd').textContent='اكتب الرقم كامل (11 رقم).'; return; }
@@ -173,6 +225,120 @@ $('go').onclick=function(){
 };
 document.addEventListener('visibilitychange',function(){ if(!document.hidden&&ph&&$('res').style.display==='block') check(); });
 if(ph){ show('<div class="msg">لحظة…</div>'); check(1); document.body.addEventListener('click',unlock,{once:true}); }
+</script>
+<div class="sh" id="sh"><div class="sp" id="sp">
+  <div class="sph"><b id="stt"></b><button class="x" id="sx" aria-label="إغلاق">✕</button></div>
+  <div id="sbd"></div>
+</div></div>
+
+<script>
+(function(){
+var SITE='https://bodyfixcenters.com/', WA='https://wa.me/201000479637';
+var SOC=[['فيسبوك','#1877f2','https://www.facebook.com/share/QTdex1KD85Jnso2U/'],['إنستجرام','#c13584','https://www.instagram.com/bodyfix_center/'],['تيك توك','#111','https://www.tiktok.com/@bodyfixcenter'],['يوتيوب','#e02424','https://youtube.com/@bodyfixcenter']];
+var SV=[
+ ['علاج طبيعي',[
+  ['كشف العلاج الطبيعي','كشف العلاج الطبيعي هو تقييم شامل للحالة الحركية للمريض، يهدف إلى إنشاء ملف طبي مفصل يوضح الوضع الحالي للجسم والعضلات والمفاصل، لتحديد نقاط التحسن التي سنتابعها خلال جلسات العلاج.','%d9%83%d8%b4%d9%81-%d8%a7%d9%84%d8%b9%d9%84%d8%a7%d8%ac-%d8%a7%d9%84%d8%b7%d8%a8%d9%8a%d8%b9%d9%8a'],
+  ['جلسات العلاج الطبيعي','العلاج الطبيعي هو حجر الأساس في أي خطة تعافي ناجحة.','%d8%ac%d9%84%d8%b3%d8%a7%d8%aa-%d8%a7%d9%84%d8%b9%d9%84%d8%a7%d8%ac-%d8%a7%d9%84%d8%b7%d8%a8%d9%8a%d8%b9%d9%8a'],
+  ['جلسات الاجهزة الاحترافية','علاج Shockwave Therapy هو تقنية علاجية متقدمة تُستخدم لتحفيز شفاء الأنسجة المصابة بطريقة طبيعية.','%d8%ac%d9%84%d8%b3%d8%a7%d8%aa-%d8%a7%d9%84%d8%a7%d8%ac%d9%87%d8%b2%d8%a9-%d8%a7%d9%84%d8%a7%d8%ad%d8%aa%d8%b1%d8%a7%d9%81%d9%8a%d8%a9'],
+  ['جلسات الريكفري','جلسات الريكفري في Bodyfix مصممة لاستعادة نشاط الجسم والتخلص من التعب والشد العضلي بعد فترات المجهود أو الإرهاق.','%d8%ac%d9%84%d8%b3%d8%a7%d8%aa-%d8%a7%d9%84%d8%b1%d9%8a%d9%83%d9%81%d8%b1%d9%8a'],
+  ['جلسات الحجامة','الحجامة هي واحدة من أقدم وسائل العلاج الطبيعي، وهدفها تحفيز الدورة الدموية وتنشيط الجهاز اللمفاوي لتجديد خلايا الجسم.','%d8%ac%d9%84%d8%b3%d8%a7%d8%aa-%d8%a7%d9%84%d8%ad%d8%ac%d8%a7%d9%85%d8%a9']]],
+ ['تغذية',[
+  ['كشف التغذية','كشف التغذية باستخدام جهاز InBody هو فحص متقدم يساعد على تحليل تركيب الجسم بدقة.','%d9%83%d8%b4%d9%81-%d8%a7%d9%84%d8%aa%d8%ba%d8%b0%d9%8a%d8%a9'],
+  ['الجلسات الموضعية','الكافيتيشن هو تقنية حديثة غير جراحية لتفتيت الدهون الموضعية باستخدام الموجات فوق الصوتية.','%d8%ac%d9%84%d8%b3%d8%a7%d8%aa-%d9%85%d9%88%d8%b6%d9%88%d8%b9%d9%8a%d8%a9'],
+  ['الحقن الموضعي','حقن شد الجلد هي تقنية فعالة بتساعد على تحسين مرونة البشرة ومظهرها العام من خلال تنشيط إنتاج الكولاجين والإيلاستين.','%d8%a7%d9%84%d8%ad%d9%82%d9%86-%d8%a7%d9%84%d9%85%d9%88%d8%b6%d8%b9%d9%8a'],
+  ['حقن التخسيس الشامل','حقن المونجارو هي تقنية حديثة تساعد على التخسيس الموضعي وتنظيم الشهية، وهي جزء من حلول التخسيس الطبية تحت إشراف طبي.','%d8%ad%d9%82%d9%86-%d8%a7%d9%84%d8%aa%d8%ae%d8%b3%d9%8a%d8%b3-%d8%a7%d9%84%d9%85%d9%88%d8%b6%d8%b9%d9%8a']]],
+ ['بشرة',[
+  ['تنظيف البشرة','تنظيف البشرة وترطيبها بعمق وتجديد خلاياها.','%d8%aa%d9%86%d8%b8%d9%8a%d9%81-%d8%a7%d9%84%d8%a8%d8%b4%d8%b1%d8%a9'],
+  ['ديرمابن','تجديد خلايا البشرة وتحفيز إنتاج الكولاجين.','%d8%af%d9%8a%d8%b1%d9%85%d8%a7-%d8%a8%d9%86'],
+  ['شد الجلد','شد البشرة وتحفيز الكولاجين وتحسين مرونتها.','%d8%b4%d8%af-%d8%a7%d9%84%d8%ac%d9%84%d8%af']]]
+];
+var REV=null, ri=0, CU=null;
+function $(i){ return document.getElementById(i); }
+function el(t,c,x){ var e=document.createElement(t); if(c) e.className=c; if(x!=null) e.textContent=x; return e; }
+function open_(t,full){ $('stt').textContent=t; $('sp').className='sp'+(full?' full':''); $('sh').style.display='flex'; }
+function close_(){ $('sh').style.display='none'; $('sbd').innerHTML=''; }
+window.bfSheetClose=close_;
+$('sx').onclick=close_;
+$('sh').onclick=function(e){ if(e.target===$('sh')) close_(); };
+
+function revs(){
+  var b=$('sbd'); b.innerHTML='';
+  if(!REV){ b.appendChild(el('div','rv','لحظة…'));
+    fetch('data/reviews.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
+      var br=(new URLSearchParams(location.search)).get('b')||'';
+      var a=(br==='dokki'?j.dokki.concat(j.haram):j.haram.concat(j.dokki)); REV=a; if($('sh').style.display==='flex') revs();
+    }).catch(function(){ b.innerHTML=''; b.appendChild(el('div','rv','مش قادرين نحمّل الآراء دلوقتي.')); });
+    return; }
+  var r=REV[ri], c=el('div','rv');
+  c.appendChild(el('div','st','★★★★★')); c.appendChild(el('div','',r[1])); c.appendChild(el('div','rn',r[0]));
+  var n=el('div','rvn'), p=el('button','sm','السابق'), x=el('button','sm','التالي');
+  p.onclick=function(){ ri=(ri+REV.length-1)%REV.length; revs(); };
+  x.onclick=function(){ ri=(ri+1)%REV.length; revs(); };
+  n.appendChild(p); n.appendChild(el('span','',(ri+1)+' من '+REV.length)); n.appendChild(x);
+  b.appendChild(c); b.appendChild(n);
+}
+function svcs(g){
+  var b=$('sbd'); b.innerHTML='';
+  var t=el('div','tbs');
+  SV.forEach(function(s,i){ var x=el('button','tb'+(i===g?' on':''),s[0]); x.onclick=function(){ svcs(i); }; t.appendChild(x); });
+  b.appendChild(t);
+  SV[g][1].forEach(function(s){
+    var h=el('button','sv',s[0]), d=el('div','sd');
+    d.appendChild(el('div','',s[1]));
+    var a=el('a','','اقرأ أكتر على الموقع'); a.href=SITE+s[2]+'/'; a.target='_blank'; a.rel='noopener';
+    var q=el('div','ask','اسأل الاستقبال عنها');
+    d.appendChild(a); d.appendChild(q);
+    h.onclick=function(){ d.style.display=d.style.display==='block'?'none':'block'; };
+    b.appendChild(h); b.appendChild(d);
+  });
+}
+function lnk(ic,t,u){ var a=el('a','ln'); a.href=u; a.target='_blank'; a.rel='noopener'; a.appendChild(el('i','',ic)); a.appendChild(el('span','',t)); return a; }
+function site(){
+  open_('موقعنا',true); var b=$('sbd'); b.innerHTML=''; b.style.cssText='flex:1;display:flex;flex-direction:column;gap:8px';
+  var f=document.createElement('iframe'); f.className='fr'; f.src=SITE; f.title='bodyfixcenters.com';
+  b.appendChild(f); b.appendChild(lnk('↗','افتح الموقع في صفحة لوحده',SITE));
+}
+function contact(){
+  var b=$('sbd'); b.innerHTML=''; b.style.cssText='';
+  var s=el('button','ln','');  s.style.cssText='width:100%;margin:0 0 8px;background:#fff;font-weight:600';
+  s.appendChild(el('i','','🌐')); s.appendChild(el('span','','افتح الموقع')); s.onclick=site; b.appendChild(s);
+  b.appendChild(lnk('💬','واتساب 01000479637',WA));
+  var so=el('div','soc'); SOC.forEach(function(x){ var a=el('a','',x[0]); a.href=x[2]; a.target='_blank'; a.rel='noopener'; a.style.background=x[1]; so.appendChild(a); }); b.appendChild(so);
+}
+function complain(){
+  var b=$('sbd'); b.innerHTML=''; b.style.cssText='';
+  var f=el('div','cf');
+  var k='c', kd=el('div','kd'), k1=el('button','tb on','شكوى'), k2=el('button','tb','اقتراح');
+  k1.onclick=function(){ k='c'; k1.className='tb on'; k2.className='tb'; }; k2.onclick=function(){ k='s'; k2.className='tb on'; k1.className='tb'; };
+  kd.appendChild(k1); kd.appendChild(k2); f.appendChild(kd);
+  var ta=document.createElement('textarea'); ta.maxLength=1000; ta.placeholder='اكتب هنا'; f.appendChild(ta);
+  var qp=''; try{ qp=(localStorage.getItem('bf_q_ph')||'').replace(/\D/g,''); }catch(e){}
+  var ph=document.createElement('input'); ph.type='tel'; ph.inputMode='numeric'; ph.maxLength=14; ph.placeholder='موبايلك (لو حابب نكلمك)';
+  if(qp){ f.appendChild(el('div','pn','هنبعت معاها رقم موبايلك اللي أخدت بيه الدور، علشان نقدر نكلمك.')); } else f.appendChild(ph);
+  var er=el('div','er'), ok=el('div','ok'), sd=el('button','snd','ابعت');
+  ta.oninput=function(){ er.textContent=''; };
+  sd.onclick=function(){
+    var t=ta.value.trim(); if(!t){ er.textContent='اكتب الشكوى أو الاقتراح الأول'; return; }
+    sd.disabled=true; sd.textContent='بنبعت…';
+    var P=new URLSearchParams(location.search), n=(window.bfMyNum||'');
+    fetch('data/complaints_cfg.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(c){
+      if(!c||!c.url) throw 0;
+      return fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k:k,text:t,ph:(qp||ph.value.replace(/\D/g,'')),b:P.get('b')||'',d:P.get('d')||'',n:n})}).then(function(r){return r.json();});
+    }).then(function(j){
+      if(!j||!j.ok) throw 0;
+      ta.value=''; ph.value=''; ok.textContent='وصلت، شكرًا ليك. هنراجعها.'; sd.textContent='ابعت'; sd.disabled=false;
+    }).catch(function(){ er.textContent='مش قادرين نبعت دلوقتي. ممكن تبعتها على الواتساب.'; sd.textContent='ابعت'; sd.disabled=false; });
+  };
+  f.appendChild(er); f.appendChild(sd); f.appendChild(ok); b.appendChild(f);
+}
+[].forEach.call(document.querySelectorAll('#ww .wb'),function(x){ x.onclick=function(){
+  var s=x.getAttribute('data-s'); $('sbd').style.cssText='';
+  if(s==='r'){ open_('آراء المرضى'); revs(); }
+  else if(s==='s'){ open_('خدماتنا'); svcs(0); }
+  else if(s==='c'){ open_('شكوى أو اقتراح'); complain(); }
+  else { open_('موقعنا وتواصل'); contact(); }
+}; });
+})();
 </script>
 </body>
 </html>

@@ -38,7 +38,8 @@
 
   #ww{margin-top:16px}
   #ww .wl{font-size:13px;color:var(--mut);margin:0 4px 8px}
-  #ww .wr{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #ww .pn,.cf .pn{font-size:13px;color:#555;margin:6px 0 2px;line-height:1.6}
+#ww .wr{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   #ww button.wb{width:auto;margin:0;padding:10px 4px;font-size:13px;font-weight:600;background:#fff;color:var(--ink);border:1px solid #dde3ea;border-radius:12px;line-height:1.5}
   #ww button.wb i{display:block;font-style:normal;font-size:20px}
   .sh{position:fixed;inset:0;background:rgba(0,41,59,.4);display:none;align-items:flex-end;justify-content:center;z-index:8}
@@ -312,7 +313,9 @@ function complain(){
   k1.onclick=function(){ k='c'; k1.className='tb on'; k2.className='tb'; }; k2.onclick=function(){ k='s'; k2.className='tb on'; k1.className='tb'; };
   kd.appendChild(k1); kd.appendChild(k2); f.appendChild(kd);
   var ta=document.createElement('textarea'); ta.maxLength=1000; ta.placeholder='اكتب هنا'; f.appendChild(ta);
-  var ph=document.createElement('input'); ph.type='tel'; ph.inputMode='numeric'; ph.maxLength=14; ph.placeholder='موبايلك (لو حابب نكلمك)'; f.appendChild(ph);
+  var qp=''; try{ qp=(localStorage.getItem('bf_q_ph')||'').replace(/\D/g,''); }catch(e){}
+  var ph=document.createElement('input'); ph.type='tel'; ph.inputMode='numeric'; ph.maxLength=14; ph.placeholder='موبايلك (لو حابب نكلمك)';
+  if(qp){ f.appendChild(el('div','pn','هنبعت معاها رقم موبايلك اللي أخدت بيه الدور، علشان نقدر نكلمك.')); } else f.appendChild(ph);
   var er=el('div','er'), ok=el('div','ok'), sd=el('button','snd','ابعت');
   ta.oninput=function(){ er.textContent=''; };
   sd.onclick=function(){
@@ -321,7 +324,7 @@ function complain(){
     var P=new URLSearchParams(location.search), n=(window.bfMyNum||'');
     fetch('data/complaints_cfg.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(c){
       if(!c||!c.url) throw 0;
-      return fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k:k,text:t,ph:ph.value.replace(/\D/g,''),b:P.get('b')||'',d:P.get('d')||'',n:n})}).then(function(r){return r.json();});
+      return fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k:k,text:t,ph:(qp||ph.value.replace(/\D/g,'')),b:P.get('b')||'',d:P.get('d')||'',n:n})}).then(function(r){return r.json();});
     }).then(function(j){
       if(!j||!j.ok) throw 0;
       ta.value=''; ph.value=''; ok.textContent='وصلت، شكرًا ليك. هنراجعها.'; sd.textContent='ابعت'; sd.disabled=false;

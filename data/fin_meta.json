@@ -1,5 +1,5 @@
 {
- "at": "2026-12-17T21:48:24.227Z",
+ "at": "2026-12-19T09:25:29.843Z",
  "errors": [],
  "exp_types_from": "{me{company{expenseTypes}}}",
  "finance_links": [
@@ -56,7 +56,7 @@
    "skip",
    "take"
   ],
-  "query": "query PAYMENTS($branchId: ID, $userId: ID, $assignedToId: ID, $id: ID, $doctor: ID, $orderBy: String!, $skip: Int!, $take: Int!, $rangeDate: [DateTime!]!, $filters: Filter, $insuranceCompanies: [ID], $appointment: ID, $searchTerm: String, $forDashboard: Boolean, $patientTags: [ID], $referralSource: ID, $referralSubSource: ID) { payments( branchId: $branchId userId: $userId assignedToId: $assignedToId patient: $id doctor: $doctor orderBy: $orderBy skip: $skip take: $take rangeDate: $rangeDate filters: $filters insuranceCompanies: $insuranceCompanies appointment: $appointment searchTerm: $searchTerm forDashboard: $forDashboard patientTags: $patientTags referralSource: $referralSource referralSubSource: $referralSubSource ) { id type amount other balance claimed refunded details chart images tax insuranceCompany { id name __typename } patientPointsTxs { id points expiresIn __typename } refPatientPointsTxs { id __typename } transaction { id treasury { id publicName __typename } __typename } signed signedAt signature signedBy { id name __typename } invoice { id total tax taxPercent balance discount discountPercent diagnosticFee insurance subtotal pendingPayment pendingPaymentPercent paid paidInFull details invoiceId referenceId balanceInvoice eInvoiceStatus insuranceEInvoiceStatus lastEInvoiceReport { id status submissionTime data { id qrCode __typename } __typename } insuranceLastEInvoiceReport { id status submissionTime data { id qrCode __typename } __typename } patient { id fir"
+  "query": "query PAYMENTS($branchId: ID, $refundOfId: ID, $userId: ID, $assignedToId: ID, $id: ID, $doctor: ID, $orderBy: String!, $skip: Int!, $take: Int!, $rangeDate: [DateTime!]!, $filters: Filter, $insuranceCompanies: [ID], $appointment: ID, $searchTerm: String, $forDashboard: Boolean, $patientTags: [ID], $referralSource: ID, $referralSubSource: ID) { payments( branchId: $branchId refundOfId: $refundOfId userId: $userId assignedToId: $assignedToId patient: $id doctor: $doctor orderBy: $orderBy skip: $skip take: $take rangeDate: $rangeDate filters: $filters insuranceCompanies: $insuranceCompanies appointment: $appointment searchTerm: $searchTerm forDashboard: $forDashboard patientTags: $patientTags referralSource: $referralSource referralSubSource: $referralSubSource ) { id type amount other balance claimed refunded refundOfId refundOf { id amount createdAt type __typename } totalRefunded details chart images tax insuranceCompany { id name __typename } patientPointsTxs { id points expiresIn __typename } refPatientPointsTxs { id __typename } transaction { id treasury { id publicName __typename } __typename } signed signedAt signature signedBy { id name __typename } invoice { id total tax taxPercent balance discount discountPercent diagnosticFee insurance subtotal pendingPayment pendingPaymentPercent paid paidInFull details invoiceId referenceId balanceInvoice eInvoiceStatus insuranceEInvoiceStatus lastEInvoiceReport { id status submissionTime data { id qrCode __typename } __typename }"
  },
  "exp_op": {
   "name": "EXPENSE_PAYMENTS",
@@ -97,35 +97,26 @@
   ],
   "query": "query GET_ATTENDANCES($userId: ID, $id: ID, $orderBy: String!, $skip: Int!, $take: Int!, $rangeDate: [DateTime!]!, $branchId: ID, $filters: Filter) { attendances( userId: $userId id: $id orderBy: $orderBy skip: $skip take: $take rangeDate: $rangeDate branchId: $branchId filters: $filters ) { id createdIp updatedIp startUseragent endUseragent startImage endImage duration createdAt updatedAt details createdLocation updatedLocation startLatitude startLongitude startApproved endLatitude endLongitude endApproved approved branch { id name __typename } user { id name __typename } __typename } }"
  },
- "rsn_field": "cancelReason",
  "ub_field": "updatedBy",
  "ph2_field": "phoneNumber2",
- "ph2_n": 36,
+ "ph2_n": 34,
+ "rsn_field": "cancelReason",
  "conf_hist": {
   "from": "2026-10-25",
   "events": 10580,
-  "added": 0,
-  "named": 5938
+  "added": 1,
+  "named": 5942
  },
  "conf": {
-  "confirmed_now": 134,
-  "new": 6,
-  "cx_changed": 4
+  "confirmed_now": 129,
+  "new": 3,
+  "cx_changed": 1
  },
  "payroll": {
   "pr_enc": 604,
   "pr_asst": 165,
   "pr_notes": 6,
-  "pr_ops": 8358
- },
- "docerr": {
-  "overrides": 6,
-  "override_error": null,
-  "appts": 3202,
-  "steps": 3209,
-  "day": "2026-12-17",
-  "open_now": 23,
-  "added": 0
+  "pr_ops": 3295
  },
  "kinds": {
   "pay": {
@@ -148,7 +139,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 21587,
+    "rows": 21597,
     "cols": [
      "type",
      "amount",
@@ -188,7 +179,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 1147,
+    "rows": 1148,
     "cols": [
      "type",
      "amount",
@@ -343,7 +334,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 137269,
+    "rows": 137285,
     "cols": [
      "start",
      "status",
@@ -487,7 +478,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 8421,
+    "rows": 8423,
     "cols": [
      "duration",
      "createdAt",
@@ -565,7 +556,7 @@
     "months": 3,
     "first": "2026-10",
     "last": "2026-12",
-    "rows": 7416,
+    "rows": 7420,
     "cols": [
      "aid",
      "start",
@@ -623,7 +614,7 @@
     "months": 2,
     "first": "2026-11",
     "last": "2026-12",
-    "rows": 1458,
+    "rows": 1459,
     "cols": [
      "aid",
      "start",
@@ -1201,23 +1192,10 @@
  },
  "hash": {
   "data/fin.enc": "fccbf018159999d0",
-  "data/fin_c.enc": "2c86ac63e48ffd7a"
+  "data/fin_c.enc": "9af0c533cd48b9af"
  },
  "written": [
   "data/fin_c.enc"
  ],
- "secs": 224,
- "skipped_at": "2026-12-19T01:18:53.560Z",
- "today_hash": "120fb518842c648b",
- "today_at": "2026-12-19T01:18:53.560Z",
- "today_n": {
-  "pay": {
-   "haram": 0,
-   "dokki": 0
-  },
-  "apt": {
-   "haram": 173,
-   "dokki": 29
-  }
- }
+ "secs": 138
 }

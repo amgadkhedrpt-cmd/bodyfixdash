@@ -886,7 +886,7 @@ function fetchDRFromSheet(branchKey, onDone) {
   var cb = '_drFetch_'+branchKey+'_'+Date.now();
   var sc = document.createElement('script');
   var done = false;
-  var t = setTimeout(function(){ if(done)return; done=true; try{document.head.removeChild(sc);}catch(e){} delete window[cb]; onDone([]); }, 10000);
+  var t = setTimeout(function(){ if(done)return; done=true; try{document.head.removeChild(sc);}catch(e){} delete window[cb]; onDone([]); }, 30000);
   window[cb] = function(data) {
     if(done)return; done=true; clearTimeout(t);
     try{document.head.removeChild(sc);}catch(e){} delete window[cb];
@@ -980,6 +980,31 @@ function docHasAlerts(d){
 }
 var CR={};
 function mkChart(id,cfg){}
+/* 🕒 آخر جلسة علاج طبيعي حضرها المريض (من Medicolize — pt_index[4]) جنب اسمه في كروت الدكاترة:
+   رمادي = آخر 4 أيام · 🟠 أكتر من 4 أيام · 🔴 أكتر من أسبوع · ❔ الاسم في الشيت مش لاقيه */
+var SLOT_LAST={src:null, idx:null, keys:null, memo:{}};
+function slotLastNorm(x){ return String(x||'').trim().replace(/[\u0623\u0625\u0622]/g,'\u0627').replace(/\u0649/g,'\u064a').replace(/\u0629/g,'\u0647').replace(/[\u064b-\u065f]/g,'').replace(/\s+/g,' ').toLowerCase(); }
+function slotLastFind(name){
+  var A=(typeof ALERTS_DATA!=='undefined'&&ALERTS_DATA&&ALERTS_DATA.pt_index)||null; if(!A) return undefined;
+  if(SLOT_LAST.src!==A){ var I={}; A.forEach(function(r){ var k=slotLastNorm(r[0]); if(!k) return; if(!I[k]||String(r[4]||'')>String(I[k][4]||'')) I[k]=r; }); SLOT_LAST={src:A, idx:I, keys:Object.keys(I), memo:{}}; }
+  var n=slotLastNorm(name); if(!n) return null; if(n in SLOT_LAST.memo) return SLOT_LAST.memo[n];
+  var I=SLOT_LAST.idx, K=SLOT_LAST.keys, r=I[n]||null;
+  if(!r&&n.length>4){ var c=K.filter(function(k){ return k.indexOf(n)>=0||n.indexOf(k)>=0; }); if(c.length===1) r=I[c[0]];
+    if(!r){ var w=n.split(' ').slice(0,2).join(' '); if(w.length>4){ c=K.filter(function(k){ return k.split(' ').slice(0,2).join(' ')===w; }); if(c.length===1) r=I[c[0]]; } } }
+  return (SLOT_LAST.memo[n]=r); }
+function slotLastHtml(name){
+  var r=slotLastFind(name); if(r===undefined) return '';
+  var st='display:block;font-size:.54rem;font-weight:700;margin-top:1px;';
+  if(!r||!r[4]) return '<span style="'+st+'color:var(--mute)">❔ مش لاقيه على Medicolize</span>';
+  var d=String(r[4]).slice(0,10), td=(ALERTS_DATA&&ALERTS_DATA.today)||new Date().toISOString().slice(0,10);
+  var g=Math.round((new Date(td+'T12:00:00Z')-new Date(d+'T12:00:00Z'))/864e5), dm=d.slice(8,10).replace(/^0/,'')+'/'+d.slice(5,7).replace(/^0/,'');
+  if(g>7) return '<span style="'+st+'color:var(--r)">🔴 آخر جلسة '+dm+' · من '+g+' يوم</span>';
+  if(g>4) return '<span style="'+st+'color:#f97316">🟠 آخر جلسة '+dm+' · من '+g+' أيام</span>';
+  return '<span style="'+st+'color:var(--mute)">آخر جلسة '+dm+'</span>'; }
+function slotLastRefresh(){ try{ if(typeof ALERTS_DATA==='undefined'||!ALERTS_DATA||!ALERTS_DATA.pt_index||SLOT_LAST.src===ALERTS_DATA.pt_index||!DR||!DR.length) return;
+  slotLastFind('-');   // يبني الفهرس مرة — ما يترسمش تاني غير لما الداتا تتغير
+  ['filterDocs','applyFull','applyAvail'].forEach(function(f){ try{ if(typeof window[f]==='function') window[f](); }catch(e){} }); }catch(e){} }
+setInterval(slotLastRefresh, 5000);   // أول ما داتا Medicolize توصل (أو تتحدث) الكروت تترسم تاني بسطر «آخر جلسة»
 function slotHtml(num, s, mini){
   var hp = isR(s.patient);
   var ds = dSt(s.date);
@@ -995,7 +1020,7 @@ function slotHtml(num, s, mini){
   var onStr = s.other_notes ? s.other_notes.substring(0,16)+'..' : '';
   return '<div class="'+(mini?'sslot':'dslot')+'">'+
     '<div class="'+nd+' '+nc+'">'+num+'</div>'+
-    '<div class="'+ptc+'">'+ptTxt+'</div>'+
+    '<div class="'+ptc+'">'+ptTxt+(hp?slotLastHtml(s.patient):'')+'</div>'+
     (dtStr ? '<div class="'+dtc+'" style="color:'+dClr(ds)+'">'+dtStr+'</div>' : '')+
     (anStr ? '<div class="'+anc+'" title="'+s.appt_notes+'">'+anStr+'</div>' : '')+
     (onStr ? '<div class="'+onc+'" title="'+s.other_notes+'">'+onStr+'</div>' : '')+
@@ -4403,11 +4428,14 @@ function buildRemRisk(){
   el.innerHTML=html;
 }
 var autoRefreshTimer = null;
-function fetchFromSheet(onDone){
+function fetchFromSheet(onDone,_try){
   if(!SCRIPT_URL){if(onDone)onDone(false);return;}
-  showSyncStatus('جاري...','loading');
+  _try=_try||1; showSyncStatus(_try>1?'جاري... (محاولة '+_try+')':'جاري...','loading');
   var cb='_gs_'+Date.now(),sc=document.createElement('script'),done=false;
-  var t=setTimeout(function(){if(done)return;done=true;try{document.head.removeChild(sc);}catch(e){}delete window[cb];showSyncStatus('⚠️ تعذر','err');if(onDone)onDone(false);},15000);
+  /* الشيت ساعات بياخد أكتر من 15 ثانية على نت الموبايل → كانت الأرقام بتطلع صفر: نستنى 30 ثانية ونحاول لحد 3 مرات */
+  var t=setTimeout(function(){if(done)return;done=true;try{document.head.removeChild(sc);}catch(e){}delete window[cb];
+    if(_try<3&&!(DR&&DR.length)){ setTimeout(function(){ fetchFromSheet(onDone,_try+1); },4000*_try); return; }
+    showSyncStatus('⚠️ تعذر','err');if(onDone)onDone(false);},30000);
   window[cb]=function(data){if(done)return;done=true;clearTimeout(t);try{document.head.removeChild(sc);}catch(e){}delete window[cb];
     if(data&&data.ok&&data.doctors){DR=data.doctors;if(CURRENT_BRANCH==='haram')DR_HARAM_STATIC=data.doctors.slice();else if(CURRENT_BRANCH==='dokki')DR_DOKKI_STATIC=data.doctors.slice();buildDocGenderCache(data.doctors);rebuildAll();showSyncStatus('✅ '+new Date().toLocaleTimeString('ar'),'ok');setTimeout(function(){ buildFreeSlotsBanner(); }, 300);if(onDone)onDone(true);}
     else{showSyncStatus('⚠️ خطأ','err');if(onDone)onDone(false);}

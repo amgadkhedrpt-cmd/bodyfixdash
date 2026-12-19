@@ -15468,9 +15468,8 @@ function planAutoExpand(st){ PLAN_AUTOD={}; PLAN_AUTOD_STR={};
     Object.keys(o.m).forEach(function(k){ var e=o.m[k]||[], cur=st[k];
       if(cur&&cur.s&&cur.s!=='nr'&&cur.s!=='later') return;   // ✅ / رفض / 🤖 قديم: زي ما هو
       var ms=parseInt(e[0],36)*60000, ts=ms?new Date(ms).toISOString():'';
-      var x={s:'auto', by:'السيستم', d:o.d, br:o.br, ts:ts, own:e[1]||'', what:e[2]||''};
+      var x=Object.assign({},cur||{},{s:'auto', by:'السيستم', d:o.d, br:o.br, ts:ts, own:e[1]||'', what:e[2]||''});   // اختيار السكرتيرة (زي هيجدد / هيفكر) والملحوظة يفضلوا
       if(ts) x.at=new Date(ms).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit',timeZone:'Africa/Cairo'});
-      if(cur&&cur.note){ x.note=cur.note; if(cur.nts) x.nts=cur.nts; if(cur.nby) x.nby=cur.nby; }
       st[k]=x; }); }); }
 function planAutoSave(all){
   if(!PLAN_LOADED) return; var td=(ALERTS_DATA&&ALERTS_DATA.today)||''; if(!td) return;
@@ -15478,8 +15477,9 @@ function planAutoSave(all){
   all.forEach(function(t){ if(!t.sys) return; var st=PLAN_ST[t.key];
     if(st&&st.s==='done') return; if(st&&st.s==='auto'&&st.d&&st.d!==td) return;   // 🤖 من يوم تاني — اتحفظ قبل كده
     if(!(st&&st.s==='auto')){
-      var o=Object.assign(planMeta(t),{s:'auto', by:'السيستم', at:at, ts:new Date().toISOString(), own:planNormName(planOwner(t,(t.grp||[])[0])||''), what:String(t.what||t.sys).replace(/<[^>]+>/g,'')});   // ts/own = إمتى السيستم شاف الشغل اتعمل على Medicolize ومين صاحبته
-      if(st&&st.note){ o.note=st.note; if(st.nts) o.nts=st.nts; if(st.nby) o.nby=st.nby; }
+      /* ⚠️ لازم نحتفظ بكل اللي السكرتيرة سجلته (ev = هيجدد / هيفكر …) — كان بيتمسح، فالمهمة اللي بتتقفل بسبب اختيارها (هيجدد + جلسة محجوزة)
+         كانت بتختفي وترجع من غير اختيار */
+      var o=Object.assign(planMeta(t),st||{},{s:'auto', by:'السيستم', at:at, ts:new Date().toISOString(), own:planNormName(planOwner(t,(t.grp||[])[0])||''), what:String(t.what||t.sys).replace(/<[^>]+>/g,'')});   // ts/own = إمتى السيستم شاف الشغل اتعمل على Medicolize ومين صاحبته
       PLAN_ST[t.key]=st=o; ch=1; }
     var ck='autod|'+td+'|'+(t.br||'')+'|'+planAutoChunk(t.key), cur=PLAN_AUTOD[ck];
     if(cur&&cur.m&&cur.m[t.key]) return;

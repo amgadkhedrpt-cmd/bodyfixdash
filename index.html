@@ -13819,7 +13819,7 @@ function planLoad(){
       if(pv===sv){ delete PLAN_PEND[id]; _pc++; return; }
       if(sv&&pv){ try{ var po=JSON.parse(pv), so=JSON.parse(sv); if(po&&so&&po.ts&&so.ts&&String(so.ts)>=String(po.ts)){ delete PLAN_PEND[id]; _pc++; } }catch(e){} }   // جهاز تاني حفظ نسخة أحدث → نسيبها وما نكتبش فوقها
       }); if(_pc) planPendSave(); }catch(e){}   // اللي لقيناه في الشيت بنفس القيمة = اتحفظ فعلاً
-    planPendApply(st); planAutoExpand(st);   // اللي لسه ما اتحفظش على الشيت يفضل ظاهر زي ما السكرتيرة سجلته
+    planPendApply(st); planRecentApply(st, r); planAutoExpand(st);   // اللي لسه ما اتحفظش على الشيت يفضل ظاهر زي ما السكرتيرة سجلته
     PLAN_ST=st; PLAN_LOADED=true; PLAN_LOAD_AT=Date.now(); try{ localStorage.setItem('planSt',JSON.stringify(st)); localStorage.setItem('planNamesBr',JSON.stringify(PLAN_NAMES_BR)); }catch(e){}
     fin(); var typing=document.activeElement&&document.getElementById('planBox')&&document.getElementById('planBox').contains(document.activeElement)&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
     var _same=_ph&&_ph===planLoad._h&&Date.now()-(planLoad._r||0)<3*60000;
@@ -13861,11 +13861,24 @@ function planSaveRaw(reqId, val, onok){
     if(onok) onok(ok); });
 }
 try{ window.addEventListener('online',function(){ planPendRetry(true); }); setTimeout(function(){ planPendUI(); if(Object.keys(PLAN_PEND).length) planPendRetry(); },5000); }catch(e){}
+/* ⏪ قراية الشيت ممكن تكون بدأت قبل الحفظ وترجع بعده (الشيت بياخد 20–70 ثانية) → كانت بترجّع المهمة لحالتها القديمة
+   (السكرتيرة تدوس «هيجدد / هيوقف» والكارت يختفي ويرجع). اللي اتحفظ من الجهاز ده في آخر 5 دقايق بيتحط فوق القراية،
+   إلا لو الشيت فيه نفس القيمة (يبقى خلاص) أو نسخة أحدث من جهاز تاني (ts أكبر). */
+var PLAN_RECENT={};
+function planRecentApply(st, r){ try{ var now=Date.now(), ch=0;
+  Object.keys(PLAN_RECENT).forEach(function(id){ var e=PLAN_RECENT[id]; if(!e||now-e.t>5*60000){ delete PLAN_RECENT[id]; return; }
+    if(id.indexOf('PLAN|')!==0){ delete PLAN_RECENT[id]; return; }
+    var pv=String(e.v==null?'':e.v).trim(), sv=String(r[id]==null?'':r[id]).trim();
+    if(pv===sv){ delete PLAN_RECENT[id]; return; }
+    if(sv&&pv){ try{ var po=JSON.parse(pv), so=JSON.parse(sv); if(po&&so&&po.ts&&so.ts&&String(so.ts)>String(po.ts)){ delete PLAN_RECENT[id]; return; } }catch(x){} }
+    var k=id.slice(5); if(!pv) delete st[k]; else { try{ st[k]=JSON.parse(pv); }catch(x){} } ch++; });
+  return ch; }catch(e){ return 0; } }
 function planSaveRaw0(reqId, val, onok){
+  var _ok=onok; onok=function(ok){ if(ok) PLAN_RECENT[reqId]={v:val, t:Date.now()}; if(_ok) _ok(ok); };
   if(typeof REQ_SCRIPT_URL==='undefined'||!REQ_SCRIPT_URL){ if(onok) onok(false); return; }
   var cb='_plans_'+Date.now()+Math.floor(Math.random()*999), sc=document.createElement('script'), done=false;
   /* الشيت كبير والحفظ بياخد 10–30 ثانية — نستنى لحد 60 ثانية، ولو الرد جه متأخر وقال «اتحفظ» نشيلها من «ما اتحفظتش» */
-  var late=function(res){ if(res&&res.ok&&PLAN_PEND[reqId]===val){ delete PLAN_PEND[reqId]; planPendSave(); } };
+  var late=function(res){ if(res&&res.ok){ PLAN_RECENT[reqId]={v:val, t:Date.now()}; if(PLAN_PEND[reqId]===val){ delete PLAN_PEND[reqId]; planPendSave(); } } };
   var t=setTimeout(function(){ if(done)return; done=true; window[cb]=function(res){ late(res); try{document.head.removeChild(sc);}catch(e){} delete window[cb]; };
     setTimeout(function(){ try{document.head.removeChild(sc);}catch(e){} delete window[cb]; },180000); if(onok) onok(false); },60000);
   window[cb]=function(res){ if(done)return; done=true; clearTimeout(t); try{document.head.removeChild(sc);}catch(e){} delete window[cb]; if(onok) onok(!!(res&&res.ok)); };

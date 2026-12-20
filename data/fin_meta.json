@@ -1,5 +1,5 @@
 {
- "at": "2026-12-20T21:25:12.198Z",
+ "at": "2026-12-20T22:46:10.221Z",
  "errors": [],
  "exp_types_from": "{me{company{expenseTypes}}}",
  "finance_links": [
@@ -97,10 +97,10 @@
   ],
   "query": "query GET_ATTENDANCES($userId: ID, $id: ID, $orderBy: String!, $skip: Int!, $take: Int!, $rangeDate: [DateTime!]!, $branchId: ID, $filters: Filter) { attendances( userId: $userId id: $id orderBy: $orderBy skip: $skip take: $take rangeDate: $rangeDate branchId: $branchId filters: $filters ) { id createdIp updatedIp startUseragent endUseragent startImage endImage duration createdAt updatedAt details createdLocation updatedLocation startLatitude startLongitude startApproved endLatitude endLongitude endApproved approved branch { id name __typename } user { id name __typename } __typename } }"
  },
+ "rsn_field": "cancelReason",
  "ub_field": "updatedBy",
  "ph2_field": "phoneNumber2",
- "ph2_n": 45,
- "rsn_field": "cancelReason",
+ "ph2_n": 43,
  "conf_hist": {
   "from": "2026-10-25",
   "events": 11033,
@@ -108,7 +108,7 @@
   "named": 6216
  },
  "conf": {
-  "confirmed_now": 154,
+  "confirmed_now": 147,
   "new": 0,
   "cx_changed": 0
  },
@@ -116,13 +116,13 @@
   "pr_enc": 642,
   "pr_asst": 166,
   "pr_notes": 6,
-  "pr_ops": 8572
+  "pr_ops": 3503
  },
  "docerr": {
   "overrides": 6,
   "override_error": null,
-  "appts": 3219,
-  "steps": 3226,
+  "appts": 3091,
+  "steps": 3098,
   "day": "2026-12-20",
   "open_now": 24,
   "added": 0
@@ -229,7 +229,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 3116,
+    "rows": 3119,
     "cols": [
      "type",
      "amount",
@@ -343,7 +343,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 137700,
+    "rows": 137764,
     "cols": [
      "start",
      "status",
@@ -420,7 +420,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 3112,
+    "rows": 3115,
     "cols": [
      "name",
      "type",
@@ -1201,10 +1201,10 @@
  },
  "hash": {
   "data/fin.enc": "84cca80f6dd5be93",
-  "data/fin_c.enc": "435832cf7f4fda61"
+  "data/fin_c.enc": "8d29968e269594e0"
  },
  "written": [
   "data/fin_c.enc"
  ],
- "secs": 238
+ "secs": 192
 }

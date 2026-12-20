@@ -14088,7 +14088,7 @@ function planTasks(useAll){
     var old0=cy&&(x.y||0)>=2;   // قبل امبارح → مهمة مستقلة «مراجعة الأيام اللي فاتت»
     add(cy?'morning':'rec',{grp:[old0?'evoutold':cy?'evoutc':'evout'], key:k, _evret:ret?x.ms:'', sys:sy, what:paid?'✅ جدد — '+paid:sy?'✅ '+sy:(st0.what||''), icon:ret?'⏪':'📋', name:x.name, phone:x.phone, br:x.branch, time:x.time, doctor:x.doctor,
       kind:(ret?'⏪ قال هيجدد وما جاش · ':cy?'⏪ من '+alEsc(alFmtDay(ed))+' — لسه ما اتقفلش · ':'')+'اتقيّم '+(cy?alEsc(alFmtDay(ed))+' ':'النهارده ')+'مع '+alEsc(doc(x.doctor))+(ch?' · '+EVOUT_L[ch]+(st0.evr?' — '+alEsc(st0.evr):''):''),
-      lines:[bt('renew')+bt('think')+bt('stop')+sel, nxt, !bkD&&x.next?'📅 ميعاده الجاي '+alEsc(alFmtDay(x.next.slice(0,10))):'']});
+      lines:[bt('renew')+bt('think')+bt('stop')+sel, nxt, !paid&&x.pko?'<b style="color:#f59e0b">💳 الباقة اتفتحت على Medicolize ولسه ما دفعش — عشان كده الكارت لسه مفتوح: كلّميه يدفع أو احجزيله أول جلسة</b>':'', !bkD&&x.next?'📅 ميعاده الجاي '+alEsc(alFmtDay(x.next.slice(0,10))):'']});
     mgrT();
   });
   // 🛑 قال هيوقف ولسه محجوزله / مثبت → الغي المواعيد + شيله من الشيت (بيتقفل من السيستم بس)
@@ -16026,7 +16026,15 @@ function planVisitPin(all){
     (chips?'<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px">'+chips+'</div>':'')+rows+
     (op.length>3?'<div onclick="PLAN_VPIN_ALL=!PLAN_VPIN_ALL;planRender()" style="cursor:pointer;font-size:.64rem;color:#a78bfa;text-align:center;padding-top:6px;font-weight:800">'+(PLAN_VPIN_ALL?'⬆️ اعرض أول 3 بس':'⬇️ عرض الـ'+op.length+' كلهم')+'</div>':'')+'</div>';
 }
+/* ✋ الرسم اللي بيحصل لوحده (داتا وصلت / تحميل / تايمر) ما يحصلش والسكرتيرة فاتحة قايمة أو بتكتب جوه الخطة —
+   كان بيقفل قايمة «السبب» في إيدها قبل ما تختار. الرسم بيستنى لحد ما تخلص (تسيب الخانة)، والدوسات نفسها بترسم على طول. */
+var PLAN_RDEFER=false;
+function planBusy(){ var a=document.activeElement, box=document.getElementById('planBox'); if(!a||!box||!box.contains(a)||!/^(SELECT|INPUT|TEXTAREA)$/.test(a.tagName)) return false;
+  var e=window.event; return !(e&&/^(change|click|input|keyup|keydown|submit|mouseup|touchend)$/.test(e.type)); }
 function planRender(){
+  if(planBusy()){ if(!PLAN_RDEFER){ PLAN_RDEFER=true; var a=document.activeElement;
+      var go=function(){ a.removeEventListener('blur',go); setTimeout(function(){ PLAN_RDEFER=false; planRender(); },150); }; a.addEventListener('blur',go); } return; }
+  PLAN_RDEFER=false;
   PLAN_CMAP=null;
   var box=document.getElementById('planBox'); if(!box) return;
   if(PLAN_SHIFTS===null||PLAN_SHIFTS_NOCFG){ try{ planShiftsLoad(); }catch(e){} }

@@ -7,7 +7,7 @@ on:
         description: 'Paste here (Ctrl+V)'
         required: true
 permissions:
-  contents: read
+  contents: write
   actions: write
 concurrency:
   group: mz-session
@@ -17,7 +17,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-        with: { sparse-checkout: "mz_session_in.py\nprl_cmd.py", sparse-checkout-cone-mode: false }
+        with: { sparse-checkout: "mz_session_in.py\nprl_cmd.py\ndata/mz_session.json", sparse-checkout-cone-mode: false }
       - uses: actions/setup-python@v5
         with: { python-version: '3.11' }
       - uses: actions/cache@v4
@@ -39,6 +39,18 @@ jobs:
         with:
           path: .session
           key: medicolize-session-${{ github.run_id }}
+      - name: Record renewal time for the dashboard reminder
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "github-actions[bot]@users.noreply.github.com"
+          AT=$(TZ=Africa/Cairo date '+%Y-%m-%d %H:%M')
+          for i in 1 2 3 4 5; do
+            git fetch -q --depth=1 origin main && git reset -q --hard FETCH_HEAD
+            mkdir -p data && printf '{"at": "%s"}\n' "$AT" > data/mz_session.json
+            git add data/mz_session.json
+            git diff --staged --quiet && break
+            git commit -q -m "🔑 session renewed" && git push -q origin HEAD:main && break
+            sleep $((i*5))
+          done
       - name: Start a dashboard sync now
         env: { GH_TOKEN: "${{ github.token }}" }
         run: gh api -X POST repos/${{ github.repository }}/actions/workflows/sync.yml/dispatches -f ref=main && echo "sync started"

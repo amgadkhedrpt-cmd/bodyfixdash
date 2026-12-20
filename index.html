@@ -308,6 +308,7 @@ padding:7px 11px;font-family:'Cairo',sans-serif;font-size:.74rem;color:var(--txt
     <div class="hs"><div class="v" id="h-exp" style="color:var(--r)">–</div><div class="l">تنبيه</div></div>
   </div>
 </header>
+<div id="mzs-banner" style="display:none;position:relative;z-index:200"></div>
 <div id="colbar" style="display:none;position:sticky;z-index:199;background:rgba(7,13,26,.97);border-bottom:2px solid #2a3360;box-shadow:0 4px 10px rgba(0,0,0,.35);padding:6px 10px"></div>
 <div id="bf-stale" style="display:none;margin:8px 16px 0;font-size:.72rem;font-weight:800;padding:9px 12px;border-radius:9px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.45);color:#fca5a5"></div>
 <div id="bf-sync-msg" style="display:none;margin:8px 16px 0;font-size:.7rem;font-weight:700;padding:7px 12px;border-radius:9px;background:rgba(6,182,212,.1);border:1px solid rgba(6,182,212,.3);color:var(--txt)"></div>
@@ -17824,7 +17825,7 @@ function qdRender(){
   var h='<div style="background:var(--card,#fff);color:var(--txt,#111);border-radius:16px;max-width:640px;width:100%;padding:18px 18px 12px;direction:rtl">'+
     '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="font-size:18px">🎫 الدور'+(br?' — '+QD_BR[br]:'')+'</b>'+
     '<button onclick="QD.open=false;document.getElementById(\'qd-modal\').style.display=\'none\'" style="border:0;background:none;font-size:22px;cursor:pointer;color:inherit">✕</button></div>'+
-    '<div style="font-size:12px;opacity:.7;margin-bottom:10px">'+(QD.err==='unauthorized'?'⚠️ مفتاح مخزن الدور مش مظبوط':QD.err?'⚠️ مش قادرين نوصل لمخزن الدور':(age>=4?'⚠️ آخر تحديث من '+age+' دقيقة — بنشغّل التحديث':'📅 الداتا من تحديث الساعة '+new Date(d.q.at).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})))+
+    '<div style="font-size:12px;opacity:.7;margin-bottom:10px">'+((typeof MZS!=='undefined'&&MZS.a&&MZS.a.open)?'<span style="color:#ef4444;font-weight:800">🔴 Medicolize واقف من الساعة '+String(MZS.a.open).slice(11)+' — الأسامي والوصول مش بيتحدثوا، اتأكدوا من Medicolize نفسه</span>':QD.err==='unauthorized'?'⚠️ مفتاح مخزن الدور مش مظبوط':QD.err?'⚠️ مش قادرين نوصل لمخزن الدور':(age>=4?'⚠️ آخر تحديث من '+age+' دقيقة — بنشغّل التحديث':'📅 الداتا من تحديث الساعة '+new Date(d.q.at).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})))+
     ' · اللي وصل بالسكان بيظهر 🟡 لحد ما يتعمله Check In على Medicolize</div>';
   keys.forEach(function(k){
     var q=qs[k]; var dd=k.split('|'), items=q&&q.items||[], cl=calls[k];
@@ -18258,6 +18259,45 @@ setTimeout(mkTabVis,1500);
 // لما المدير يقفل كارت من جوه «مكتبي» (أو الخطة تتحدث) → الأرقام تتحسب تاني لو التابة مفتوحة
 var MK_BUSY=false, MK_PRT=0;
 try{ var _mkPR=planRender; planRender=function(){ var r=_mkPR.apply(this,arguments); if(!MK_BUSY){ clearTimeout(MK_PRT); MK_PRT=setTimeout(function(){ try{ if(mkActive()) mkRender(); }catch(e){} },400); } return r; }; }catch(e){}
+</script>
+<script>
+/* 🔑 حالة جلسة Medicolize (قرار أمجد 20/12):
+   🔴 شريط أحمر كبير فوق في كل التابات وعلى كل الأجهزة لما الجلسة تخلص (data/mz_alert.json → open، بيكتبه mz_alert.py) — بيختفي لوحده لما ترجع.
+   🟠 للمدير بس: تذكير لما الجلسة يعدّي عليها 4 أيام (data/mz_session.json → at، بيكتبه mz_session.yml لما تتجدد). */
+var MZS={a:null,s:null}, MZS_WF='https://github.com/amgadkhedrpt-cmd/bodyfixdash/actions/workflows/mz_session.yml', MZS_DAYS=4;
+function mzsT(s){ var d=new Date(String(s||'').replace(' ','T')+':00+02:00'); return isNaN(d)?null:d; }
+function mzsLoad(){
+  var bases=(typeof MED_URLS!=='undefined'?MED_URLS:[]).map(function(u){ return u.summary.replace(/summary\.json$/,''); });
+  if(!bases.length) bases=['./'];
+  var get=function(f,k,cb){ (function next(i){ if(i>=bases.length){ cb(); return; }
+    fetch(bases[i]+'data/'+f+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ if(!r.ok) throw 0; return r.json(); })
+      .then(function(j){ MZS[k]=j||{}; cb(); }).catch(function(){ next(i+1); }); })(0); };
+  get('mz_alert.json','a',function(){ get('mz_session.json','s',mzsRender); });
+}
+function mzsMgr(){ try{ if(typeof planRoleAdmin==='function') return planRoleAdmin(); return localStorage.getItem('bfMgr')==='1'; }catch(e){ return false; } }
+function mzsRender(){
+  var el=document.getElementById('mzs-banner'); if(!el) return;
+  var mgr=mzsMgr(), open=MZS.a&&MZS.a.open, ren=MZS.s&&mzsT(MZS.s.at);
+  var age=ren?(Date.now()-ren.getTime())/864e5:null;
+  var steps='<div style="margin-top:6px;font-size:.66rem;line-height:1.7">1) افتح Medicolize في Chrome العادي وادخل + علّم <b>Remember me</b><br>2) 🧩 دوس إضافة <b>BODYFIX - Medicolize</b> ← انسخ الجلسة<br>3) افتح الزرار ده ← <b>Run workflow</b> ← الصق (Ctrl+V) ← <b>Run workflow</b></div>'+
+    '<a href="'+MZS_WF+'" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;padding:6px 14px;border-radius:8px;background:#fff;color:#111;font-weight:800;text-decoration:none">🔑 جدّد الجلسة</a>';
+  if(open){
+    el.innerHTML='<div style="background:#b91c1c;color:#fff;padding:12px 16px;border-bottom:3px solid #7f1d1d;text-align:center">'+
+      '<div style="font-size:1.05rem;font-weight:900">🔴 Medicolize واقف من الساعة '+String(open).slice(11)+' — الداتا مش بتتحدث</div>'+
+      '<div style="font-size:.74rem;margin-top:3px">الدور · الويتنج · المواعيد · خطة اليوم — شوفوا Medicolize نفسه لحد ما يرجع</div>'+
+      (mgr?'<div style="text-align:right;display:inline-block">'+steps+'</div>':'')+'</div>';
+    el.style.display='block'; return;
+  }
+  if(mgr&&age!==null&&age>=MZS_DAYS){
+    el.innerHTML='<div style="background:#c2410c;color:#fff;padding:10px 16px;border-bottom:2px solid #7c2d12;text-align:center">'+
+      '<div style="font-size:.9rem;font-weight:900">🔑 جلسة Medicolize عمرها '+Math.floor(age)+' أيام — جددها قبل ما تخلص</div>'+
+      '<div style="text-align:right;display:inline-block">'+steps+'</div></div>';
+    el.style.display='block'; return;
+  }
+  el.style.display='none'; el.innerHTML='';
+}
+setTimeout(mzsLoad,3000);
+setInterval(mzsLoad,2*60*1000);
 </script>
 </body>
 </html>

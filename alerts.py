@@ -419,6 +419,7 @@ def build_alerts(appointments, now=None, packages=None):
     hist_start = min((a["start"].date() for v in patients.values() for a in v), default=today)
     pk_by_pid, ref_by_pid = defaultdict(list), {}
     paid_pk = defaultdict(list)   # 💳 فواتير باقة (فيها جلسات) ودفع فيها مبلغ → يوم الفاتورة (التجديد بيتحسب بيها حتى لو لسه ما حضرش)
+    open_pk = defaultdict(list)   # 💳 فاتورة باقة اتفتحت ولسه ما اتدفعش فيها حاجة (pd=0) → يوم الفاتورة (للكارت: «الباقة اتفتحت ولسه ما دفعش»)
     for iid, v in ((packages or {}).get("inv") or {}).items():
         pid = v.get("p")
         if not pid:
@@ -432,6 +433,11 @@ def build_alerts(appointments, now=None, packages=None):
             if v.get("pd") and v.get("d"):
                 try:
                     paid_pk[pid].append(date.fromisoformat(v["d"]))
+                except Exception:
+                    pass
+            elif v.get("pd") == 0 and v.get("d"):
+                try:
+                    open_pk[pid].append(date.fromisoformat(v["d"]))
                 except Exception:
                     pass
         if v.get("r") and (pid not in ref_by_pid or v.get("d", "") > ref_by_pid[pid][0]):
@@ -2113,6 +2119,7 @@ def build_alerts(appointments, now=None, packages=None):
                 eval_out.append({"pid": pid_, "name": a0["name"], "phone": a0["phone"], "doctor": a0["doctor"], "branch": a0["branch"],
                                  "time": a0["start"].isoformat(), "d": day_.isoformat(), "y": y_,
                                  "pkg": 1 if any(day_ <= d <= today for d in paid_pk.get(pid_, [])) else 0,
+                                 "pko": 1 if any(day_ <= d <= today for d in open_pk.get(pid_, [])) else 0,
                                  "fu": fu[0]["start"].date().isoformat() if fu else "", "next": nx["start"].isoformat()[:16] if nx else "",
                                  "att": at_["start"].date().isoformat() if at_ else "",
                                  "bk": bk_["start"].isoformat()[:16] if bk_ else "", "ms": ms_["start"].date().isoformat() if ms_ else ""})

@@ -15220,7 +15220,10 @@ var PLAN_GROUP_ROLE={
     stalefin:'DM', waitnext:'DE', nonext:'DE', nonextrev:'DM', stale:'DE', kashf0:'DE', eval:'DE', evnone:'DM', renew:'DM', amgfree:'DM', renewnx:'DE', evfix:'DM', svc:'DE', sudden:'DE', late:'DE', kashfrisk:'DM'}
 };
 function planBaseOwner(t,g){ var rk=(PLAN_GROUP_ROLE[t.br]||{})[g]; return rk?((PLAN_ROLES[t.br]||{})[rk]||''):''; }
+/* 🔒 التوزيع الأساسي للأدوار: د. أمجد بس اللي يغيّره (جهاز المدير ?mgr=1 أو «أنا مين» = أمجد) — قرار أمجد 20/12 */
+function planRoleAdmin(){ try{ if(/[?&]mgr=1/.test(location.search)||localStorage.getItem('bfMgr')==='1') return true; }catch(e){} return /amgad|أمجد/i.test(String(PLAN_ME||'')); }
 function planSetRole(br, rk, v){
+  if(!planRoleAdmin()){ alert('🔒 توزيع الأدوار د. أمجد بس اللي يغيّره'); planRender(); return; }
   if(v==='__add'){ var n=prompt('الاسم:'); if(!n||!n.trim()){ planRender(); return; } v=n.trim(); planAddName(v,br); }
   PLAN_ROLES[br]=PLAN_ROLES[br]||{}; PLAN_ROLES[br][rk]=v; try{ localStorage.setItem('planRoles',JSON.stringify(PLAN_ROLES)); }catch(e){}
   planSaveRaw('PLANCFG|roles', JSON.stringify(PLAN_ROLES)); planRender();
@@ -15231,9 +15234,10 @@ function planRolesBar(){
   return '<div style="background:var(--card);border:1px solid var(--brd);border-radius:12px;padding:8px 12px;margin-bottom:8px">'+brs.map(function(b){
     var R=PLAN_ROLES[b.key]||{}, order=b.key==='FIX ZONE'?['DM','DE']:['F','H','J','L'];
     return '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:3px 0"><b style="font-size:.66rem;min-width:44px">📌 '+alEsc(b.label)+'</b>'+order.map(function(rk){ var cur=R[rk]||'', L=planNames(b.key).slice(); if(cur&&L.indexOf(cur)<0) L.push(cur);
+      if(!planRoleAdmin()) return '<span style="font-size:.6rem;color:var(--mute)">'+alEsc(PLAN_ROLE_LBL[rk])+': <b style="color:var(--txt)">'+alEsc(cur||'—')+'</b></span>';
       return '<label style="font-size:.6rem;color:var(--mute)">'+alEsc(PLAN_ROLE_LBL[rk])+': <select onchange="planSetRole(\''+b.key+'\',\''+rk+'\',this.value)" title="ده الأساس — بيتغير لكل الأيام" style="background:var(--bg);border:1px solid var(--brd);color:var(--txt);border-radius:6px;padding:2px 4px;font-family:Cairo,sans-serif;font-size:.62rem;font-weight:800">'+
         L.map(function(n){ return '<option'+(n===cur?' selected':'')+'>'+alEsc(n)+'</option>'; }).join('')+'<option value="__add">➕ اسم جديد</option></select></label>'; }).join('')+'</div>'; }).join('')+
-    '<div style="font-size:.54rem;color:var(--mute);margin-top:3px">ده التوزيع الأساسي (بيفتح عليه كل يوم). تغيير المسئولة جنب أي مهمة بيبقى للنهارده بس.</div></div>';
+    '<div style="font-size:.54rem;color:var(--mute);margin-top:3px">ده التوزيع الأساسي (بيفتح عليه كل يوم)'+(planRoleAdmin()?'':' — 🔒 د. أمجد بس اللي يغيّره')+'. تغيير المسئولة جنب أي مهمة بيبقى للنهارده بس.</div></div>';
 }
 /* مين يمسك مهمة الغايبة: لكل دور ولكل نوع مهمة ترتيب البدايل (أدوار) — POST = تتأجل · AM = اللي جاية الصبح */
 var PLAN_COVER={

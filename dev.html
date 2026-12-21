@@ -68,6 +68,14 @@ function teamAsk(cur){ var t=prompt('أسامي المسؤولين عن الأج
   if(L.length===1&&/\s/.test(L[0])&&L[0].split(/\s+/).length>2) L=L[0].split(/\s+/);
   return L.length?L.slice(0,8):null; }
 function teamStr(){ return S.team.join(' · '); }
+/* الهرم متقسم عيادتين: عيادة 1 = P1–P6 + G1–G3 · عيادة 2 = P7 لحد Recovery (أي اسم تاني بيروح عيادة 2).
+   الموبايل بيختار عيادته (أو الكل) — الجرس بيرن لبارتيشنات عيادته بس. */
+var ZONE1_HARAM=['P1','P2','P3','P4','P5','P6','G1','G2','G3'];
+function zonesOf(br){ return br==='haram'?['عيادة 1','عيادة 2']:[]; }
+function zoneOf(b){ if(S.br!=='haram') return ''; return ZONE1_HARAM.indexOf(String(b).toUpperCase())>=0?'عيادة 1':'عيادة 2'; }
+function inZone(b){ return !S.zone||zoneOf(b)===S.zone; }
+function zoneA(){ var A=active(), o={}; Object.keys(A).forEach(function(b){ if(inZone(b)) o[b]=A[b]; }); return o; }
+function setZone(z){ S.zone=z; ls('bf_dev_zone_'+S.br,z); render(); }
 function pnBox(b){ return '<div class="pn">'+(b.length>3?'<b style="font-size:11px">':'<b>')+esc(b)+'</b></div>'; }
 var S={br:'', me:'', beds:{haram:BEDS_HARAM.slice(), dokki:6}, docs:{}, pend:{}, pts:[], loadT:0, err:'', sel:{}, ack:{}, rk:{}};
 function $(i){ return document.getElementById(i); }
@@ -123,12 +131,17 @@ function render(){
   if(!c){ $('main').innerHTML='<div class="msg">📵 الموبايل ده مش مربوط.<br>افتح عليه <b>لينك ربط الداشبورد</b> مرة واحدة (نفس اللينك اللي بيتبعت للسكرتيرة)، وبعدين افتح الصفحة دي تاني.</div>'; $('plus').style.display='none'; return; }
   if(!S.br||S.picking){ pickBr(); return; }
   $('brBtn').textContent=BRN[S.br]; $('sub').textContent=(S.team.length?'👥 '+teamStr():'')+' · '+hm(Date.now());
-  var A=active(), names=bedList(S.br), now=Date.now(), h='';
+  S.zone=zonesOf(S.br).indexOf(ls('bf_dev_zone_'+S.br))>=0?ls('bf_dev_zone_'+S.br):'';
+  var A=zoneA(), names=bedList(S.br).filter(inZone), now=Date.now(), h='', Z=zonesOf(S.br);
+  if(Z.length) h+='<div class="chips" style="justify-content:center">'+[''].concat(Z).map(function(z){ return '<button class="ch'+(S.zone===z?' on':'')+'" onclick="setZone(\''+z+'\')">'+(z||'الكل')+'</button>'; }).join('')+'</div>';
   if(S.err) h+='<div class="warn">⚠️ '+esc(S.err)+'</div>';
   if(Object.keys(S.pend).length) h+='<div class="warn">⏳ فيه حاجة ما اتحفظتش لسه — بتتبعت لوحدها</div>';
-  var L=names.slice(); Object.keys(A).forEach(function(b){ if(L.indexOf(b)<0) L.push(b); });
-  // اللي عدّى وقته الأول، بعدين الأقرب يخلص، والفاضي في الآخر بالترتيب
-  L.sort(function(x,y){ var a=A[x],c=A[y]; if(!a&&!c) return L.indexOf(x)-L.indexOf(y); if(!a) return 1; if(!c) return -1; return a.end-c.end; });
+  var L0=names.slice(); Object.keys(A).forEach(function(b){ if(L0.indexOf(b)<0) L0.push(b); });
+  // اللي عدّى وقته الأول، بعدين الأقرب يخلص، والفاضي في الآخر بالترتيب — ولو «الكل» في الهرم: كل عيادة لوحدها بعنوان
+  var groups=(!S.zone&&Z.length)?Z.map(function(z){ return {z:z, L:L0.filter(function(b){ return zoneOf(b)===z; })}; }):[{z:'',L:L0}];
+  groups.forEach(function(g){ var L=g.L;
+  L.sort(function(x,y){ var a=A[x],c=A[y]; if(!a&&!c) return L0.indexOf(x)-L0.indexOf(y); if(!a) return 1; if(!c) return -1; return a.end-c.end; });
+  if(g.z) h+='<h4 style="margin:8px 4px 0">🏥 '+g.z+' <span style="font-weight:500;font-size:12px;color:#64748b">('+L.filter(function(b){ return A[b]; }).length+' شغال من '+L.length+')</span></h4>';
   L.forEach(function(b){ var x=A[b];
     if(!x){ h+='<div class="c e" onclick="openAdd(\''+esc(b)+'\')">'+pnBox(b)+'<span>فاضي</span><span style="color:#01a3dd;font-weight:800">+ ركّب</span></div>'; return; }
     var left=Math.ceil((x.end-now)/60000), cls=left<=0?'r':left<=2?'y':'g';
@@ -137,8 +150,8 @@ function render(){
       '<br>'+esc(x.ic||'')+' '+esc(x.dev)+' · ركّب '+hm(x.t0)+(x.by?' · '+esc(x.by):'')+
       (x.risk?'<br><span style="color:#e0263c;font-size:11px">طمّن عليه كل '+RISK_EVERY+' د</span>':'')+'</div>'+
       '<div style="text-align:center">'+tt+'<button class="btn" onclick="doneBed(\''+x.id+'\')">فصلت ✓</button></div></div>';
-  });
-  h+='<div class="note">نسخة 4 · بيتحدّث كل 15 ثانية'+(S.loadT?' · آخر تحديث '+hm(S.loadT):'')+'</div>';
+  }); });
+  h+='<div class="note">نسخة 5 · بيتحدّث كل 15 ثانية'+(S.loadT?' · آخر تحديث '+hm(S.loadT):'')+'</div>';
   $('main').innerHTML=h; $('plus').style.display='block';
   alarms(A);
 }
@@ -187,7 +200,7 @@ function openAdd(bed){
 }
 function closeAdd(){ $('add').style.display='none'; }
 function drawAdd(){
-  var A=active(), names=bedList(S.br), s=S.sel, h='', busy={};
+  var A=active(), names=bedList(S.br).filter(inZone), s=S.sel, h='', busy={};
   Object.keys(S.docs).forEach(function(id){ var x=S.docs[id]; if(x&&!x.done&&x.day===day()) busy[x.nm]=1; });
   h+='<h4>البارتيشن</h4><div class="chips">'; names.forEach(function(b){ h+='<button class="ch'+(s.bed===b?' on':'')+'" '+(A[b]?'disabled':'')+' onclick="S.sel.bed=\''+esc(b)+'\';drawAdd()">'+esc(b)+'</button>'; }); h+='</div>';
   h+='<h4>المريض <span style="font-weight:500;font-size:12px;color:#8695a3">(اللي خلّص جلسته مع الدكتور دلوقتي)</span></h4><div class="chips">';
@@ -244,6 +257,6 @@ if(cfg()){ $('go').style.display='flex'; load(); loadPts(); }
 setInterval(function(){ if(cfg()) load(); },15000);
 setInterval(function(){ if(cfg()) loadPts(); },60000);
 setInterval(function(){ if(cfg()&&Object.keys(S.pend).length) retry(); },20000);
-setInterval(function(){ if(!S.br||!cfg()||S.picking) return; if($('add').style.display==='block') alarms(active()); else render(); },1000);
+setInterval(function(){ if(!S.br||!cfg()||S.picking) return; if($('add').style.display==='block') alarms(zoneA()); else render(); },1000);
 </script>
 </body></html>

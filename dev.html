@@ -63,11 +63,20 @@ var BEDS_HARAM=['P1','P2','P3','P4','P5','P6','G1','G2','G3','P7','P8','P9','P10
 function bedList(br){ var v=S.beds[br]; if(v&&v.length&&typeof v!=='string') return v.map(String);
   if(br==='haram') return BEDS_HARAM.slice(); var n=+v||6, L=[]; for(var i=1;i<=n;i++) L.push(String(i)); return L; }
 /* المسؤولين في الشيفت: أكتر من حد — كل تركيبة بيتسجل عليها مين ركّبها */
-function teamAsk(cur){ var t=prompt('أسامي المسؤولين عن الأجهزة في الشيفت ده — افصل بينهم بـ «،»:',(cur||[]).join('، '));
+function teamAsk(cur){ var t=prompt('أسامي المسؤولين عن الأجهزة في '+BRN[S.br]+' (ثابتة على كل الموبايلات) — افصل بينهم بـ «،»:',(cur||[]).join('، '));
   if(t===null) return null; var L=t.split(/[،,]+|\s+و\s+|\s{2,}/).map(function(x){ return x.trim().slice(0,20); }).filter(Boolean);
   if(L.length===1&&/\s/.test(L[0])&&L[0].split(/\s+/).length>2) L=L[0].split(/\s+/);
   return L.length?L.slice(0,8):null; }
 function teamStr(){ return S.team.join(' · '); }
+/* أسامي المسؤولين ثابتة لكل فرع على كل الموبايلات: config/dev_cfg.teams[فرع] (مش على الموبايل) */
+function syncTeam(){ S.team=((S.teams||{})[S.br]||[]).slice(); }
+function saveCfg(mut){   // بيقرا آخر نسخة الأول وبيعدّل الجزء ده بس — عشان موبايلين ما يكتبوش فوق بعض
+  return store({action:'get',path:'config/dev_cfg'}).then(function(j){ var x=j&&j.doc; x=(x&&(x.data||x))||{}; mut(x); x.at=new Date().toISOString();
+    return store({action:'batch',items:[{path:'config/dev_cfg',data:x}]}).then(function(r){ if(r&&r.ok){ if(x.beds) S.beds=x.beds; S.teams=x.teams||{}; syncTeam(); render(); } return r; }); })
+    .catch(function(){ alert('ما اتحفظش — جرّب تاني'); }); }
+function teamFirst(){   // أول مرة للفرع: لو مفيش أسامي متسجلة للفرع → اسأل مرة واحدة
+  if(!S.cfgOk||!S.br||S.team.length||S.asked===S.br||!S.unlocked) return; S.asked=S.br;
+  var T=teamAsk(ls('bf_dev_team')||[]); if(T&&T.length) saveCfg(function(x){ x.teams=x.teams||{}; x.teams[S.br]=T; }); }
 /* الهرم متقسم عيادتين: عيادة 1 = P1–P6 + G1–G3 · عيادة 2 = P7 لحد Recovery (أي اسم تاني بيروح عيادة 2).
    الموبايل بيختار عيادته (أو الكل) — الجرس بيرن لبارتيشنات عيادته بس. */
 var ZONE1_HARAM=['P1','P2','P3','P4','P5','P6','G1','G2','G3'];
@@ -102,8 +111,9 @@ function load(){
     Object.keys(S.pend).forEach(function(id){ var p=S.pend[id]; if(!m[id]||(m[id].u||0)<(p.u||0)) m[id]=p; });
     S.docs=m; S.loadT=Date.now(); S.err=''; S.day=d; render();
   }).catch(function(){ S.err='مفيش نت — بحاول تاني'; render(); });
-  if(!S.cfgT||Date.now()-S.cfgT>600000){ S.cfgT=Date.now();
-    store({action:'get',path:'config/dev_cfg'}).then(function(j){ var x=j&&j.doc; x=x&&(x.data||x); if(x&&x.beds){ S.beds=x.beds; render(); } }).catch(function(){}); }
+  if(!S.cfgT||Date.now()-S.cfgT>60000){ S.cfgT=Date.now();
+    store({action:'get',path:'config/dev_cfg'}).then(function(j){ if(!j||(!j.ok&&!j.doc)) return; var x=j.doc; x=(x&&(x.data||x))||{};
+      if(x.beds) S.beds=x.beds; S.teams=x.teams||{}; S.cfgOk=1; syncTeam(); render(); teamFirst(); }).catch(function(){}); }
 }
 function loadPts(){
   fetch('data/queue_cfg.json?'+Date.now(),{cache:'no-store'}).then(function(r){ return r.json(); }).then(function(q){
@@ -154,7 +164,7 @@ function render(){
       (x.risk?'<br><span style="color:#e0263c;font-size:11px">طمّن عليه كل '+RISK_EVERY+' د</span>':'')+'</div>'+
       '<div style="text-align:center">'+tt+'<button class="btn" onclick="doneBed(\''+x.id+'\')">فصلت ✓</button></div></div>';
   }); });
-  h+='<div class="note">نسخة 8 · بيتحدّث كل 15 ثانية'+(S.loadT?' · آخر تحديث '+hm(S.loadT):'')+'</div>';
+  h+='<div class="note">نسخة 9 · بيتحدّث كل 15 ثانية'+(S.loadT?' · آخر تحديث '+hm(S.loadT):'')+'</div>';
   $('main').innerHTML=h; $('plus').style.display='block';
   alarms(A);
 }
@@ -236,12 +246,12 @@ function pickBr(){ S.picking=1;
   $('main').innerHTML='<div class="msg"><b>الموبايل ده في أنهي فرع؟</b><br><br><button class="ch" style="font-size:20px;padding:14px 26px" onclick="setBr(\'haram\')">الهرم</button> &nbsp; <button class="ch" style="font-size:20px;padding:14px 26px" onclick="setBr(\'dokki\')">الدقي</button></div>';
   $('plus').style.display='none';
 }
-function setBr(b){ S.picking=0; S.br=b; ls('bf_dev_b',b); S.pts=[]; loadPts(); render(); }
+function setBr(b){ S.picking=0; S.br=b; syncTeam(); setTimeout(teamFirst,300); ls('bf_dev_b',b); S.pts=[]; loadPts(); render(); }
 function settings(){
-  var T=teamAsk(S.team); if(T){ S.team=T; ls('bf_dev_team',T); }
-  var cur=bedList(S.br).join(' '), n=prompt('أسامي البارتيشنات في '+BRN[S.br]+' (بينهم مسافة):',cur);
-  if(n!==null&&n.trim()&&n.trim()!==cur){ var L=n.trim().split(/[\s,،]+/).filter(Boolean).slice(0,40); if(L.length){ S.beds[S.br]=L;
-    store({action:'batch',items:[{path:'config/dev_cfg',data:{beds:S.beds,at:new Date().toISOString()}}]}).catch(function(){}); } }
+  var T=teamAsk(S.team), br=S.br;
+  var cur=bedList(br).join(' '), n=prompt('أسامي البارتيشنات في '+BRN[br]+' (بينهم مسافة):',cur), L=null;
+  if(n!==null&&n.trim()&&n.trim()!==cur){ L=n.trim().split(/[\s,،]+/).filter(Boolean).slice(0,40); if(!L.length) L=null; }
+  if(T||L) saveCfg(function(x){ if(T){ x.teams=x.teams||{}; x.teams[br]=T; } if(L){ x.beds=x.beds||{}; x.beds[br]=L; } });
   render();
 }
 
@@ -250,11 +260,11 @@ var WL=null;
 function wake(){ try{ if(navigator.wakeLock&&!document.hidden) navigator.wakeLock.request('screen').then(function(w){ WL=w; }).catch(function(){}); }catch(e){} }
 function unlock(){ try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); AC.resume&&AC.resume(); beep(1); }catch(e){}
   $('go').style.display='none'; wake();
-  if(!S.team.length){ var T=teamAsk([]); if(T){ S.team=T; ls('bf_dev_team',T); } }
+  S.unlocked=1; teamFirst();
   render(); }
 document.addEventListener('visibilitychange',function(){ if(!document.hidden){ wake(); load(); } });
 S.br=ls('bf_dev_b')||'';   // الفرع بيتختار هنا بس (مش من لينك الربط)
-S.team=ls('bf_dev_team')||(ls('bf_dev_me')?[ls('bf_dev_me')]:[]); S.lastBy=ls('bf_dev_lastby')||''; S.onlyOn=!!ls('bf_dev_only'); S.pend=ls('bf_dev_pend')||{};
+S.teams={}; S.team=[]; S.lastBy=ls('bf_dev_lastby')||''; S.onlyOn=!!ls('bf_dev_only'); S.pend=ls('bf_dev_pend')||{};
 render();
 if(cfg()){ $('go').style.display='flex'; load(); loadPts(); }
 setInterval(function(){ if(cfg()) load(); },15000);

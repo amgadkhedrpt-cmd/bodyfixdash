@@ -18325,7 +18325,7 @@ function dvaDraw(){
     document.body.appendChild(el); }
   var BRN={haram:'الهرم',dokki:'الدقي'}, now=Date.now(), nw=false;
   el.innerHTML=DVA.list.map(function(d){ var k=d.br+'|'+d.bed+'|'+d.t0; if(!DVA.seen[k]){ DVA.seen[k]=1; nw=true; }
-    return '🛏️ '+(BRN[d.br]||'')+' · بارتيشن '+d.bed+' — '+qdEsc(d.nm||'')+' — '+qdEsc(d.dev||'')+' خلص من '+Math.round((now-d.end)/60000)+' د ومحدش فصله'; }).join('<br>')+
+    return '🛏️ '+(BRN[d.br]||'')+' · '+qdEsc(d.bed)+' — '+qdEsc(d.nm||'')+' — '+qdEsc(d.dev||'')+' خلص من '+Math.round((now-d.end)/60000)+' د ومحدش فصله'; }).join('<br>')+
     '<div style="font-size:12px;font-weight:400;opacity:.9">ابعتي حد للمريض دلوقتي · بيختفي لما المساعد يدوس «فصلت» على موبايل الأجهزة</div>';
   el.style.display='block';
   if(nw){ try{ var A=new (window.AudioContext||window.webkitAudioContext)(); for(var i=0;i<4;i++){ var o=A.createOscillator(), g=A.createGain(), t=A.currentTime+i*0.35;

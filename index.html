@@ -18299,5 +18299,39 @@ function mzsRender(){
 setTimeout(mzsLoad,3000);
 setInterval(mzsLoad,2*60*1000);
 </script>
+<script>
+/* 🛏️ الأجهزة — تنبيه التأخير (dev.html): لو جهاز خلص وقته وعدّى عليه 3 دقايق ومحدش داس «فصلت» على موبايل الأجهزة
+   → شريط أحمر فوق + جرس على أي جهاز مربوط فاتح الداشبورد (المشرفة / المدير / الاستقبال). كل دقيقة، والصفحة قدامك بس. */
+var DVA={t:0, seen:{}, list:[]};
+function dvaDay(){ var d=new Date(Date.now()-2*3600000); return d.toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'}); }
+function dvaTick(){
+  if(navigator.webdriver) return; var c=bfSheetCfg(); if(!c||!c.url||!c.key||bfHidden()) return;
+  if(Date.now()-DVA.t<55000) return; DVA.t=Date.now();
+  fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'list',prefix:'days/'+dvaDay()+'/dev',key:c.key})})
+    .then(function(r){ return r.json(); }).then(function(j){
+      var cur={}, now=Date.now();
+      ((j&&j.docs)||[]).forEach(function(x){ var d=x.data; if(!d||d.done||!d.end) return; var k=d.br+'|'+d.bed;
+        if(!cur[k]||cur[k].t0<d.t0) cur[k]=d; });
+      DVA.list=Object.keys(cur).map(function(k){ return cur[k]; }).filter(function(d){ return now-d.end>=3*60000; })
+        .sort(function(a,b){ return a.end-b.end; });
+      dvaDraw();
+    }).catch(function(){});
+}
+function dvaDraw(){
+  var el=document.getElementById('dva-bar');
+  if(!DVA.list.length){ if(el) el.style.display='none'; return; }
+  if(!el){ el=document.createElement('div'); el.id='dva-bar';
+    el.style.cssText='position:fixed;top:0;left:0;right:0;z-index:950;background:#e0263c;color:#fff;font-family:inherit;font-size:15px;font-weight:700;padding:8px 12px;text-align:center;box-shadow:0 3px 12px rgba(0,0,0,.3);line-height:1.7';
+    document.body.appendChild(el); }
+  var BRN={haram:'الهرم',dokki:'الدقي'}, now=Date.now(), nw=false;
+  el.innerHTML=DVA.list.map(function(d){ var k=d.br+'|'+d.bed+'|'+d.t0; if(!DVA.seen[k]){ DVA.seen[k]=1; nw=true; }
+    return '🛏️ '+(BRN[d.br]||'')+' · بارتيشن '+d.bed+' — '+qdEsc(d.nm||'')+' — '+qdEsc(d.dev||'')+' خلص من '+Math.round((now-d.end)/60000)+' د ومحدش فصله'; }).join('<br>')+
+    '<div style="font-size:12px;font-weight:400;opacity:.9">ابعتي حد للمريض دلوقتي · بيختفي لما المساعد يدوس «فصلت» على موبايل الأجهزة</div>';
+  el.style.display='block';
+  if(nw){ try{ var A=new (window.AudioContext||window.webkitAudioContext)(); for(var i=0;i<4;i++){ var o=A.createOscillator(), g=A.createGain(), t=A.currentTime+i*0.35;
+    o.frequency.value=i%2?660:880; o.connect(g); g.connect(A.destination); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.5,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+0.3); o.start(t); o.stop(t+0.32); } }catch(e){} }
+}
+setTimeout(function(){ dvaTick(); setInterval(dvaTick,10000); },12000);
+</script>
 </body>
 </html>

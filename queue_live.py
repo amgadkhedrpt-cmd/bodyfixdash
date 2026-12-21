@@ -128,28 +128,32 @@ def build(rows, now, arr=None):
 
 
 def devlist(rows, now):
-    """🛏️ الأجهزة: لكل فرع، المرضى اللي خلّصوا جلستهم مع الدكتور أو قربوا (آخر ساعة ونص) — عشان المساعد يختار
-    المريض اللي هيركّبله جهاز من موبايل الأجهزة (dev.html). الاسم الثنائي في المخزن الخاص بس."""
+    """🛏️ الأجهزة: لكل فرع، المرضى اللي ممكن يتركّبلهم جهاز دلوقتي — عشان المساعد يختار من موبايل الأجهزة (dev.html).
+    الجهاز بيتركّب قبل الجلسة (المريض بييجي بدري لحد ساعة) أو بعدها: جلسته تبدأ في خلال ساعة وربع، أو شغالة،
+    أو خلصت من ساعة ونص أو أقل. اللي وصل (Check In) / جوه / خلّص الأول، وبعدين الأقرب لدلوقتي. الاسم الثنائي في المخزن الخاص بس."""
     out = {}
     for x in rows:
         br = BR.get((x.get("branch") or {}).get("name", ""))
         if not br or x.get("status") in SKIP_ST or x.get("type") in ALAA_T: continue
         s, e = ts(x.get("start")), ts(x.get("end"))
-        if not s or not e or s > now: continue
-        done = x.get("status") in ("COMPLETED", "INPROGRESS") or x.get("ended") or e <= now + timedelta(minutes=10)
-        if not done or e < now - timedelta(minutes=90): continue
+        if not s or not e: continue
+        if s > now + timedelta(minutes=75) or e < now - timedelta(minutes=90): continue
         p = x.get("patient") or {}
         nm = nm2(p)
         if not nm: continue
+        st = x.get("status")
+        k = ("done" if st == "COMPLETED" or x.get("ended") else "in" if st == "INPROGRESS" else
+             "here" if x.get("checked") else "done" if e <= now else "")
         d = " ".join(str((x.get("doctor") or {}).get("name") or "").split()[:2])[:24]
-        out.setdefault(br, []).append({"nm": nm, "d": d, "s": hm(s), "e": hm(e), "id": str(x["id"]), "_e": e})
+        out.setdefault(br, []).append({"nm": nm, "d": d, "s": hm(s), "e": hm(e), "id": str(x["id"]), "k": k,
+                                       "_o": (0 if k else 1, abs((s - now).total_seconds()))})
     for br, L in out.items():
-        L.sort(key=lambda o: o["_e"], reverse=True)
+        L.sort(key=lambda o: o["_o"])
         seen, keep = set(), []
         for o in L:
             if o["nm"] in seen: continue
-            seen.add(o["nm"]); o.pop("_e"); keep.append(o)
-        out[br] = keep[:15]
+            seen.add(o["nm"]); o.pop("_o"); keep.append(o)
+        out[br] = keep[:25]
     return out
 
 

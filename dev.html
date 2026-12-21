@@ -154,7 +154,7 @@ function render(){
       (x.risk?'<br><span style="color:#e0263c;font-size:11px">طمّن عليه كل '+RISK_EVERY+' د</span>':'')+'</div>'+
       '<div style="text-align:center">'+tt+'<button class="btn" onclick="doneBed(\''+x.id+'\')">فصلت ✓</button></div></div>';
   }); });
-  h+='<div class="note">نسخة 7 · بيتحدّث كل 15 ثانية'+(S.loadT?' · آخر تحديث '+hm(S.loadT):'')+'</div>';
+  h+='<div class="note">نسخة 8 · بيتحدّث كل 15 ثانية'+(S.loadT?' · آخر تحديث '+hm(S.loadT):'')+'</div>';
   $('main').innerHTML=h; $('plus').style.display='block';
   alarms(A);
 }
@@ -206,10 +206,10 @@ function drawAdd(){
   var A=active(), names=bedList(S.br).filter(inZone), s=S.sel, h='', busy={};
   Object.keys(S.docs).forEach(function(id){ var x=S.docs[id]; if(x&&!x.done&&x.day===day()) busy[x.nm]=1; });
   h+='<h4>البارتيشن</h4><div class="chips">'; names.forEach(function(b){ h+='<button class="ch'+(s.bed===b?' on':'')+'" '+(A[b]?'disabled':'')+' onclick="S.sel.bed=\''+esc(b)+'\';drawAdd()">'+esc(b)+'</button>'; }); h+='</div>';
-  h+='<h4>المريض <span style="font-weight:500;font-size:12px;color:#8695a3">(اللي خلّص جلسته مع الدكتور دلوقتي)</span></h4><div class="chips">';
+  h+='<h4>المريض <span style="font-weight:500;font-size:12px;color:#8695a3">(قبل الجلسة أو بعدها — اللي وصل الأول)</span></h4><div class="chips">';
   var pts=S.pts.filter(function(p){ return !busy[p.nm]; });
-  pts.forEach(function(p,i){ h+='<button class="ch'+(s.nm===p.nm?' on':'')+'" onclick="pickPt('+i+')">'+esc(p.nm)+'<small>'+esc(p.d||'')+' · '+esc(p.s)+'–'+esc(p.e)+'</small></button>'; });
-  if(!pts.length) h+='<span class="note">'+(S.ptsAt?'مفيش حد خلّص جلسته دلوقتي — اكتب الاسم':'لسه بيحمّل… أو اكتب الاسم')+'</span>';
+  pts.forEach(function(p,i){ h+='<button class="ch'+(s.nm===p.nm?' on':'')+'" onclick="pickPt('+i+')">'+esc(p.nm)+'<small>'+({done:'✅ خلّص جلسته · ',in:'🟢 في الجلسة · ',here:'📍 وصل · '}[p.k]||'لسه ما وصلش · ')+'جلسته '+esc(p.s)+(p.d?' · '+esc(p.d):'')+'</small></button>'; });
+  if(!pts.length) h+='<span class="note">'+(S.ptsAt?'مفيش مواعيد قريبة دلوقتي — اكتب الاسم':'لسه بيحمّل… أو اكتب الاسم')+'</span>';
   h+='</div><input type="text" id="nmIn" placeholder="أو اكتب الاسم هنا" value="'+(pts.some(function(p){ return p.nm===s.nm; })?'':esc(s.nm))+'" oninput="S.sel.nm=this.value.trim();S.sel.d=\'\';upd()">';
   h+='<h4>الجهاز</h4><div class="chips">'; DEVS.forEach(function(d,i){ h+='<button class="ch'+(s.dev===d[1]?' on':'')+'" onclick="pickDev('+i+')">'+d[0]+' '+d[1]+'</button>'; }); h+='</div>';
   h+='<h4>المدة (دقيقة)</h4><div class="chips">'; MINS.forEach(function(m){ h+='<button class="ch'+(s.min===m?' on':'')+'" onclick="S.sel.min='+m+';drawAdd()">'+m+'</button>'; }); h+='</div>';

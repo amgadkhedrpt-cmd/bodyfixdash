@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "BODYFIX - Medicolize session",
+  "version": "1.0",
+  "description": "Copies your own Medicolize login (encrypted) for the BODYFIX dashboard. Read only.",
+  "permissions": ["cookies", "scripting", "activeTab"],
+  "host_permissions": ["https://*.medicolize.com/*"],
+  "action": { "default_title": "BODYFIX - Medicolize", "default_popup": "popup.html" }
+}

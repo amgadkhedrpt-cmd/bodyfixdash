@@ -322,6 +322,14 @@ def _fetch_code_from_gmail(since_utc, timeout_s=180):
         time.sleep(6)
     raise RuntimeError("ما وصلش إيميل فيه كود خلال 3 دقايق — شوف أسماء الإيميلات اللي فوق في اللوج")
 
+async def _goto_settle(page, url):
+    """فتح صفحة من غير ما نستنى «networkidle» للآخر: صفحة الدخول بقت ما بتهداش (طلبات شغالة على طول)
+    فكانت بتعمل Timeout. بنفتح لحد ما الصفحة تتحمّل وبعدين نستنى الهدوء 15 ثانية بالكتير."""
+    await page.goto(url, wait_until="domcontentloaded", timeout=TIMEOUT)
+    try: await page.wait_for_load_state("networkidle", timeout=15000)
+    except Exception: pass
+
+
 async def do_login(context, page):
     ts = lambda: datetime.now().strftime("%H:%M:%S")
     print(f"[{ts()}] Opening login page...")
@@ -339,14 +347,16 @@ async def do_login(context, page):
     global LAST_LOGIN_REUSED
     LAST_LOGIN_REUSED = False
     if os.path.exists(SESSION_FILE):
-        await page.goto(SITE_URL, wait_until="networkidle", timeout=TIMEOUT)
+        await _goto_settle(page, SITE_URL)
         await page.wait_for_timeout(4000)
         if "/auth" not in page.url:
             LAST_LOGIN_REUSED = True
             print(f"[{ts()}] ♻️ Saved session reused — no login / no code email")
     if not LAST_LOGIN_REUSED:
-        await page.goto(f"{SITE_URL}/auth/login", wait_until="networkidle", timeout=TIMEOUT)
-        await page.wait_for_timeout(3000)
+        await _goto_settle(page, f"{SITE_URL}/auth/login")
+        try: await page.locator('input').first.wait_for(state="visible", timeout=30000)
+        except Exception: print(f"[{ts()}] login inputs not visible after 30s")
+        await page.wait_for_timeout(1500)
         for sel in ['input[type="email"]', 'input[name="email"]', 'input']:
             try:
                 loc = page.locator(sel).first
@@ -375,6 +385,13 @@ async def do_login(context, page):
                     await loc.click(); print(f"[{ts()}] Login clicked"); break
             except: continue
         await page.wait_for_timeout(6000)
+        # Medicolize ساعات بطيء جداً: نستنى لحد ما يسيب صفحة الدخول أو يطلب كود (لحد 45 ثانية)
+        for _ in range(13):
+            if "/auth/login" not in page.url: break
+            try:
+                if "verification" in (await page.inner_text("body")).lower(): break
+            except Exception: pass
+            await page.wait_for_timeout(3000)
 
         # ── كود التحقق (Medicolize بتبعته على الإيميل) ──
         if "/auth/login" in page.url:
@@ -1502,6 +1519,36 @@ async def sync_steps(page, cookie_str, extra_headers, appointments, packages=Non
         _ub = ((x.get("updatedBy") or x.get("lastUpdatedBy") or {}) or {}).get("name") if isinstance(x.get("updatedBy") or x.get("lastUpdatedBy"), dict) else None
         if _ub and x.get("updatedAt"):
             steps[-1]["ub"] = _ub; steps[-1]["ua"] = x.get("updatedAt")
+    # 🔢 رقم الجلسة من خطوات الباقة على Medicolize («ج ع ط N»، متجمّعة بالعملية = الباقة): لكل مريض الباقة الحالية
+    #    = أقدم باقة لسه فيها خطوة Planned (وإلا آخر باقة) → [حجمها، الخطوات اللي اتقفلت، تاريخ آخر خطوة اتقفلت، أول خطوة، عدد الباقات، فيها Planned؟]
+    pkst = {}
+    try:
+        _ops = {}
+        for x in rows:
+            _m = re.match(r"^ج\s*ع\s*ط\s*(\d+)$", (x.get("name") or "").strip())
+            _oid = (x.get("operation") or {}).get("id")
+            _pid = str((x.get("patient") or {}).get("id") or "")
+            if not _m or not _oid or not _pid:
+                continue
+            _st = str(x.get("status") or "").upper()
+            if "REJECT" in _st or "CANCEL" in _st:
+                continue
+            o = _ops.setdefault(_oid, {"pid": _pid, "c": str(x.get("createdAt") or ""), "n": {}})
+            o["c"] = min(o["c"], str(x.get("createdAt") or "")) or o["c"]
+            _dn = bool(_RE_DONE.search(_st))
+            o["n"][int(_m.group(1))] = (_dn, (_cairo_date(x.get("end") or x.get("createdAt")) or "") if _dn else "")
+        _by = defaultdict(list)
+        for o in _ops.values():
+            _by[o["pid"]].append(o)
+        for _pid, L in _by.items():
+            L.sort(key=lambda o: o["c"])
+            _open = [o for o in L if any(not v[0] for v in o["n"].values())]
+            o = _open[0] if _open else L[-1]
+            _dd = sorted(v[1] for v in o["n"].values() if v[0] and v[1])
+            pkst[_pid] = [max(o["n"]), sum(1 for v in o["n"].values() if v[0]), _dd[-1] if _dd else "", _dd[0] if _dd else "", len(L), 1 if _open else 0]
+        print(f"[{ts()}] 🔢 باقات من الخطوات: {len(pkst)} مريض · مفتوحة {sum(1 for v in pkst.values() if v[5])}")
+    except Exception as e:
+        print(f"[{ts()}] ⚠️ باقات من الخطوات: {str(e)[:150]}")
     arr = {}   # مواعيد النهارده: أول ميعاد لكل مريض + حالته — عشان «حصّلي قبل ما يمشي» يعلّم على اللي وصل أو ميعاده قرّب (أخضر)
     for a in appointments or []:
         if _cairo_date(a.get("start")) != d_to: continue
@@ -1761,8 +1808,37 @@ async def sync_steps(page, cookie_str, extra_headers, appointments, packages=Non
         print(f"[{ts()}] 👤 مين عمل إيه النهارده: {sum(len(v) for v in acts.values())} حاجة لـ {len(acts)} مريض")
     except Exception as e:
         print(f"[{ts()}] ⚠️ acts: {str(e)[:150]}")
+    # 💸 اتحصّل النهارده من فلوس الجلسات المستهلكة (خدمات قبل النهارده): لقطة أول اليوم (آخر سحب امبارح) − اللي لسه عليه دلوقتي
+    debt_base, col_today = {"date": d_to, "ids": {}}, []
+    try:
+        prev_ = json.load(open("data/audit.json", encoding="utf-8")) if os.path.exists("data/audit.json") else {}
+        pb_ = prev_.get("debt_base") or {}
+        if pb_.get("date") == d_to:
+            debt_base["ids"] = dict(pb_.get("ids") or {})
+        else:   # أول سحب في اليوم: اللي كان عليه في آخر سحب امبارح
+            for r_ in prev_.get("debts") or []:
+                if r_.get("id") and (r_.get("d") or "") < d_to and (r_.get("rem") or 0) > 0:
+                    debt_base["ids"][r_["id"]] = [r_["rem"], r_.get("pid") or "", r_.get("p") or "", r_.get("b") or "", r_.get("d") or ""]
+        cur_ = {r_["id"]: r_ for r_ in debts if r_.get("id")}
+        for i_, r_ in cur_.items():   # خدمة قديمة ظهرت دلوقتي بس (سحب فات) → تدخل اللقطة بمبلغها الحالي
+            if (r_.get("d") or "") < d_to and (r_.get("rem") or 0) > 0 and i_ not in debt_base["ids"]:
+                debt_base["ids"][i_] = [r_["rem"], r_.get("pid") or "", r_.get("p") or "", r_.get("b") or "", r_.get("d") or ""]
+        by_p = {}
+        for i_, v_ in debt_base["ids"].items():
+            v_ = (list(v_) + ["", "", "", ""])[:5] if isinstance(v_, list) else [v_, "", "", "", ""]
+            got = round(float(v_[0] or 0) - float((cur_.get(i_) or {}).get("rem") or 0), 2)
+            if got < 1:
+                continue
+            x_ = {"pid": v_[1], "p": v_[2], "b": v_[3], "d": v_[4]}
+            o_ = by_p.setdefault(x_.get("pid") or i_, {"pid": x_.get("pid") or "", "p": x_.get("p") or "", "b": x_.get("b") or "", "amt": 0, "n": 0, "old": x_.get("d") or ""})
+            o_["amt"] = round(o_["amt"] + got, 2); o_["n"] += 1
+            if (x_.get("d") or "") and (x_.get("d") or "") < o_["old"]: o_["old"] = x_["d"]
+        col_today = sorted(by_p.values(), key=lambda o: -o["amt"])
+        print(f"[{ts()}] 💸 اتحصّل النهارده من الجلسات المستهلكة: {len(col_today)} مريض")
+    except Exception as e:
+        print(f"[{ts()}] ⚠️ col_today: {str(e)[:150]}")
     out = {"last_updated": now.isoformat(), "from": d_from, "to": d_to, "lookback_days": STEPS_LOOKBACK, "acts": dict(acts),
-           "statuses": dict(statuses), "appts": appts, "steps": steps, "debts": debts, "expect": expect, "noinv": noinv, "arr": arr,
+           "statuses": dict(statuses), "appts": appts, "steps": steps, "pkst": pkst, "debts": debts, "debt_base": debt_base, "col_today": col_today, "expect": expect, "noinv": noinv, "arr": arr,
            "catalog": {"appt_types": dict(appt_types), "step_names": dict(step_names)}}
     os.makedirs("data", exist_ok=True)
     with open("data/audit.json", "w", encoding="utf-8") as fh:

@@ -20,7 +20,7 @@ MAX_RUN = 5 * 3600 + 45 * 60   # GitHub بيقفل الـ job بعد 6 ساعا�
 KEY = os.environ.get("QKEY", "")
 Q = ("query Q($orderBy:String!,$skip:Int!,$take:Int!,$rangeDate:[DateTime!]!,$filters:Filter)"
      "{createdAppointments(orderBy:$orderBy skip:$skip take:$take rangeDate:$rangeDate filters:$filters)"
-     "{id start end status type checked started ended doctor{name} branch{name} patient{id firstName phoneNumber phoneNumber2}}}")
+     "{id start end status type checked started ended doctor{name} branch{name} patient{id firstName lastName phoneNumber phoneNumber2}}}")
 # أنواع المواعيد اللي بتدخل الدور
 AMGAD_T = {"Enum1", "Enum40", "Enum12"}        # كشف علاج طبيعي · تقييم الجلسه الأخيره · اعادة تقييم
 ALAA_T = {"Enum2", "Enum3", "Enum6"}           # كشف تغذيه · متابعة تغذيه · جلسة تغذيه
@@ -28,16 +28,6 @@ BR = {"BODYFIX Center": "haram", "FIX ZONE": "dokki"}
 DOC = {"amgad": "د. أمجد خضر", "alaa": "د. آلاء حرفوش"}
 SKIP_ST = {"CANCELED", "CANCELLED", "NOSHOW", "NOTE"}
 
-
-
-def nm2(full):
-    """الاسم الثنائي (عبد/أبو/ال... بتتلزق في اللي بعدها)."""
-    w, out = (full or "").split(), []
-    while w and len(out) < 2:
-        t = w.pop(0)
-        if t in ("عبد", "ابو", "أبو", "abd", "Abd", "abo", "Abo", "Abu", "abu") and w: t += " " + w.pop(0)
-        out.append(t)
-    return " ".join(out)[:30]
 
 def which_doc(n):
     n = (n or "").lower()
@@ -50,6 +40,12 @@ def ph_hash(ph):
     d = "".join(ch for ch in str(ph or "") if ch.isdigit())
     if len(d) < 10: return ""
     return hashlib.sha256((KEY + "|" + d[-10:]).encode()).hexdigest()[:16]
+
+
+def nm2(p):
+    """الاسم الثنائي لشاشة الاستقبال (بتعرضه بس للشاشة المربوطة بكود — المخزن الخاص بس، مش الريبو)"""
+    w = " ".join(str(p.get(k) or "").strip() for k in ("firstName", "lastName")).split()
+    return " ".join(w[:2])[:30]
 
 
 def ts(s):
@@ -78,7 +74,7 @@ def build(rows, now, arr=None):
                 p = x.get("patient") or {}
                 h = [h for h in {ph_hash(p.get("phoneNumber")), ph_hash(p.get("phoneNumber2"))} if h]
                 if h: pend.setdefault(qk, []).append({"id": str(x["id"]), "st": "pend", "h": h, "appt": hm(ts(x["start"])),
-                                                      "nm": nm2(p.get("firstName")),
+                                                      "nm": (p.get("firstName") or "").split(" ")[0][:20],
                                                       "ts": int(ts(x["start"]).timestamp() * 1000)})
             continue
         x = dict(x, _arr=arrival, _med=med, _scan=scan)
@@ -92,7 +88,7 @@ def build(rows, now, arr=None):
             st, chk, start, end = x.get("status"), x["_arr"], ts(x["start"]), ts(x["end"])
             dur = max(10, min(60, ((end - start).total_seconds() / 60) if (start and end) else 20))
             p = x.get("patient") or {}
-            o = {"n": i, "nm": nm2(p.get("firstName")), "appt": hm(start), "chk": hm(chk),
+            o = {"n": i, "nm": (p.get("firstName") or "").split(" ")[0][:20], "nm2": nm2(p), "appt": hm(start), "chk": hm(chk),
                  "wm": max(0, int((now - chk).total_seconds() // 60)),
                  "h": [h for h in {ph_hash(p.get("phoneNumber")), ph_hash(p.get("phoneNumber2"))} if h],
                  "id": str(x["id"]), "_s": start, "_c": chk, "_d": dur, "_st": ts(x.get("started"))}

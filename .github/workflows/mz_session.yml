@@ -1,0 +1,56 @@
+name: Medicolize session (paste from laptop)
+# أمجد بيدخل Medicolize بنفسه من اللابتوب (tools/mz_login) → الجلسة متشفّرة → تتلصق هنا → تتحفظ لـ sync.yml وتشغّله.
+on:
+  workflow_dispatch:
+    inputs:
+      box:
+        description: 'Paste here (Ctrl+V)'
+        required: true
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: mz-session
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: "mz_session_in.py\nprl_cmd.py\ndata/mz_session.json", sparse-checkout-cone-mode: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-playwright-${{ runner.os }}
+      - run: pip install -q playwright cryptography
+      - run: if command -v google-chrome >/dev/null 2>&1; then echo chrome; else python -m playwright install --with-deps chromium; fi
+      - name: Check & store the session
+        env:
+          MZ_BOX:         ${{ inputs.box }}
+          MEDICOLIZE_URL: ${{ secrets.MEDICOLIZE_URL }}
+          FIN_PASS:       ${{ secrets.FIN_PASS }}
+          SHEET_KEY:      ${{ secrets.SHEET_KEY }}
+          SHEET_URL: https://script.google.com/macros/s/AKfycbzZGsDjI5dBNQi5YrD2nFQtlayUmhNmj0PO68nJeqPNL4qhYTqNk-YZJg5obR-gEAA/exec
+        run: python mz_session_in.py
+      - name: Save for the dashboard sync
+        uses: actions/cache/save@v4
+        with:
+          path: .session
+          key: medicolize-session-${{ github.run_id }}
+      - name: Record renewal time for the dashboard reminder
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "github-actions[bot]@users.noreply.github.com"
+          AT=$(TZ=Africa/Cairo date '+%Y-%m-%d %H:%M')
+          for i in 1 2 3 4 5; do
+            git fetch -q --depth=1 origin main && git reset -q --hard FETCH_HEAD
+            mkdir -p data && printf '{"at": "%s"}\n' "$AT" > data/mz_session.json
+            git add data/mz_session.json
+            git diff --staged --quiet && break
+            git commit -q -m "🔑 session renewed" && git push -q origin HEAD:main && break
+            sleep $((i*5))
+          done
+      - name: Start a dashboard sync now
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh api -X POST repos/${{ github.repository }}/actions/workflows/sync.yml/dispatches -f ref=main && echo "sync started"

@@ -2,6 +2,11 @@ name: Calls Probe (manual check)
 # فحص بإيدك: سجل المكالمات اترفع امتى ولسه فيه فايتة ما اترجعلهاش كام — أعداد بس في اللوج
 on:
   workflow_dispatch:
+    inputs:
+      box:
+        description: 'encrypted request (details, sealed reply)'
+        required: false
+        default: ''
 jobs:
   probe:
     runs-on: ubuntu-latest
@@ -11,11 +16,13 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.11' }
       - name: Check calls log
+        if: inputs.box == ''
         env:
           SHEET_KEY: ${{ secrets.SHEET_KEY }}
           SHEET_URL: https://script.google.com/macros/s/AKfycbzZGsDjI5dBNQi5YrD2nFQtlayUmhNmj0PO68nJeqPNL4qhYTqNk-YZJg5obR-gEAA/exec
         run: python calls_probe.py
       - name: Check what the dashboard shows
+        if: inputs.box == ''
         env:
           SHEET_KEY: ${{ secrets.SHEET_KEY }}
           SHEET_URL: https://script.google.com/macros/s/AKfycbzZGsDjI5dBNQi5YrD2nFQtlayUmhNmj0PO68nJeqPNL4qhYTqNk-YZJg5obR-gEAA/exec
@@ -23,3 +30,14 @@ jobs:
           pip install -q playwright
           if ! command -v google-chrome >/dev/null 2>&1; then python -m playwright install --with-deps chromium; fi
           python calls_probe_ui.py
+      - name: Sealed details (open missed-call tasks)
+        if: inputs.box != ''
+        env:
+          MQ_BOX:    ${{ inputs.box }}
+          FIN_PASS:  ${{ secrets.FIN_PASS }}
+          SHEET_KEY: ${{ secrets.SHEET_KEY }}
+          SHEET_URL: https://script.google.com/macros/s/AKfycbzZGsDjI5dBNQi5YrD2nFQtlayUmhNmj0PO68nJeqPNL4qhYTqNk-YZJg5obR-gEAA/exec
+        run: |
+          pip install -q playwright cryptography
+          if ! command -v google-chrome >/dev/null 2>&1; then python -m playwright install --with-deps chromium; fi
+          python calls_detail.py

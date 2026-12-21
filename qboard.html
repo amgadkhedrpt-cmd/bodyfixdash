@@ -23,6 +23,13 @@
   .chips{display:flex;flex-wrap:wrap;gap:1.2vh}
   .chip{background:#01a3dd;border-radius:1.4vh;padding:1vh 2.2vh;font-size:5vh;font-weight:800}
   .chip.in{background:#3b0222;color:#f3c1d9}
+  .chip i{font-style:normal;font-size:3.2vh;font-weight:700;margin-right:1.2vh}
+  .now .nm{display:block;font-size:6vh;font-weight:800;line-height:1.2}
+  #pair{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,41,59,.97);display:none;flex-direction:column;align-items:center;justify-content:center;gap:3vh;font-size:3.4vh;z-index:6}
+  #pair input{font-size:7vh;width:14ch;text-align:center;letter-spacing:1vh;border-radius:1.5vh;border:0;padding:1vh;font-family:inherit}
+  #pair button{font-size:4vh;font-weight:800;border:0;border-radius:1.5vh;padding:1.5vh 4vw;background:#da2e80;color:#fff;font-family:inherit;cursor:pointer}
+  #lnk{position:fixed;bottom:1vh;right:22vw;color:#64748b;font-size:2vh;text-decoration:none;cursor:pointer;display:none}
+  #voice{position:fixed;bottom:1vh;left:40vw;color:#64748b;font-size:2vh}
   .empty{color:#64748b;font-size:3vh}
   #go{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;font-size:4vh;cursor:pointer;z-index:5}
   #stale{position:fixed;bottom:1vh;left:3vw;color:#fbbf24;font-size:2.2vh}
@@ -33,16 +40,49 @@
 <main id="main"></main>
 <div id="go">👆 دوس هنا مرة واحدة عشان الصوت يشتغل</div>
 <div id="stale"></div>
+<a id="lnk" onclick="pairShow()">🔐 اربط الشاشة عشان الأسامي تظهر</a>
+<div id="voice"></div>
+<div id="pair"><div>🔐 ربط الشاشة — الأسامي هتظهر على التلفزيون ده بس</div>
+  <div style="font-size:2.6vh;color:#94a3b8">من الداشبورد: 🎫 الدور ← 📺 كود ربط شاشة — واكتب الكود هنا</div>
+  <input id="pcode" inputmode="numeric" maxlength="6" autocomplete="off"><div id="pmsg" style="color:#fbbf24;min-height:4vh"></div>
+  <div><button onclick="pairGo()">اربط</button> <button onclick="pairHide()" style="background:#334155">رجوع</button></div></div>
 <a id="pick" href="tv/?pick" style="position:fixed;bottom:1vh;right:3vw;color:#64748b;font-size:2vh;text-decoration:none;display:none">تغيير الفرع</a>
 <script>
 function qp(k){ var m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search); return m?decodeURIComponent(m[1]):''; }
 var P={get:qp}, B=P.get('b')||'haram';
 var BRN={haram:'BODYFIX Center',dokki:'FIX ZONE'}, ORDER=['amgad','alaa'], DOCN={amgad:'د. أمجد خضر',alaa:'د. آلاء حرفوش'};
-var URL_='', AC=null, seen={}, first=true;
+var URL_='', AC=null, seen={}, first=true, TOK='';
+try{ TOK=localStorage.getItem('bf_tv_t')||''; }catch(e){}
+/* 📢 النداء بالصوت: «رقم ١٢، عند دكتور أمجد» مرتين بعد الجرس — بصوت عربي من التلفزيون نفسه (لو مفيش صوت عربي: الجرس بس) */
+var SAYDOC={amgad:'عند دكتور أمجد',alaa:'عند دكتورة آلاء'};
+function arVoice(){ try{ var v=window.speechSynthesis&&speechSynthesis.getVoices()||[]; for(var i=0;i<v.length;i++) if(/^ar/i.test(v[i].lang)) return v[i]; }catch(e){} return null; }
+function voiceNote(){ var ok=!!arVoice(); $('voice').textContent=window.speechSynthesis?(ok?'':'🔇 مفيش صوت عربي على الجهاز ده — الجرس بس'):'🔇 الجهاز ده مش بيدعم النداء بالصوت — الجرس بس'; }
+function say(n,d){
+  var v=arVoice(); if(!v) return;
+  var t='رقم '+n+'، '+(SAYDOC[d]||'');
+  for(var r=0;r<2;r++){ try{ var u=new SpeechSynthesisUtterance(t); u.voice=v; u.lang=v.lang; u.rate=0.85; speechSynthesis.speak(u); }catch(e){} }
+}
+try{ if(window.speechSynthesis) speechSynthesis.onvoiceschanged=voiceNote; }catch(e){}
+setTimeout(voiceNote,1500);
+function pairShow(){ $('pair').style.display='flex'; $('pmsg').textContent=''; $('pcode').value=''; try{ $('pcode').focus(); }catch(e){} }
+function pairHide(){ $('pair').style.display='none'; }
+function pairGo(){
+  var c=($('pcode').value||'').replace(/[^0-9]/g,'');
+  if(c.length!==6){ $('pmsg').textContent='الكود 6 أرقام'; return; }
+  if(!URL_){ $('pmsg').textContent='استنى ثانية وجرب تاني'; return; }
+  $('pmsg').textContent='…';
+  getJSON(URL_+'?a=pair&b='+encodeURIComponent(B)+'&pc='+c+'&_='+Date.now(),function(j){
+    if(j&&j.ok&&j.t){ TOK=j.t; try{ localStorage.setItem('bf_tv_t',TOK); }catch(e){} pairHide(); $('lnk').style.display='none'; load(); }
+    else $('pmsg').textContent=j&&j.why==='wait'?'محاولات كتير — استنى 10 دقايق':'الكود غلط أو خلص — اطلب كود جديد';
+  },function(){ $('pmsg').textContent='مش قادرين نوصل — جرب تاني'; });
+}
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
 document.getElementById('br').textContent=BRN[B]||B;
 if(P.get('tv')) document.getElementById('pick').style.display='block';
 function $(i){ return document.getElementById(i); }
-$('go').onclick=function(){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); AC.resume(); }catch(e){} $('go').style.display='none'; };
+$('go').onclick=function(){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); AC.resume(); }catch(e){}
+  try{ if(window.speechSynthesis){ var u=new SpeechSynthesisUtterance(' '); u.volume=0; speechSynthesis.speak(u); } }catch(e){}
+  $('go').style.display='none'; voiceNote(); };
 function chime(){
   if(!AC) return;
   [0,0.45,0.9].forEach(function(t,i){
@@ -61,32 +101,37 @@ function getJSON(u,ok,bad){
     x.onerror=x.ontimeout=function(){ bad&&bad(); }; x.send();
   }catch(e){ bad&&bad(); }
 }
+var CFGT=0;
 function load(){
   var fail=function(){ $('stale').textContent='⚠️ مش قادرين نوصل — بنحاول تاني'; };
+  if(URL_ && Date.now()-CFGT>120000){ CFGT=Date.now(); getJSON('data/queue_cfg.json?'+Date.now(),function(c){ if(c&&c.url) URL_=c.url; }); }  // المخزن لو اتنقل، الشاشة بتمشي وراه لوحدها
   if(!URL_){
-    getJSON('data/queue_cfg.json?'+Date.now(),function(c){ URL_=(c&&c.url)||''; if(URL_) load(); else $('main').innerHTML='<div class="empty">النظام لسه ما اتشغلش</div>'; },fail);
+    getJSON('data/queue_cfg.json?'+Date.now(),function(c){ URL_=(c&&c.url)||''; CFGT=Date.now(); if(URL_) load(); else $('main').innerHTML='<div class="empty">النظام لسه ما اتشغلش</div>'; },fail);
     return;
   }
-  getJSON(URL_+'?a=board&b='+encodeURIComponent(B)+'&_='+Date.now(),function(j){ try{ render(j); }catch(e){ fail(); } },fail);
+  getJSON(URL_+'?a=board&b='+encodeURIComponent(B)+(TOK?'&t='+TOK:'')+'&_='+Date.now(),function(j){ try{ render(j); }catch(e){ fail(); } },fail);
 }
 function render(j){
   var age=j.at?Math.round((Date.now()-new Date(j.at).getTime())/60000):999;
+  if(j.tv==='off'){ TOK=''; try{ localStorage.removeItem('bf_tv_t'); }catch(e){} }
+  $('lnk').style.display=TOK?'none':'block';
   $('stale').textContent=age>=4?'⚠️ آخر تحديث من '+age+' دقيقة':'';
   var by={}; (j.queues||[]).forEach(function(q){ by[q.q.split('|')[0]]=q; });
   var html='', ring=[], show=ORDER.filter(function(d){ return by[d]; });
   (show.length?show:ORDER).forEach(function(d){
-    var q=by[d]||{wait:[],inside:[],call:null};
+    var q=by[d]||{wait:[],inside:[],call:null}, NM=q.nm||{};
+    var chip=function(cls){ return function(n){ return '<span class="chip'+cls+'">'+n+(NM[n]?'<i>'+esc(NM[n])+'</i>':'')+'</span>'; }; };
     var c=q.call, k=d+':'+(c?c.k:0);
     if(c&&!first&&!seen[k]) ring.push(d);
     if(c) seen[k]=1;
     html+='<div class="col"><div class="dn">'+DOCN[d]+'</div>'+
-      '<div class="now'+(ring.indexOf(d)>=0?' flash':'')+'"><small>بينادي دلوقتي</small><b>'+(c?c.n:'—')+'</b></div>'+
-      '<div class="sub">الدور</div><div class="chips">'+((q.wait||[]).length?(q.wait||[]).map(function(n){return '<span class="chip">'+n+'</span>';}).join(''):'<span class="empty">مفيش حد مستني</span>')+'</div>'+
-      ((q.inside||[]).length?'<div class="sub">جوه</div><div class="chips">'+q.inside.map(function(n){return '<span class="chip in">'+n+'</span>';}).join('')+'</div>':'')+
+      '<div class="now'+(ring.indexOf(d)>=0?' flash':'')+'"><small>بينادي دلوقتي</small><b>'+(c?c.n:'—')+'</b>'+(c&&NM[c.n]?'<span class="nm">'+esc(NM[c.n])+'</span>':'')+'</div>'+
+      '<div class="sub">الدور</div><div class="chips">'+((q.wait||[]).length?(q.wait||[]).map(chip('')).join(''):'<span class="empty">مفيش حد مستني</span>')+'</div>'+
+      ((q.inside||[]).length?'<div class="sub">جوه</div><div class="chips">'+q.inside.map(chip(' in')).join('')+'</div>':'')+
       '</div>';
   });
   $('main').innerHTML=html;
-  if(ring.length) chime();
+  if(ring.length){ chime(); setTimeout(function(){ ring.forEach(function(d){ say(by[d].call.n,d); }); },1500); }
   first=false;
 }
 load(); setInterval(load,6000);

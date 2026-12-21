@@ -69,6 +69,17 @@ for ln, U in byln.items():
         cur = max(cur, b_)
     w = workmin(max(end, M0), nowW)
     print(f"  {ln}: middle gaps {found} · last uploaded call {end:%a %m-%d %H:%M} · not uploaded since: {w/60:.1f} work h")
+print("\nALL GAPS >=30 work-min since each line's FIRST upload (Cairo wall time, 10:00-24:00, not Friday):")
+for ln, U in byln.items():
+    U.sort(); cur = U[0][0]; end = max(x[1] for x in U)
+    print(f"  {ln}: first covered call {U[0][0]:%a %m-%d %H:%M} · uploads {len(U)}")
+    for a_, b_ in U:
+        if b_ <= cur: continue
+        if a_ > cur:
+            w = workmin(cur, min(a_, end))
+            if w >= 30: print(f"    GAP {cur:%a %m-%d %H:%M} -> {a_:%a %m-%d %H:%M}  ({w/60:.1f} work h)")
+        cur = max(cur, b_)
+    print(f"    TAIL last covered call {end:%a %m-%d %H:%M} · work h since: {workmin(max(end, U[0][0]), nowW)/60:.1f}")
 print("\nDAYS SINCE MONTH START WITH NO CALLS AT ALL (per line, not Friday):")
 dset = defaultdict(set)
 for c in calls: dset[c["ln"]].add(dt.datetime.fromtimestamp(c["t"] / 1000, dt.timezone.utc).strftime("%Y-%m-%d"))

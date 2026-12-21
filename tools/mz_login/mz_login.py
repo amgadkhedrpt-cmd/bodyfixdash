@@ -47,6 +47,9 @@ def pages():
 
 EXT_URL = "https://raw.githubusercontent.com/amgadkhedrpt-cmd/bodyfixdash/main/tools/mz_ext/"
 EXT_DIR = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "bodyfix_login", "ext")
+# 🔒 بروفايل Chrome منفصل للسحب بس — محدش بيستخدمه للشغل، فمحدش يدوس «خروج» فيه بالغلط ويوقّف الداشبورد (قرار أمجد 21/12)
+SYNC_PROF = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "bodyfix_login", "chrome_sync")
+MZ_URL = "https://my.medicolize.com/"
 
 
 def main():
@@ -56,22 +59,35 @@ def main():
     for f in ("manifest.json", "popup.html", "popup.js"):
         with urllib.request.urlopen(EXT_URL + f + "?t=%d" % time.time(), timeout=30) as r:
             open(os.path.join(EXT_DIR, f), "wb").write(r.read())
-    subprocess.run("clip", input=EXT_DIR.encode("utf-16le"), check=True)
+    first = not os.path.exists(os.path.join(SYNC_PROF, "bodyfix_ext_ok"))
+    if first:
+        subprocess.run("clip", input=EXT_DIR.encode("utf-16le"), check=True)
     print("=" * 60)
-    print(" BODYFIX - Medicolize (Chrome extension)")
-    print(" Extension folder (already copied - just paste):")
-    print("   " + EXT_DIR)
+    print(" BODYFIX - Medicolize  (separate Chrome window: BODYFIX sync)")
+    print(" This window is ONLY for the dashboard. Nobody works in it,")
+    print(" and NEVER press 'Logout' in it (that stops the dashboard).")
     print("")
-    print(" FIRST TIME ONLY, in the Chrome page that opens:")
-    print("  1) Turn ON 'Developer mode' (top right)")
-    print("  2) 'Load unpacked' -> paste (Ctrl+V) in the folder box -> Select Folder")
-    print("  3) Pin it: puzzle icon (top right) -> pin 'BODYFIX - Medicolize'")
-    print("")
-    print(" EVERY TIME: log in to Medicolize yourself (Remember me),")
-    print(" click the BODYFIX icon -> copy -> paste in GitHub -> Run workflow")
+    if first:
+        print(" FIRST TIME ONLY, in the Chrome page that opens:")
+        print("  1) Turn ON 'Developer mode' (top right)")
+        print("  2) 'Load unpacked' -> paste (Ctrl+V) in the folder box -> Select Folder")
+        print("     (folder: " + EXT_DIR + ")")
+        print("  3) Pin it: puzzle icon (top right) -> pin 'BODYFIX - Medicolize'")
+        print("")
+    print(" EVERY TIME: log in to Medicolize yourself in this window (Remember me),")
+    print(" click the BODYFIX icon -> copy -> paste in GitHub -> Run workflow,")
+    print(" then just close this window (closing is fine - do NOT log out).")
     print("=" * 60)
     exe = find_browser()
-    if exe: subprocess.Popen([exe, "chrome://extensions"])
+    if exe:
+        os.makedirs(SYNC_PROF, exist_ok=True)
+        urls = (["chrome://extensions"] if first else []) + [MZ_URL]
+        subprocess.Popen([exe, "--user-data-dir=" + SYNC_PROF, "--no-first-run", "--no-default-browser-check", "--new-window"] + urls)
+        if first:
+            input("\nAfter you add the extension, press Enter here...")
+            open(os.path.join(SYNC_PROF, "bodyfix_ext_ok"), "w").write("1")
+    else:
+        print("!! Chrome not found - install Google Chrome and run this again.")
     return 0
 
 

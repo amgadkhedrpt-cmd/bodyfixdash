@@ -55,7 +55,7 @@ input[type=text],input[type=number]{width:100%;border:2px solid #d3dde6;border-r
    · لو اتأخر 3 دقايق من غير «فصلت» → الداشبورد بيرن عند المشرفة والمدير والاستقبال.
    · أسامي المرضى (الاسم الثنائي) بتيجي من مخزن الدور الخاص (queue_live.py ← dv) ومش بتتكتب في الريبو. */
 var BRN={haram:'الهرم',dokki:'الدقي'};
-var DEVS=[['⚡','كهربا',15],['🔊','موجات',10],['🔥','حرارة',15],['🧲','تنس',20],['💥','شوك ويف',10],['🔦','ليزر',10],['🌀','مغناطيس',20],['❄️','تلج',10]];
+var DEVS=[['🧲','Magnetic',20],['🔦','Laser',20],['🦵','Compression',20],['⚡','Electro',20],['🔥','Hot packs',20],['❄️','Cryo',20]];   // كل جهاز 20 دقيقة (قرار أمجد)
 var MINS=[5,10,15,20,25,30];
 var OVER_MIN=3, RISK_EVERY=5;
 var BEDS_HARAM=['P1','P2','P3','P4','P5','P6','G1','G2','G3','P7','P8','P9','P10','P11','F1','F2','F3','F4','Recovery'];
@@ -154,7 +154,7 @@ function render(){
       (x.risk?'<br><span style="color:#e0263c;font-size:11px">طمّن عليه كل '+RISK_EVERY+' د</span>':'')+'</div>'+
       '<div style="text-align:center">'+tt+'<button class="btn" onclick="doneBed(\''+x.id+'\')">فصلت ✓</button></div></div>';
   }); });
-  h+='<div class="note">نسخة 6 · بيتحدّث كل 15 ثانية'+(S.loadT?' · آخر تحديث '+hm(S.loadT):'')+'</div>';
+  h+='<div class="note">نسخة 7 · بيتحدّث كل 15 ثانية'+(S.loadT?' · آخر تحديث '+hm(S.loadT):'')+'</div>';
   $('main').innerHTML=h; $('plus').style.display='block';
   alarms(A);
 }
@@ -198,7 +198,7 @@ function doneBed(id){ var x=S.docs[id]; if(!x) return; var c=Object.assign({},x)
 
 /* ---------- ركّب جهاز ---------- */
 function openAdd(bed){
-  S.sel={bed:bed||0, nm:'', d:'', dev:'', ic:'', min:0, risk:false, by:(S.team.length===1?S.team[0]:(S.team.indexOf(S.lastBy)>=0?S.lastBy:''))}; loadPts(); drawAdd(); $('add').style.display='block';
+  S.sel={bed:bed||0, nm:'', d:'', dev:'', ic:'', min:20, risk:false, by:(S.team.length===1?S.team[0]:(S.team.indexOf(S.lastBy)>=0?S.lastBy:''))}; loadPts(); drawAdd(); $('add').style.display='block';
   setTimeout(drawAdd,2500);
 }
 function closeAdd(){ $('add').style.display='none'; }
@@ -222,7 +222,7 @@ function upd(){ var s=S.sel, ok=s.bed&&s.nm&&s.dev&&s.min&&(S.team.length<2||s.b
   b.style.opacity=ok?1:.45; b.textContent=ok?'▶ ابدأ — بيخلص '+hm(Date.now()+s.min*60000):'اختار البارتيشن والمريض والجهاز والمدة'+(S.team.length>1?' ومين ركّب':''); }
 function pickPt(i){ var pts=S.pts.filter(function(p){ return true; }); var busy={}; Object.keys(S.docs).forEach(function(id){ var x=S.docs[id]; if(x&&!x.done&&x.day===day()) busy[x.nm]=1; });
   pts=pts.filter(function(p){ return !busy[p.nm]; }); var p=pts[i]; if(!p) return; S.sel.nm=p.nm; S.sel.d=p.d||''; S.sel.aid=p.id; drawAdd(); }
-function pickDev(i){ var d=DEVS[i]; S.sel.dev=d[1]; S.sel.ic=d[0]; if(!S.sel.min) S.sel.min=d[2]; drawAdd(); }
+function pickDev(i){ var d=DEVS[i]; S.sel.dev=d[1]; S.sel.ic=d[0]; S.sel.min=d[2]; drawAdd(); }
 function startBed(){
   var s=S.sel; if(!(s.bed&&s.nm&&s.dev&&s.min&&(S.team.length<2||s.by))) return;
   if(active()[s.bed]){ alert('البارتيشن ده لسه عليه جهاز — اختار غيره'); return; }

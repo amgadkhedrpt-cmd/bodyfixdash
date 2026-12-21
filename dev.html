@@ -133,15 +133,18 @@ function render(){
   $('brBtn').textContent=BRN[S.br]; $('sub').textContent=(S.team.length?'👥 '+teamStr():'')+' · '+hm(Date.now());
   S.zone=zonesOf(S.br).indexOf(ls('bf_dev_zone_'+S.br))>=0?ls('bf_dev_zone_'+S.br):'';
   var A=zoneA(), names=bedList(S.br).filter(inZone), now=Date.now(), h='', Z=zonesOf(S.br);
-  if(Z.length) h+='<div class="chips" style="justify-content:center">'+[''].concat(Z).map(function(z){ return '<button class="ch'+(S.zone===z?' on':'')+'" onclick="setZone(\''+z+'\')">'+(z||'الكل')+'</button>'; }).join('')+'</div>';
+  var nOn=Object.keys(A).length;
+  h+='<div class="chips" style="justify-content:center">'+(Z.length?[''].concat(Z).map(function(z){ return '<button class="ch'+(S.zone===z?' on':'')+'" onclick="setZone(\''+z+'\')">'+(z||'الكل')+'</button>'; }).join(''):'')+
+    '<button class="ch'+(S.onlyOn?' on':'')+'" style="'+(S.onlyOn?'background:#1fae6b;border-color:#1fae6b':'')+'" onclick="S.onlyOn=!S.onlyOn;ls(\'bf_dev_only\',S.onlyOn);render()">🟢 المتركّب بس ('+nOn+')</button></div>';
+  if(S.onlyOn&&!nOn) h+='<div class="msg">مفيش أجهزة متركّبة دلوقتي'+(S.zone?' في '+S.zone:'')+'</div>';
   if(S.err) h+='<div class="warn">⚠️ '+esc(S.err)+'</div>';
   if(Object.keys(S.pend).length) h+='<div class="warn">⏳ فيه حاجة ما اتحفظتش لسه — بتتبعت لوحدها</div>';
   var L0=names.slice(); Object.keys(A).forEach(function(b){ if(L0.indexOf(b)<0) L0.push(b); });
   // اللي عدّى وقته الأول، بعدين الأقرب يخلص، والفاضي في الآخر بالترتيب — ولو «الكل» في الهرم: كل عيادة لوحدها بعنوان
   var groups=(!S.zone&&Z.length)?Z.map(function(z){ return {z:z, L:L0.filter(function(b){ return zoneOf(b)===z; })}; }):[{z:'',L:L0}];
-  groups.forEach(function(g){ var L=g.L;
+  groups.forEach(function(g){ var L=S.onlyOn?g.L.filter(function(b){ return A[b]; }):g.L; if(S.onlyOn&&!L.length) return;
   L.sort(function(x,y){ var a=A[x],c=A[y]; if(!a&&!c) return L0.indexOf(x)-L0.indexOf(y); if(!a) return 1; if(!c) return -1; return a.end-c.end; });
-  if(g.z) h+='<h4 style="margin:8px 4px 0">🏥 '+g.z+' <span style="font-weight:500;font-size:12px;color:#64748b">('+L.filter(function(b){ return A[b]; }).length+' شغال من '+L.length+')</span></h4>';
+  if(g.z) h+='<h4 style="margin:8px 4px 0">🏥 '+g.z+' <span style="font-weight:500;font-size:12px;color:#64748b">('+g.L.filter(function(b){ return A[b]; }).length+' شغال من '+g.L.length+')</span></h4>';
   L.forEach(function(b){ var x=A[b];
     if(!x){ h+='<div class="c e" onclick="openAdd(\''+esc(b)+'\')">'+pnBox(b)+'<span>فاضي</span><span style="color:#01a3dd;font-weight:800">+ ركّب</span></div>'; return; }
     var left=Math.ceil((x.end-now)/60000), cls=left<=0?'r':left<=2?'y':'g';
@@ -151,7 +154,7 @@ function render(){
       (x.risk?'<br><span style="color:#e0263c;font-size:11px">طمّن عليه كل '+RISK_EVERY+' د</span>':'')+'</div>'+
       '<div style="text-align:center">'+tt+'<button class="btn" onclick="doneBed(\''+x.id+'\')">فصلت ✓</button></div></div>';
   }); });
-  h+='<div class="note">نسخة 5 · بيتحدّث كل 15 ثانية'+(S.loadT?' · آخر تحديث '+hm(S.loadT):'')+'</div>';
+  h+='<div class="note">نسخة 6 · بيتحدّث كل 15 ثانية'+(S.loadT?' · آخر تحديث '+hm(S.loadT):'')+'</div>';
   $('main').innerHTML=h; $('plus').style.display='block';
   alarms(A);
 }
@@ -251,7 +254,7 @@ function unlock(){ try{ AC=AC||new (window.AudioContext||window.webkitAudioConte
   render(); }
 document.addEventListener('visibilitychange',function(){ if(!document.hidden){ wake(); load(); } });
 S.br=ls('bf_dev_b')||'';   // الفرع بيتختار هنا بس (مش من لينك الربط)
-S.team=ls('bf_dev_team')||(ls('bf_dev_me')?[ls('bf_dev_me')]:[]); S.lastBy=ls('bf_dev_lastby')||''; S.pend=ls('bf_dev_pend')||{};
+S.team=ls('bf_dev_team')||(ls('bf_dev_me')?[ls('bf_dev_me')]:[]); S.lastBy=ls('bf_dev_lastby')||''; S.onlyOn=!!ls('bf_dev_only'); S.pend=ls('bf_dev_pend')||{};
 render();
 if(cfg()){ $('go').style.display='flex'; load(); loadPts(); }
 setInterval(function(){ if(cfg()) load(); },15000);

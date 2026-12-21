@@ -29,6 +29,16 @@ DOC = {"amgad": "د. أمجد خضر", "alaa": "د. آلاء حرفوش"}
 SKIP_ST = {"CANCELED", "CANCELLED", "NOSHOW", "NOTE"}
 
 
+
+def nm2(full):
+    """الاسم الثنائي (عبد/أبو/ال... بتتلزق في اللي بعدها)."""
+    w, out = (full or "").split(), []
+    while w and len(out) < 2:
+        t = w.pop(0)
+        if t in ("عبد", "ابو", "أبو", "abd", "Abd", "abo", "Abo", "Abu", "abu") and w: t += " " + w.pop(0)
+        out.append(t)
+    return " ".join(out)[:30]
+
 def which_doc(n):
     n = (n or "").lower()
     if "amgad" in n or "khedr" in n or "أمجد" in n: return "amgad"
@@ -68,7 +78,7 @@ def build(rows, now, arr=None):
                 p = x.get("patient") or {}
                 h = [h for h in {ph_hash(p.get("phoneNumber")), ph_hash(p.get("phoneNumber2"))} if h]
                 if h: pend.setdefault(qk, []).append({"id": str(x["id"]), "st": "pend", "h": h, "appt": hm(ts(x["start"])),
-                                                      "nm": (p.get("firstName") or "").split(" ")[0][:20],
+                                                      "nm": nm2(p.get("firstName")),
                                                       "ts": int(ts(x["start"]).timestamp() * 1000)})
             continue
         x = dict(x, _arr=arrival, _med=med, _scan=scan)
@@ -82,7 +92,7 @@ def build(rows, now, arr=None):
             st, chk, start, end = x.get("status"), x["_arr"], ts(x["start"]), ts(x["end"])
             dur = max(10, min(60, ((end - start).total_seconds() / 60) if (start and end) else 20))
             p = x.get("patient") or {}
-            o = {"n": i, "nm": (p.get("firstName") or "").split(" ")[0][:20], "appt": hm(start), "chk": hm(chk),
+            o = {"n": i, "nm": nm2(p.get("firstName")), "appt": hm(start), "chk": hm(chk),
                  "wm": max(0, int((now - chk).total_seconds() // 60)),
                  "h": [h for h in {ph_hash(p.get("phoneNumber")), ph_hash(p.get("phoneNumber2"))} if h],
                  "id": str(x["id"]), "_s": start, "_c": chk, "_d": dur, "_st": ts(x.get("started"))}

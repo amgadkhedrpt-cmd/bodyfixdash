@@ -29,10 +29,12 @@ def main():
         if st.get("open"): print("mz_alert: already sent"); return
         ok = send("🔑 جلسة Medicolize خلصت — الداشبورد واقف",
                   "الداشبورد مش قادر يسحب من Medicolize لأن الجلسة خلصت.\n\n"
-                  "من الكمبيوتر (Chrome اللي عليه الإضافة):\n"
+                  "من كمبيوتر العيادة: شغّل «BODYFIX-Medicolize» — هتفتح نافذة Chrome منفصلة «BODYFIX سحب» (للداشبورد بس، ما تدوسش فيها «خروج»):\n"
                   "1) ادخل Medicolize بنفسك + علّم Remember me\n"
                   "2) 🧩 ← BODYFIX - Medicolize ← انسخ الجلسة\n"
-                  "3) في GitHub: Run workflow ← الصق (Ctrl+V) ← Run workflow\n\n"
+                  "3) في GitHub: Run workflow ← الصق (Ctrl+V) ← Run workflow\n"
+                  "4) اقفل النافذة عادي (من غير خروج)\n\n"
+                  "مش في العيادة؟ ادخل على الكمبيوتر من موبايلك بـ Chrome Remote Desktop (remotedesktop.google.com/support) واعمل نفس الخطوات — الباسورد بتكتبه إنت.\n\n"
                   f"{WF}\n\n(الإيميل ده بيتبعت مرة واحدة لحد ما الجلسة ترجع)")
         if ok: json.dump({"open": now.strftime("%Y-%m-%d %H:%M")}, open(F, "w")); print("mz_alert: sent")
     elif mode == "ok":

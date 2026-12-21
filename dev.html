@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#00293b">
+<title>🛏️ الأجهزة — BODYFIX</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f9;font-family:Cairo,'Noto Sans Arabic',Tahoma,sans-serif;color:#00293b;-webkit-tap-highlight-color:transparent}
+.top{background:#00293b;color:#fff;padding:12px 14px;position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px}
+.top b{font-size:18px;flex:1}.top small{display:block;opacity:.75;font-size:12px;font-weight:400}
+.tb{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:10px;padding:7px 10px;font-weight:700;font-size:13px;font-family:inherit}
+.wrap{padding:10px 10px 90px;display:flex;flex-direction:column;gap:9px;max-width:560px;margin:auto}
+.c{border-radius:14px;padding:10px 12px;border:2px solid;display:flex;align-items:center;gap:10px;background:#fff}
+.g{border-color:#1fae6b;background:#effbf4}.y{border-color:#f0a500;background:#fff8e6}.r{border-color:#e0263c;background:#ffeef0}
+.e{border:2px dashed #c9d3dc;color:#8695a3;justify-content:space-between;cursor:pointer}
+.pn{min-width:46px;height:46px;border-radius:12px;background:#00293b;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;line-height:1.1}
+.pn b{font-size:18px}.e .pn{background:#c9d3dc}
+.inf{flex:1;font-size:13px;line-height:1.5;min-width:0}.inf b{font-size:16px}
+.t{font-size:24px;font-weight:800;text-align:center;line-height:1;min-width:52px}.t small{display:block;font-size:10px;font-weight:600}
+.g .t{color:#1fae6b}.y .t{color:#c98400}.r .t{color:#e0263c}
+.btn{background:#da2e80;color:#fff;border:0;border-radius:10px;padding:8px 10px;font-weight:700;font-size:13px;font-family:inherit;margin-top:5px}
+.plus{position:fixed;bottom:14px;left:14px;right:14px;max-width:532px;margin:auto;background:#01a3dd;color:#fff;text-align:center;padding:14px;border-radius:16px;font-weight:800;font-size:17px;border:0;font-family:inherit;box-shadow:0 4px 14px #0003}
+.sheet{position:fixed;inset:0;background:#fff;z-index:20;overflow:auto;display:none}
+.sheet .wrap{gap:6px}
+h4{margin:10px 2px 4px;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.ch{border:2px solid #d3dde6;border-radius:11px;padding:8px 11px;font-size:14px;font-weight:700;background:#fff;color:#00293b;font-family:inherit}
+.ch.on{background:#01a3dd;border-color:#01a3dd;color:#fff}
+.ch:disabled{opacity:.3}
+.ch small{display:block;font-weight:500;font-size:11px}
+input[type=text],input[type=number]{width:100%;border:2px solid #d3dde6;border-radius:11px;padding:10px;font-weight:600;font-size:15px;font-family:inherit}
+.al{position:fixed;inset:0;z-index:30;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:26px;gap:12px}
+.al .big{font-size:64px}.al h2{margin:0;font-size:28px}.al p{margin:0;font-size:18px;line-height:1.7}
+.al .ok{background:#fff;border:0;border-radius:16px;padding:16px 20px;font-weight:800;font-size:19px;font-family:inherit;width:90%;max-width:420px}
+.al .sm{font-size:13px;opacity:.9}
+.msg{background:#fff;border-radius:14px;padding:18px;text-align:center;line-height:1.8;font-size:15px}
+.note{font-size:12px;color:#64748b;text-align:center}
+.warn{background:#fff3cd;border:1px solid #f0a500;border-radius:10px;padding:8px;font-size:13px;text-align:center}
+</style></head><body>
+<div class="top"><b id="ttl">🛏️ الأجهزة<small id="sub"></small></b><button class="tb" id="brBtn" onclick="pickBr()"></button><button class="tb" onclick="settings()">⚙️</button></div>
+<div class="wrap" id="main"></div>
+<button class="plus" id="plus" onclick="openAdd()" style="display:none">+ ركّب جهاز</button>
+
+<div class="sheet" id="add"><div class="top"><b>+ ركّب جهاز<small>اختار وخلاص</small></b><button class="tb" onclick="closeAdd()">✕</button></div>
+<div class="wrap" id="addBody"></div></div>
+
+<div class="al" id="al" style="background:#e0263c"></div>
+<div class="al" id="go" style="background:#00293b;display:none"><div class="big">🛏️</div><h2>صفحة الأجهزة</h2>
+<p>دوس عشان الصوت والتنبيهات تشتغل<br><span class="sm">خلّي الصفحة مفتوحة والموبايل على الشاحن</span></p>
+<button class="ok" style="color:#00293b" onclick="unlock()">ابدأ الشغل ▶</button></div>
+
+<script>
+/* 🛏️ الأجهزة (موبايل المساعد / موبايل العيادة) — كل بارتيشن: المريض والجهاز وفاضل قد إيه.
+   التايمر بيتحسب على الموبايل نفسه وبيرن لما يخلص · التسجيل في المخزن الخاص (شيت جوجل الأساسي، days/<اليوم>/dev/…)
+   · لو اتأخر 3 دقايق من غير «فصلت» → الداشبورد بيرن عند المشرفة والمدير والاستقبال.
+   · أسامي المرضى (الاسم الثنائي) بتيجي من مخزن الدور الخاص (queue_live.py ← dv) ومش بتتكتب في الريبو. */
+var BRN={haram:'الهرم',dokki:'الدقي'};
+var DEVS=[['🧲','Magnetic',20],['🔦','Laser',20],['🦵','Compression',20],['⚡','Electro',20],['🔥','Hot packs',20],['❄️','Cryo',20]];   // كل جهاز 20 دقيقة (قرار أمجد)
+var MINS=[5,10,15,20,25,30];
+var OVER_MIN=3, RISK_EVERY=5;
+var BEDS_HARAM=['P1','P2','P3','P4','P5','P6','G1','G2','G3','P7','P8','P9','P10','P11','F1','F2','F3','F4','Recovery'];
+/* أسامي البارتيشنات: لستة أسامي (config/dev_cfg) — ولو رقم بس → 1..N */
+function bedList(br){ var v=S.beds[br]; if(v&&v.length&&typeof v!=='string') return v.map(String);
+  if(br==='haram') return BEDS_HARAM.slice(); var n=+v||6, L=[]; for(var i=1;i<=n;i++) L.push(String(i)); return L; }
+/* المسؤولين في الشيفت: أكتر من حد — كل تركيبة بيتسجل عليها مين ركّبها */
+function teamAsk(cur){ var t=prompt('أسامي المسؤولين عن الأجهزة في '+BRN[S.br]+' (ثابتة على كل الموبايلات) — افصل بينهم بـ «،»:',(cur||[]).join('، '));
+  if(t===null) return null; var L=t.split(/[،,]+|\s+و\s+|\s{2,}/).map(function(x){ return x.trim().slice(0,20); }).filter(Boolean);
+  if(L.length===1&&/\s/.test(L[0])&&L[0].split(/\s+/).length>2) L=L[0].split(/\s+/);
+  return L.length?L.slice(0,8):null; }
+function teamStr(){ return S.team.join(' · '); }
+/* أسامي المسؤولين ثابتة لكل فرع على كل الموبايلات: config/dev_cfg.teams[فرع] (مش على الموبايل) */
+function syncTeam(){ S.team=((S.teams||{})[S.br]||[]).slice(); }
+function saveCfg(mut){   // بيقرا آخر نسخة الأول وبيعدّل الجزء ده بس — عشان موبايلين ما يكتبوش فوق بعض
+  return store({action:'get',path:'config/dev_cfg'}).then(function(j){ var x=j&&j.doc; x=(x&&(x.data||x))||{}; mut(x); x.at=new Date().toISOString();
+    return store({action:'batch',items:[{path:'config/dev_cfg',data:x}]}).then(function(r){ if(r&&r.ok){ if(x.beds) S.beds=x.beds; S.teams=x.teams||{}; syncTeam(); render(); } return r; }); })
+    .catch(function(){ alert('ما اتحفظش — جرّب تاني'); }); }
+function teamFirst(){   // أول مرة للفرع: لو مفيش أسامي متسجلة للفرع → اسأل مرة واحدة
+  if(!S.cfgOk||!S.br||S.team.length||S.asked===S.br||!S.unlocked) return; S.asked=S.br;
+  var T=teamAsk(ls('bf_dev_team')||[]); if(T&&T.length) saveCfg(function(x){ x.teams=x.teams||{}; x.teams[S.br]=T; }); }
+/* الهرم متقسم عيادتين: عيادة 1 = P1–P6 + G1–G3 · عيادة 2 = P7 لحد Recovery (أي اسم تاني بيروح عيادة 2).
+   الموبايل بيختار عيادته (أو الكل) — الجرس بيرن لبارتيشنات عيادته بس. */
+var ZONE1_HARAM=['P1','P2','P3','P4','P5','P6','G1','G2','G3'];
+function zonesOf(br){ return br==='haram'?['عيادة 1','عيادة 2']:[]; }
+function zoneOf(b){ if(S.br!=='haram') return ''; return ZONE1_HARAM.indexOf(String(b).toUpperCase())>=0?'عيادة 1':'عيادة 2'; }
+function inZone(b){ return !S.zone||zoneOf(b)===S.zone; }
+function zoneA(){ var A=active(), o={}; Object.keys(A).forEach(function(b){ if(inZone(b)) o[b]=A[b]; }); return o; }
+function setZone(z){ S.zone=z; ls('bf_dev_zone_'+S.br,z); render(); }
+function pnBox(b){ return '<div class="pn">'+(b.length>3?'<b style="font-size:11px">':'<b>')+esc(b)+'</b></div>'; }
+var S={br:'', me:'', beds:{haram:BEDS_HARAM.slice(), dokki:6}, docs:{}, pend:{}, pts:[], loadT:0, err:'', sel:{}, ack:{}, rk:{}};
+function $(i){ return document.getElementById(i); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function hm(t){ var d=new Date(t); return d.toLocaleTimeString('en-GB',{timeZone:'Africa/Cairo',hour:'numeric',minute:'2-digit',hour12:true}).replace(/\s?[ap]m/i,''); }
+function day(){ var d=new Date(Date.now()-2*3600000); return d.toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'}); }   // اليوم بيقفل 2 بالليل
+function ls(k,v){ try{ if(v===undefined) return JSON.parse(localStorage.getItem(k)||'null'); localStorage.setItem(k,JSON.stringify(v)); }catch(e){ return null; } }
+
+/* 🔗 ربط الجهاز: نفس لينك ربط الداشبورد (#s=…&k=…&b=…) */
+(function(){ try{ var h=new URLSearchParams(location.hash.slice(1)); if(h.get('s')&&h.get('k')&&/^https:\/\/script\.google\.com\//.test(h.get('s'))){
+  localStorage.setItem('bf_sheet_cfg',JSON.stringify({url:h.get('s'),key:h.get('k')})); if(h.get('b')) localStorage.setItem('bf_branch',h.get('b'));
+  history.replaceState(null,'',location.pathname+location.search); } }catch(e){} })();
+function cfg(){ var c=ls('bf_sheet_cfg'); return c&&c.url&&c.key?c:null; }
+function post(url,b){ return fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)}).then(function(r){ return r.json(); }); }
+function store(b){ var c=cfg(); b.key=c.key; return post(c.url,b); }
+
+/* ---------- الداتا ---------- */
+function load(){
+  var c=cfg(); if(!c) return;
+  var d=day();
+  store({action:'list',prefix:'days/'+d+'/dev'}).then(function(j){
+    if(!j||!j.docs&&!j.ok){ S.err='ما قدرتش أقرا — بحاول تاني'; render(); return; }
+    var m={}; (j.docs||[]).forEach(function(x){ var id=String(x.path||'').split('/').pop(); if(x.data) m[id]=x.data; });
+    Object.keys(S.pend).forEach(function(id){ var p=S.pend[id]; if(!m[id]||(m[id].u||0)<(p.u||0)) m[id]=p; });
+    S.docs=m; S.loadT=Date.now(); S.err=''; S.day=d; render();
+  }).catch(function(){ S.err='مفيش نت — بحاول تاني'; render(); });
+  if(!S.cfgT||Date.now()-S.cfgT>60000){ S.cfgT=Date.now();
+    store({action:'get',path:'config/dev_cfg'}).then(function(j){ if(!j||(!j.ok&&!j.doc)) return; var x=j.doc; x=(x&&(x.data||x))||{};
+      if(x.beds) S.beds=x.beds; S.teams=x.teams||{}; S.cfgOk=1; syncTeam(); render(); teamFirst(); }).catch(function(){}); }
+}
+function loadPts(){
+  fetch('data/queue_cfg.json?'+Date.now(),{cache:'no-store'}).then(function(r){ return r.json(); }).then(function(q){
+    if(!q||!q.url) return; return post(q.url,{action:'staff',key:cfg().key}).then(function(j){
+      var dv=j&&j.ok&&j.q&&j.q.dv; S.pts=(dv&&dv[S.br])||[]; S.ptsAt=j&&j.q&&j.q.at; });
+  }).catch(function(){});
+}
+function save(id,data){
+  data.u=Date.now(); S.docs[id]=data; S.pend[id]=data; ls('bf_dev_pend',S.pend); render();
+  var it={path:'days/'+data.day+'/dev/'+id,data:data};
+  store({action:'batch',items:[it]}).then(function(j){ if(j&&j.ok){ if(S.pend[id]===data){ delete S.pend[id]; ls('bf_dev_pend',S.pend); } render(); } }).catch(function(){});
+}
+function retry(){ Object.keys(S.pend).forEach(function(id){ var d=S.pend[id];
+  store({action:'batch',items:[{path:'days/'+d.day+'/dev/'+id,data:d}]}).then(function(j){ if(j&&j.ok&&S.pend[id]===d){ delete S.pend[id]; ls('bf_dev_pend',S.pend); render(); } }).catch(function(){}); }); }
+
+/* البارتيشن ده عليه إيه دلوقتي (آخر واحد لسه ما اتفصلش) */
+function active(){
+  var a={}; Object.keys(S.docs).forEach(function(id){ var x=S.docs[id]; if(!x||x.br!==S.br||x.done||x.day!==day()) return;
+    if(!a[x.bed]||a[x.bed].t0<x.t0) a[x.bed]=Object.assign({id:id},x); }); return a;
+}
+
+/* ---------- الرسم ---------- */
+function render(){
+  var c=cfg();
+  if(!c){ $('main').innerHTML='<div class="msg">📵 الموبايل ده مش مربوط.<br>افتح عليه <b>لينك ربط الداشبورد</b> مرة واحدة (نفس اللينك اللي بيتبعت للسكرتيرة)، وبعدين افتح الصفحة دي تاني.</div>'; $('plus').style.display='none'; return; }
+  if(!S.br||S.picking){ pickBr(); return; }
+  $('brBtn').textContent=BRN[S.br]; $('sub').textContent=(S.team.length?'👥 '+teamStr():'')+' · '+hm(Date.now());
+  S.zone=zonesOf(S.br).indexOf(ls('bf_dev_zone_'+S.br))>=0?ls('bf_dev_zone_'+S.br):'';
+  var A=zoneA(), names=bedList(S.br).filter(inZone), now=Date.now(), h='', Z=zonesOf(S.br);
+  var nOn=Object.keys(A).length;
+  h+='<div class="chips" style="justify-content:center">'+(Z.length?[''].concat(Z).map(function(z){ return '<button class="ch'+(S.zone===z?' on':'')+'" onclick="setZone(\''+z+'\')">'+(z||'الكل')+'</button>'; }).join(''):'')+
+    '<button class="ch'+(S.onlyOn?' on':'')+'" style="'+(S.onlyOn?'background:#1fae6b;border-color:#1fae6b':'')+'" onclick="S.onlyOn=!S.onlyOn;ls(\'bf_dev_only\',S.onlyOn);render()">🟢 المتركّب بس ('+nOn+')</button></div>';
+  if(S.onlyOn&&!nOn) h+='<div class="msg">مفيش أجهزة متركّبة دلوقتي'+(S.zone?' في '+S.zone:'')+'</div>';
+  if(S.err) h+='<div class="warn">⚠️ '+esc(S.err)+'</div>';
+  if(Object.keys(S.pend).length) h+='<div class="warn">⏳ فيه حاجة ما اتحفظتش لسه — بتتبعت لوحدها</div>';
+  var L0=names.slice(); Object.keys(A).forEach(function(b){ if(L0.indexOf(b)<0) L0.push(b); });
+  // اللي عدّى وقته الأول، بعدين الأقرب يخلص، والفاضي في الآخر بالترتيب — ولو «الكل» في الهرم: كل عيادة لوحدها بعنوان
+  var groups=(!S.zone&&Z.length)?Z.map(function(z){ return {z:z, L:L0.filter(function(b){ return zoneOf(b)===z; })}; }):[{z:'',L:L0}];
+  groups.forEach(function(g){ var L=S.onlyOn?g.L.filter(function(b){ return A[b]; }):g.L; if(S.onlyOn&&!L.length) return;
+  L.sort(function(x,y){ var a=A[x],c=A[y]; if(!a&&!c) return L0.indexOf(x)-L0.indexOf(y); if(!a) return 1; if(!c) return -1; return a.end-c.end; });
+  if(g.z) h+='<h4 style="margin:8px 4px 0">🏥 '+g.z+' <span style="font-weight:500;font-size:12px;color:#64748b">('+g.L.filter(function(b){ return A[b]; }).length+' شغال من '+g.L.length+')</span></h4>';
+  L.forEach(function(b){ var x=A[b];
+    if(!x){ h+='<div class="c e" onclick="openAdd(\''+esc(b)+'\')">'+pnBox(b)+'<span>فاضي</span><span style="color:#01a3dd;font-weight:800">+ ركّب</span></div>'; return; }
+    var left=Math.ceil((x.end-now)/60000), cls=left<=0?'r':left<=2?'y':'g';
+    var tt=left<=0?'<div class="t">+'+(-left)+'<small>عدّى</small></div>':'<div class="t">'+left+'<small>دقيقة</small></div>';
+    h+='<div class="c '+cls+'">'+pnBox(b)+'<div class="inf"><b>'+esc(x.nm||'—')+'</b>'+(x.risk?' 🔴':'')+
+      '<br>'+esc(x.ic||'')+' '+esc(x.dev)+' · ركّب '+hm(x.t0)+(x.by?' · '+esc(x.by):'')+
+      (x.risk?'<br><span style="color:#e0263c;font-size:11px">طمّن عليه كل '+RISK_EVERY+' د</span>':'')+'</div>'+
+      '<div style="text-align:center">'+tt+'<button class="btn" onclick="doneBed(\''+x.id+'\')">فصلت ✓</button></div></div>';
+  }); });
+  h+='<div class="note">نسخة 9 · بيتحدّث كل 15 ثانية'+(S.loadT?' · آخر تحديث '+hm(S.loadT):'')+'</div>';
+  $('main').innerHTML=h; $('plus').style.display='block';
+  alarms(A);
+}
+
+/* ---------- التنبيهات ---------- */
+var AC=null, beepT=null;
+function beep(n){ try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); for(var i=0;i<(n||3);i++){ var o=AC.createOscillator(), g=AC.createGain(), t=AC.currentTime+i*0.35;
+  o.frequency.value=i%2?660:880; o.connect(g); g.connect(AC.destination); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.6,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+0.3); o.start(t); o.stop(t+0.32); } }catch(e){} }
+function alarms(A){
+  var now=Date.now(), over=null, risk=null;
+  Object.keys(A).forEach(function(b){ var x=A[b];
+    if(x.end<=now&&!S.ack[x.id+'|end']&&(!over||x.end<over.end)) over=x;
+    if(x.risk&&x.end>now){ var k=Math.floor((now-x.t0)/(RISK_EVERY*60000)); if(k>0&&(S.rk[x.id]||0)<k&&!risk) risk=Object.assign({k:k},x); } });
+  var el=$('al');
+  if(over){
+    el.style.background='#e0263c'; el.style.display='flex';
+    var key='e'+over.id; if(el.getAttribute('data-k')!==key){ el.setAttribute('data-k',key);
+      el.innerHTML='<div class="big">⏰</div><h2>'+esc(over.bed)+'</h2><p><b>'+esc(over.nm||'')+'</b><br>'+esc(over.ic||'')+' '+esc(over.dev)+' خلص</p>'+
+        '<button class="ok" style="color:#e0263c" onclick="doneBed(\''+over.id+'\')">فصلت واطمنت عليه ✓</button>'+
+        '<button class="ok" style="color:#e0263c;background:#ffd6dc;font-size:15px;padding:10px" onclick="snooze(\''+over.id+'\')">لسه — ذكّرني بعد دقيقة</button>'+
+        '<div class="sm">لو ما اتقفلش في '+OVER_MIN+' دقايق ← بيرن عند المشرفة ود. أمجد على الداشبورد</div>'; }
+    ring(true); return;
+  }
+  if(risk){
+    el.style.background='#c98400'; el.style.display='flex';
+    var k2='r'+risk.id+'|'+risk.k; if(el.getAttribute('data-k')!==k2){ el.setAttribute('data-k',k2);
+      el.innerHTML='<div class="big">👀</div><h2>'+esc(risk.bed)+'</h2><p><b>'+esc(risk.nm||'')+'</b> 🔴<br>طمّن عليه (الجلد والإحساس والجهاز)</p>'+
+        '<button class="ok" style="color:#c98400" onclick="riskOk(\''+risk.id+'\','+risk.k+')">اطمنت عليه ✓</button>'; beep(2); try{ navigator.vibrate&&navigator.vibrate([300,150,300]); }catch(e){} }
+    ring(false); return;
+  }
+  el.style.display='none'; el.setAttribute('data-k',''); ring(false);
+}
+function ring(on){
+  if(on&&!beepT){ beep(4); try{ navigator.vibrate&&navigator.vibrate([600,200,600,200,600]); }catch(e){}
+    beepT=setInterval(function(){ beep(4); try{ navigator.vibrate&&navigator.vibrate([600,200,600]); }catch(e){} },4000); }
+  if(!on&&beepT){ clearInterval(beepT); beepT=null; }
+}
+function snooze(id){ S.ack[id+'|end']=1; $('al').setAttribute('data-k',''); setTimeout(function(){ delete S.ack[id+'|end']; render(); },60000); render(); }
+function riskOk(id,k){ S.rk[id]=k; var x=S.docs[id]; if(x){ var c=Object.assign({},x); c.chk=(c.chk||[]).concat([{t:Date.now(),by:teamStr()}]); save(id,c); } $('al').setAttribute('data-k',''); render(); }
+function doneBed(id){ var x=S.docs[id]; if(!x) return; var c=Object.assign({},x); c.done={t:Date.now(),by:teamStr()}; save(id,c); $('al').setAttribute('data-k',''); }
+
+/* ---------- ركّب جهاز ---------- */
+function openAdd(bed){
+  S.sel={bed:bed||0, nm:'', d:'', dev:'', ic:'', min:20, risk:false, by:(S.team.length===1?S.team[0]:(S.team.indexOf(S.lastBy)>=0?S.lastBy:''))}; loadPts(); drawAdd(); $('add').style.display='block';
+  setTimeout(drawAdd,2500);
+}
+function closeAdd(){ $('add').style.display='none'; }
+function drawAdd(){
+  var A=active(), names=bedList(S.br).filter(inZone), s=S.sel, h='', busy={};
+  Object.keys(S.docs).forEach(function(id){ var x=S.docs[id]; if(x&&!x.done&&x.day===day()) busy[x.nm]=1; });
+  h+='<h4>البارتيشن</h4><div class="chips">'; names.forEach(function(b){ h+='<button class="ch'+(s.bed===b?' on':'')+'" '+(A[b]?'disabled':'')+' onclick="S.sel.bed=\''+esc(b)+'\';drawAdd()">'+esc(b)+'</button>'; }); h+='</div>';
+  h+='<h4>المريض <span style="font-weight:500;font-size:12px;color:#8695a3">(قبل الجلسة أو بعدها — اللي وصل الأول)</span></h4><div class="chips">';
+  var pts=S.pts.filter(function(p){ return !busy[p.nm]; });
+  pts.forEach(function(p,i){ h+='<button class="ch'+(s.nm===p.nm?' on':'')+'" onclick="pickPt('+i+')">'+esc(p.nm)+'<small>'+({done:'✅ خلّص جلسته · ',in:'🟢 في الجلسة · ',here:'📍 وصل · '}[p.k]||'لسه ما وصلش · ')+'جلسته '+esc(p.s)+(p.d?' · '+esc(p.d):'')+'</small></button>'; });
+  if(!pts.length) h+='<span class="note">'+(S.ptsAt?'مفيش مواعيد قريبة دلوقتي — اكتب الاسم':'لسه بيحمّل… أو اكتب الاسم')+'</span>';
+  h+='</div><input type="text" id="nmIn" placeholder="أو اكتب الاسم هنا" value="'+(pts.some(function(p){ return p.nm===s.nm; })?'':esc(s.nm))+'" oninput="S.sel.nm=this.value.trim();S.sel.d=\'\';upd()">';
+  h+='<h4>الجهاز</h4><div class="chips">'; DEVS.forEach(function(d,i){ h+='<button class="ch'+(s.dev===d[1]?' on':'')+'" onclick="pickDev('+i+')">'+d[0]+' '+d[1]+'</button>'; }); h+='</div>';
+  h+='<h4>المدة (دقيقة)</h4><div class="chips">'; MINS.forEach(function(m){ h+='<button class="ch'+(s.min===m?' on':'')+'" onclick="S.sel.min='+m+';drawAdd()">'+m+'</button>'; }); h+='</div>';
+  if(S.team.length>1){ h+='<h4>مين اللي ركّب؟</h4><div class="chips">'; S.team.forEach(function(t,i){ h+='<button class="ch'+(s.by===t?' on':'')+'" onclick="S.sel.by=S.team['+i+'];drawAdd()">'+esc(t)+'</button>'; }); h+='</div>'; }
+  h+='<label style="font-size:14px;margin-top:10px;display:flex;gap:8px;align-items:center"><input type="checkbox" '+(s.risk?'checked':'')+' onchange="S.sel.risk=this.checked" style="width:22px;height:22px"> 🔴 محتاج متابعة كل '+RISK_EVERY+' د (سكر / مش بيحس / كبير / أول مرة)</label>';
+  h+='<div style="height:80px"></div><button class="plus" id="goBtn" style="background:#da2e80" onclick="startBed()"></button>';
+  $('addBody').innerHTML=h; upd();
+}
+function upd(){ var s=S.sel, ok=s.bed&&s.nm&&s.dev&&s.min&&(S.team.length<2||s.by), b=$('goBtn'); if(!b) return;
+  b.style.opacity=ok?1:.45; b.textContent=ok?'▶ ابدأ — بيخلص '+hm(Date.now()+s.min*60000):'اختار البارتيشن والمريض والجهاز والمدة'+(S.team.length>1?' ومين ركّب':''); }
+function pickPt(i){ var pts=S.pts.filter(function(p){ return true; }); var busy={}; Object.keys(S.docs).forEach(function(id){ var x=S.docs[id]; if(x&&!x.done&&x.day===day()) busy[x.nm]=1; });
+  pts=pts.filter(function(p){ return !busy[p.nm]; }); var p=pts[i]; if(!p) return; S.sel.nm=p.nm; S.sel.d=p.d||''; S.sel.aid=p.id; drawAdd(); }
+function pickDev(i){ var d=DEVS[i]; S.sel.dev=d[1]; S.sel.ic=d[0]; S.sel.min=d[2]; drawAdd(); }
+function startBed(){
+  var s=S.sel; if(!(s.bed&&s.nm&&s.dev&&s.min&&(S.team.length<2||s.by))) return;
+  if(active()[s.bed]){ alert('البارتيشن ده لسه عليه جهاز — اختار غيره'); return; }
+  var t0=Date.now(), id=S.br+'_'+String(s.bed).replace(/[^A-Za-z0-9]/g,'')+'_'+t0;
+  save(id,{day:day(), br:S.br, bed:s.bed, nm:s.nm.slice(0,40), doc:s.d||'', aid:s.aid||'', dev:s.dev, ic:s.ic, min:s.min, t0:t0, end:t0+s.min*60000, risk:!!s.risk, by:s.by||teamStr()}); if(s.by){ S.lastBy=s.by; ls('bf_dev_lastby',s.by); }
+  closeAdd();
+}
+
+/* ---------- إعدادات ---------- */
+function pickBr(){ S.picking=1;
+  $('main').innerHTML='<div class="msg"><b>الموبايل ده في أنهي فرع؟</b><br><br><button class="ch" style="font-size:20px;padding:14px 26px" onclick="setBr(\'haram\')">الهرم</button> &nbsp; <button class="ch" style="font-size:20px;padding:14px 26px" onclick="setBr(\'dokki\')">الدقي</button></div>';
+  $('plus').style.display='none';
+}
+function setBr(b){ S.picking=0; S.br=b; syncTeam(); setTimeout(teamFirst,300); ls('bf_dev_b',b); S.pts=[]; loadPts(); render(); }
+function settings(){
+  var T=teamAsk(S.team), br=S.br;
+  var cur=bedList(br).join(' '), n=prompt('أسامي البارتيشنات في '+BRN[br]+' (بينهم مسافة):',cur), L=null;
+  if(n!==null&&n.trim()&&n.trim()!==cur){ L=n.trim().split(/[\s,،]+/).filter(Boolean).slice(0,40); if(!L.length) L=null; }
+  if(T||L) saveCfg(function(x){ if(T){ x.teams=x.teams||{}; x.teams[br]=T; } if(L){ x.beds=x.beds||{}; x.beds[br]=L; } });
+  render();
+}
+
+/* ---------- تشغيل ---------- */
+var WL=null;
+function wake(){ try{ if(navigator.wakeLock&&!document.hidden) navigator.wakeLock.request('screen').then(function(w){ WL=w; }).catch(function(){}); }catch(e){} }
+function unlock(){ try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); AC.resume&&AC.resume(); beep(1); }catch(e){}
+  $('go').style.display='none'; wake();
+  S.unlocked=1; teamFirst();
+  render(); }
+document.addEventListener('visibilitychange',function(){ if(!document.hidden){ wake(); load(); } });
+S.br=ls('bf_dev_b')||'';   // الفرع بيتختار هنا بس (مش من لينك الربط)
+S.teams={}; S.team=[]; S.lastBy=ls('bf_dev_lastby')||''; S.onlyOn=!!ls('bf_dev_only'); S.pend=ls('bf_dev_pend')||{};
+render();
+if(cfg()){ $('go').style.display='flex'; load(); loadPts(); }
+setInterval(function(){ if(cfg()) load(); },15000);
+setInterval(function(){ if(cfg()) loadPts(); },60000);
+setInterval(function(){ if(cfg()&&Object.keys(S.pend).length) retry(); },20000);
+setInterval(function(){ if(!S.br||!cfg()||S.picking) return; if($('add').style.display==='block') alarms(zoneA()); else render(); },1000);
+</script>
+</body></html>

@@ -126,6 +126,37 @@ def build(rows, now, arr=None):
     return queues
 
 
+
+def devlist(rows, now):
+    """🛏️ الأجهزة: لكل فرع، المرضى اللي ممكن يتركّبلهم جهاز دلوقتي — عشان المساعد يختار من موبايل الأجهزة (dev.html).
+    الجهاز بيتركّب قبل الجلسة (المريض بييجي بدري لحد ساعة) أو بعدها: جلسته تبدأ في خلال ساعة وربع، أو شغالة،
+    أو خلصت من ساعة ونص أو أقل. اللي وصل (Check In) / جوه / خلّص الأول، وبعدين الأقرب لدلوقتي. الاسم الثنائي في المخزن الخاص بس."""
+    out = {}
+    for x in rows:
+        br = BR.get((x.get("branch") or {}).get("name", ""))
+        if not br or x.get("status") in SKIP_ST or x.get("type") in ALAA_T: continue
+        s, e = ts(x.get("start")), ts(x.get("end"))
+        if not s or not e: continue
+        if s > now + timedelta(minutes=75) or e < now - timedelta(minutes=90): continue
+        p = x.get("patient") or {}
+        nm = nm2(p)
+        if not nm: continue
+        st = x.get("status")
+        k = ("done" if st == "COMPLETED" or x.get("ended") else "in" if st == "INPROGRESS" else
+             "here" if x.get("checked") else "done" if e <= now else "")
+        d = " ".join(str((x.get("doctor") or {}).get("name") or "").split()[:2])[:24]
+        out.setdefault(br, []).append({"nm": nm, "d": d, "s": hm(s), "e": hm(e), "id": str(x["id"]), "k": k,
+                                       "_o": (0 if k else 1, abs((s - now).total_seconds()))})
+    for br, L in out.items():
+        L.sort(key=lambda o: o["_o"])
+        seen, keep = set(), []
+        for o in L:
+            if o["nm"] in seen: continue
+            seen.add(o["nm"]); o.pop("_o"); keep.append(o)
+        out[br] = keep[:25]
+    return out
+
+
 def main():
     T0 = time.time()
     cfg = {}
@@ -177,8 +208,9 @@ def main():
                 req = U.Request(url, data=json.dumps({"action": "arr", "key": KEY}).encode(), headers={"Content-Type": "text/plain;charset=utf-8"})
                 ja = json.loads(U.urlopen(req, timeout=60).read())
                 if not ja.get("ok"): raise RuntimeError("store rejected arr: " + str(ja.get("err") or "")[:60])
-                data = {"at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "date": day, "queues": build(rows, now, ja.get("a") or {})}
-                body = json.dumps(data["queues"], ensure_ascii=False, sort_keys=True)
+                data = {"at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "date": day, "queues": build(rows, now, ja.get("a") or {}),
+                        "dv": devlist(rows, now)}
+                body = json.dumps([data["queues"], data["dv"]], ensure_ascii=False, sort_keys=True)
                 if body != last_sent or time.time() - last_t > 120:      # نبض كل دقيقتين حتى لو مفيش جديد
                     req = U.Request(url, data=json.dumps({"action": "push", "key": KEY, "data": data}, ensure_ascii=False).encode(),
                                     headers={"Content-Type": "text/plain;charset=utf-8"})

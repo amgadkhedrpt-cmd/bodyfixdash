@@ -308,6 +308,7 @@ padding:7px 11px;font-family:'Cairo',sans-serif;font-size:.74rem;color:var(--txt
     <div class="hs"><div class="v" id="h-exp" style="color:var(--r)">–</div><div class="l">تنبيه</div></div>
   </div>
 </header>
+<div id="mzs-banner" style="display:none;position:relative;z-index:200"></div>
 <div id="colbar" style="display:none;position:sticky;z-index:199;background:rgba(7,13,26,.97);border-bottom:2px solid #2a3360;box-shadow:0 4px 10px rgba(0,0,0,.35);padding:6px 10px"></div>
 <div id="bf-stale" style="display:none;margin:8px 16px 0;font-size:.72rem;font-weight:800;padding:9px 12px;border-radius:9px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.45);color:#fca5a5"></div>
 <div id="bf-sync-msg" style="display:none;margin:8px 16px 0;font-size:.7rem;font-weight:700;padding:7px 12px;border-radius:9px;background:rgba(6,182,212,.1);border:1px solid rgba(6,182,212,.3);color:var(--txt)"></div>
@@ -17739,35 +17740,26 @@ function wlRender(){
   var fmtR=function(hs){ var out=[], i=0; while(i<hs.length){ var j=i; while(j+1<hs.length&&hs[j+1]===hs[j]+1) j++;
       var a=hs[i], b=hs[j], sa=a>=12?'م':'ص', sb=b>=12?'م':'ص';
       out.push(i===j?fmtH(a):((a%12||12)+(sa===sb?'':sa)+'–'+fmtH(b))); i=j+1; } return out.join('، '); };
-  var html='', any=false, shownG={};
-  [['M','👨 رجالة','var(--male)','دكتور'],['F','👩 ستات','var(--fem)','دكتورة']].forEach(function(g){
-    var w=wait[g[0]], f=free[g[0]]; if(!w.length||!f.length) return; any=true; shownG[g[0]]=1;
-    w.sort(function(a,b){ return a.h-b.h||a.m-b.m; });
-    html+='<div style="margin-top:6px"><b style="color:'+g[2]+'">'+g[1]+' — ويتنج ('+w.length+'):</b> '+
-      w.map(function(x){ return '<bdi>'+fmtH(x.h)+(x.m?':'+String(x.m).padStart(2,'0'):'')+' عند <bdi>'+x.doc+'</bdi></bdi>'; }).join(' · ')+
-      '<br><span style="color:var(--g);font-weight:700">🔓 فاضي:</span> '+
-      f.map(function(x){ return '<bdi><bdi>'+x.doc+'</bdi> ('+x.hs.map(function(h){ return fmtH(h)+fhNote(x,h); }).join('، ')+')</bdi>'; }).join(' · ')+'</div>';
-  });
-  /* 🟢 دكاترة فاضيين ومفيش ويتنج يتسكّن عندهم (أو مفيش ويتنج خالص) — مختصر */
-  var gl='';
-  [['M','👨','var(--male)'],['F','👩','var(--fem)']].forEach(function(g){
-    if(shownG[g[0]]||!free[g[0]].length) return;
-    gl+='<div style="margin-top:4px"><b style="color:'+g[2]+'">'+g[1]+'</b> '+free[g[0]].map(function(x){ return '<bdi><bdi>'+x.doc+'</bdi> <b>'+fmtR(x.hs.filter(function(h){ return !x.part[h]; }))+'</b>'+x.hs.filter(function(h){ return x.part[h]; }).map(function(h){ return ' <b>'+fmtH(h)+'</b>'+fhNote(x,h); }).join('')+'</bdi>'; }).join(' · ')+'</div>';
+  /* الويتنج والفاضيين بيظهروا في كل الأحوال (قرار أمجد 20/12) — كل نوع (رجالة/ستات) سطرين: ويتنج + فاضي */
+  var html='', nW=0, nF=0;
+  [['M','👨 رجالة','var(--male)'],['F','👩 ستات','var(--fem)']].forEach(function(g){
+    var w=wait[g[0]].slice().sort(function(a,b){ return a.h-b.h||a.m-b.m; }), f=free[g[0]];
+    nW+=w.length; nF+=f.length;
+    html+='<div style="margin-top:6px"><b style="color:'+g[2]+'">'+g[1]+'</b><br>'+
+      '<span style="font-weight:700;color:'+(w.length?'#f59e0b':'var(--mute)')+'">⏳ ويتنج'+(w.length?' ('+w.length+')':'')+':</span> '+
+      (w.length?w.map(function(x){ return '<bdi>'+fmtH(x.h)+(x.m?':'+String(x.m).padStart(2,'0'):'')+' عند <bdi>'+x.doc+'</bdi></bdi>'; }).join(' · '):'<span style="color:var(--mute)">مفيش</span>')+
+      '<br><span style="font-weight:700;color:'+(f.length?'var(--g)':'var(--mute)')+'">🔓 فاضي:</span> '+
+      (f.length?f.map(function(x){ return '<bdi><bdi>'+x.doc+'</bdi> <b>'+fmtR(x.hs.filter(function(h){ return !x.part[h]; }))+'</b>'+x.hs.filter(function(h){ return x.part[h]; }).map(function(h){ return ' <b>'+fmtH(h)+'</b>'+fhNote(x,h); }).join('')+'</bdi>'; }).join(' · '):'<span style="color:var(--mute)">مفيش حد فاضي باقي النهارده</span>')+
+      '</div>';
   });
   var at=new Date(d.at), atT=at.getHours()+':'+String(at.getMinutes()).padStart(2,'0'), brT=(CURRENT_BRANCH==='haram'?'الهرم':'الدقي');
-  var gBox=function(head,tail){ return '<div style="margin-top:'+(any?'6px':'0')+';padding:8px 11px;border-radius:9px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.4)">'+head+gl+tail+'</div>'; };
-  if(!any){
-    if(!gl){ el.style.display='none'; return; }
-    el.style.background='transparent'; el.style.border='0'; el.style.padding='0';
-    el.innerHTML=gBox('<div style="font-weight:800;font-size:.74rem">🔓 دكاترة فاضيين النهارده — '+brT+' <span style="font-weight:400;font-size:.58rem;color:var(--mute)">(من Medicolize الساعة '+atT+')</span></div>',
-      '<div style="font-size:.58rem;color:var(--mute);margin-top:5px">املي الفاضي: مالهمش ميعاد جاي · ويتنج بكره · حد عايز يقدّم ميعاده.</div>');
-    el.style.display='block'; return;
-  }
+  var col=nW&&nF?'245,158,11':(nW?'239,68,68':(nF?'16,185,129':'148,163,184'));
+  var head=nW&&nF?'🔔 فيه ويتنج وفيه دكاترة فاضيين':(nW?'🔴 فيه ويتنج ومفيش دكتور فاضي':(nF?'🔓 دكاترة فاضيين النهارده':'✅ مفيش ويتنج ومفيش حد فاضي'));
+  var tip=nW&&nF?'سكّني الويتنج في الفاضي: أي راجل مع أي دكتور فاضي، وأي ست مع أي دكتورة فاضية.':(nW?'لو حد كنسل كلّمي الويتنج على طول.':(nF?'املي الفاضي: مالهمش ميعاد جاي · ويتنج بكره · حد عايز يقدّم ميعاده.':''));
   el.style.background='transparent'; el.style.border='0'; el.style.padding='0';
-  el.innerHTML='<div style="padding:9px 12px;border-radius:9px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.45)"><div style="font-weight:800;font-size:.74rem">🔔 فيه ويتنج وفيه دكاترة فاضيين — '+(CURRENT_BRANCH==='haram'?'الهرم':'الدقي')+
-    ' <span style="font-weight:400;font-size:.58rem;color:var(--mute)">(من Medicolize الساعة '+at.getHours()+':'+String(at.getMinutes()).padStart(2,'0')+')</span></div>'+html+
-    '<div style="font-size:.58rem;color:var(--mute);margin-top:5px">سكّني الويتنج في الفاضي: أي راجل مع أي دكتور فاضي، وأي ست مع أي دكتورة فاضية.</div></div>'+
-    (gl?gBox('<b style="font-size:.66rem">🔓 فاضي كمان:</b>',''):'');
+  el.innerHTML='<div style="padding:9px 12px;border-radius:9px;background:rgba('+col+',.1);border:1px solid rgba('+col+',.45)"><div style="font-weight:800;font-size:.74rem">'+head+' — '+brT+
+    ' <span style="font-weight:400;font-size:.58rem;color:var(--mute)">(من Medicolize الساعة '+atT+')</span></div>'+html+
+    (tip?'<div style="font-size:.58rem;color:var(--mute);margin-top:5px">'+tip+'</div>':'')+'</div>';
   el.style.display='block';
 }
 setTimeout(wlLoad,4000);
@@ -17833,7 +17825,7 @@ function qdRender(){
   var h='<div style="background:var(--card,#fff);color:var(--txt,#111);border-radius:16px;max-width:640px;width:100%;padding:18px 18px 12px;direction:rtl">'+
     '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="font-size:18px">🎫 الدور'+(br?' — '+QD_BR[br]:'')+'</b>'+
     '<button onclick="QD.open=false;document.getElementById(\'qd-modal\').style.display=\'none\'" style="border:0;background:none;font-size:22px;cursor:pointer;color:inherit">✕</button></div>'+
-    '<div style="font-size:12px;opacity:.7;margin-bottom:10px">'+(QD.err==='unauthorized'?'⚠️ مفتاح مخزن الدور مش مظبوط':QD.err?'⚠️ مش قادرين نوصل لمخزن الدور':(age>=4?'⚠️ آخر تحديث من '+age+' دقيقة — بنشغّل التحديث':'📅 الداتا من تحديث الساعة '+new Date(d.q.at).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})))+
+    '<div style="font-size:12px;opacity:.7;margin-bottom:10px">'+((typeof MZS!=='undefined'&&MZS.a&&MZS.a.open)?'<span style="color:#ef4444;font-weight:800">🔴 Medicolize واقف من الساعة '+String(MZS.a.open).slice(11)+' — الأسامي والوصول مش بيتحدثوا، اتأكدوا من Medicolize نفسه</span>':QD.err==='unauthorized'?'⚠️ مفتاح مخزن الدور مش مظبوط':QD.err?'⚠️ مش قادرين نوصل لمخزن الدور':(age>=4?'⚠️ آخر تحديث من '+age+' دقيقة — بنشغّل التحديث':'📅 الداتا من تحديث الساعة '+new Date(d.q.at).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})))+
     ' · اللي وصل بالسكان بيظهر 🟡 لحد ما يتعمله Check In على Medicolize</div>';
   keys.forEach(function(k){
     var q=qs[k]; var dd=k.split('|'), items=q&&q.items||[], cl=calls[k];
@@ -18267,6 +18259,79 @@ setTimeout(mkTabVis,1500);
 // لما المدير يقفل كارت من جوه «مكتبي» (أو الخطة تتحدث) → الأرقام تتحسب تاني لو التابة مفتوحة
 var MK_BUSY=false, MK_PRT=0;
 try{ var _mkPR=planRender; planRender=function(){ var r=_mkPR.apply(this,arguments); if(!MK_BUSY){ clearTimeout(MK_PRT); MK_PRT=setTimeout(function(){ try{ if(mkActive()) mkRender(); }catch(e){} },400); } return r; }; }catch(e){}
+</script>
+<script>
+/* 🔑 حالة جلسة Medicolize (قرار أمجد 20/12):
+   🔴 شريط أحمر كبير فوق في كل التابات وعلى كل الأجهزة لما الجلسة تخلص (data/mz_alert.json → open، بيكتبه mz_alert.py) — بيختفي لوحده لما ترجع.
+   🟠 للمدير بس: تذكير لما الجلسة يعدّي عليها 4 أيام (data/mz_session.json → at، بيكتبه mz_session.yml لما تتجدد). */
+var MZS={a:null,s:null}, MZS_WF='https://github.com/amgadkhedrpt-cmd/bodyfixdash/actions/workflows/mz_session.yml', MZS_DAYS=4;
+function mzsT(s){ var d=new Date(String(s||'').replace(' ','T')+':00+02:00'); return isNaN(d)?null:d; }
+function mzsLoad(){
+  var bases=(typeof MED_URLS!=='undefined'?MED_URLS:[]).map(function(u){ return u.summary.replace(/summary\.json$/,''); });
+  if(!bases.length) bases=['./'];
+  var get=function(f,k,cb){ (function next(i){ if(i>=bases.length){ cb(); return; }
+    fetch(bases[i]+'data/'+f+'?t='+Date.now(),{cache:'no-store'}).then(function(r){ if(!r.ok) throw 0; return r.json(); })
+      .then(function(j){ MZS[k]=j||{}; cb(); }).catch(function(){ next(i+1); }); })(0); };
+  get('mz_alert.json','a',function(){ get('mz_session.json','s',mzsRender); });
+}
+function mzsMgr(){ try{ if(typeof planRoleAdmin==='function') return planRoleAdmin(); return localStorage.getItem('bfMgr')==='1'; }catch(e){ return false; } }
+function mzsRender(){
+  var el=document.getElementById('mzs-banner'); if(!el) return;
+  var mgr=mzsMgr(), open=MZS.a&&MZS.a.open, ren=MZS.s&&mzsT(MZS.s.at);
+  var age=ren?(Date.now()-ren.getTime())/864e5:null;
+  var steps='<div style="margin-top:6px;font-size:.66rem;line-height:1.7">1) افتح Medicolize في Chrome العادي وادخل + علّم <b>Remember me</b><br>2) 🧩 دوس إضافة <b>BODYFIX - Medicolize</b> ← انسخ الجلسة<br>3) افتح الزرار ده ← <b>Run workflow</b> ← الصق (Ctrl+V) ← <b>Run workflow</b></div>'+
+    '<a href="'+MZS_WF+'" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;padding:6px 14px;border-radius:8px;background:#fff;color:#111;font-weight:800;text-decoration:none">🔑 جدّد الجلسة</a>';
+  if(open){
+    el.innerHTML='<div style="background:#b91c1c;color:#fff;padding:12px 16px;border-bottom:3px solid #7f1d1d;text-align:center">'+
+      '<div style="font-size:1.05rem;font-weight:900">🔴 Medicolize واقف من الساعة '+String(open).slice(11)+' — الداتا مش بتتحدث</div>'+
+      '<div style="font-size:.74rem;margin-top:3px">الدور · الويتنج · المواعيد · خطة اليوم — شوفوا Medicolize نفسه لحد ما يرجع</div>'+
+      (mgr?'<div style="text-align:right;display:inline-block">'+steps+'</div>':'')+'</div>';
+    el.style.display='block'; return;
+  }
+  if(mgr&&age!==null&&age>=MZS_DAYS){
+    el.innerHTML='<div style="background:#c2410c;color:#fff;padding:10px 16px;border-bottom:2px solid #7c2d12;text-align:center">'+
+      '<div style="font-size:.9rem;font-weight:900">🔑 جلسة Medicolize عمرها '+Math.floor(age)+' أيام — جددها قبل ما تخلص</div>'+
+      '<div style="text-align:right;display:inline-block">'+steps+'</div></div>';
+    el.style.display='block'; return;
+  }
+  el.style.display='none'; el.innerHTML='';
+}
+setTimeout(mzsLoad,3000);
+setInterval(mzsLoad,2*60*1000);
+</script>
+<script>
+/* 🛏️ الأجهزة — تنبيه التأخير (dev.html): لو جهاز خلص وقته وعدّى عليه 3 دقايق ومحدش داس «فصلت» على موبايل الأجهزة
+   → شريط أحمر فوق + جرس على أي جهاز مربوط فاتح الداشبورد (المشرفة / المدير / الاستقبال). كل دقيقة، والصفحة قدامك بس. */
+var DVA={t:0, seen:{}, list:[]};
+function dvaDay(){ var d=new Date(Date.now()-2*3600000); return d.toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'}); }
+function dvaTick(){
+  if(navigator.webdriver) return; var c=bfSheetCfg(); if(!c||!c.url||!c.key||bfHidden()) return;
+  if(Date.now()-DVA.t<55000) return; DVA.t=Date.now();
+  fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'list',prefix:'days/'+dvaDay()+'/dev',key:c.key})})
+    .then(function(r){ return r.json(); }).then(function(j){
+      var cur={}, now=Date.now();
+      ((j&&j.docs)||[]).forEach(function(x){ var d=x.data; if(!d||d.done||!d.end) return; var k=d.br+'|'+d.bed;
+        if(!cur[k]||cur[k].t0<d.t0) cur[k]=d; });
+      DVA.list=Object.keys(cur).map(function(k){ return cur[k]; }).filter(function(d){ return now-d.end>=3*60000; })
+        .sort(function(a,b){ return a.end-b.end; });
+      dvaDraw();
+    }).catch(function(){});
+}
+function dvaDraw(){
+  var el=document.getElementById('dva-bar');
+  if(!DVA.list.length){ if(el) el.style.display='none'; return; }
+  if(!el){ el=document.createElement('div'); el.id='dva-bar';
+    el.style.cssText='position:fixed;top:0;left:0;right:0;z-index:950;background:#e0263c;color:#fff;font-family:inherit;font-size:15px;font-weight:700;padding:8px 12px;text-align:center;box-shadow:0 3px 12px rgba(0,0,0,.3);line-height:1.7';
+    document.body.appendChild(el); }
+  var BRN={haram:'الهرم',dokki:'الدقي'}, now=Date.now(), nw=false;
+  el.innerHTML=DVA.list.map(function(d){ var k=d.br+'|'+d.bed+'|'+d.t0; if(!DVA.seen[k]){ DVA.seen[k]=1; nw=true; }
+    return '🛏️ '+(BRN[d.br]||'')+' · '+qdEsc(d.bed)+' — '+qdEsc(d.nm||'')+' — '+qdEsc(d.dev||'')+' خلص من '+Math.round((now-d.end)/60000)+' د ومحدش فصله'; }).join('<br>')+
+    '<div style="font-size:12px;font-weight:400;opacity:.9">ابعتي حد للمريض دلوقتي · بيختفي لما المساعد يدوس «فصلت» على موبايل الأجهزة</div>';
+  el.style.display='block';
+  if(nw){ try{ var A=new (window.AudioContext||window.webkitAudioContext)(); for(var i=0;i<4;i++){ var o=A.createOscillator(), g=A.createGain(), t=A.currentTime+i*0.35;
+    o.frequency.value=i%2?660:880; o.connect(g); g.connect(A.destination); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.5,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+0.3); o.start(t); o.stop(t+0.32); } }catch(e){} }
+}
+setTimeout(function(){ dvaTick(); setInterval(dvaTick,10000); },12000);
 </script>
 </body>
 </html>

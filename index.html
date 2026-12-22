@@ -18327,8 +18327,12 @@ function dvaTick(){
   fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'list',prefix:'days/'+dvaDay()+'/dev',key:c.key})})
     .then(function(r){ return r.json(); }).then(function(j){
       var cur={}, now=Date.now();
-      ((j&&j.docs)||[]).forEach(function(x){ var d=x.data; if(!d||d.done||!d.end||DVA.closed[x.path]) return; var k=d.br+'|'+d.bed;
-        if(!cur[k]||cur[k].t0<d.t0) cur[k]=Object.assign({_p:x.path},d); });
+      var all={};
+      ((j&&j.docs)||[]).forEach(function(x){ var d=x.data; if(!d||d.done||!d.end) return;
+        var pth='days/'+(d.day||dvaDay())+'/dev/'+String(x.path||'').split('/').pop();   // نفس المسار اللي موبايل الأجهزة بيكتب عليه
+        if(DVA.closed[pth]) return; var k=d.br+'|'+d.bed; (all[k]=all[k]||[]).push({p:pth, d:d});
+        if(!cur[k]||cur[k].t0<d.t0) cur[k]=Object.assign({_p:pth},d); });
+      Object.keys(cur).forEach(function(k){ cur[k]._all=all[k]; });   // تركيبات قديمة مفتوحة على نفس البارتيشن بتتقفل معاها (كانت بتظهر تاني بعد ما تقفل الأحدث)
       DVA.list=Object.keys(cur).map(function(k){ return cur[k]; }).filter(function(d){ return now-d.end>=3*60000; })
         .sort(function(a,b){ return a.end-b.end; });
       dvaDraw();
@@ -18353,11 +18357,12 @@ function dvaDraw(){
 /* ✓ اتفصل من الداشبورد: نفس «فصلت» اللي على موبايل الأجهزة (done على التركيبة في المخزن الأساسي) — لو المساعد نسي أو موبايله على عيادة / فرع تاني */
 function dvaDone(i){ var d=DVA.list[i], c=bfSheetCfg(); if(!d||!d._p||!c||!c.url||!c.key) return;
   if(!confirm('اتأكدتي إن '+(d.nm||'المريض')+' اتفصل من '+(d.dev||'الجهاز')+' ('+d.bed+')؟')) return;
-  var x=Object.assign({},d); delete x._p; x.done={t:Date.now(), by:(typeof PLAN_ME!=='undefined'&&PLAN_ME?PLAN_ME:'الداشبورد')+' (من الداشبورد)'}; x.u=Date.now();
-  DVA.closed[d._p]=1; DVA.list.splice(i,1); dvaDraw();
-  fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'batch',items:[{path:d._p,data:x}],key:c.key})})
-    .then(function(r){ return r.json(); }).then(function(j){ if(!(j&&j.ok)) throw 0; })
-    .catch(function(){ delete DVA.closed[d._p]; DVA.t=0; alert('⚠️ ما اتحفظش — جرّبي تاني'); dvaTick(); }); }
+  var by=(typeof PLAN_ME!=='undefined'&&PLAN_ME?PLAN_ME:'الداشبورد')+' (من الداشبورد)', now=Date.now();
+  var items=(d._all||[{p:d._p, d:d}]).map(function(o){ var x=Object.assign({},o.d); delete x._p; delete x._all; x.done={t:now, by:by}; x.u=now; return {path:o.p, data:x}; });
+  items.forEach(function(it){ DVA.closed[it.path]=1; }); DVA.list.splice(i,1); dvaDraw();
+  fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'batch',items:items,key:c.key})})
+    .then(function(r){ return r.json(); }).then(function(j){ if(!(j&&j.ok)) throw new Error('رد المخزن: '+JSON.stringify(j).slice(0,120)); setTimeout(function(){ DVA.t=0; dvaTick(); },3000); })
+    .catch(function(e){ items.forEach(function(it){ delete DVA.closed[it.path]; }); DVA.t=0; alert('⚠️ ما اتحفظش — جرّبي تاني\n('+((e&&e.message)||e)+')\n'+items.map(function(it){ return it.path; }).join('\n')); dvaTick(); }); }
 setTimeout(function(){ dvaTick(); setInterval(dvaTick,10000); },12000);
 </script>
 </body>

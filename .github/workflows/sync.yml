@@ -86,7 +86,10 @@ jobs:
           GMAIL_APP_PASS:  ${{ secrets.GMAIL_APP_PASS }}
         run: |
           if [ "${{ steps.dash.outcome }}" = "success" ]; then python mz_alert.py ok; exit 0; fi
-          grep -q "Saved session reused" /tmp/scraper.log 2>/dev/null && exit 0
+          # جلسة قديمة اتفتحت بس Medicolize رجّعه لصفحة الدخول = الجلسة خلصت برضه
+          if ! grep -q "لسه على صفحة الدخول" /tmp/scraper.log 2>/dev/null; then
+            grep -q "Saved session reused" /tmp/scraper.log 2>/dev/null && exit 0
+          fi
           grep -q "Opening login page" /tmp/scraper.log 2>/dev/null || exit 0
           python mz_alert.py fail
           git config user.name  "github-actions[bot]"

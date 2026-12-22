@@ -13854,7 +13854,12 @@ function planPendRetry(now){
     if(qi>=ids.length&&!run) fin(); };
   pump();
 }
+/* حفظ السيستم (المترحّل / اللي السيستم قفله / اللي اختفى) بيتحسب تاني لوحده كل شوية على كل جهاز —
+   ما يدخلش «ما اتحفظتش»: كل جهاز بيحسبه بشكل مختلف شوية فما كانش بيتطابق مع الشيت أبداً والشريط ما بيختفيش (22/12) */
+var PLAN_SYS_KEY=/^(PLAN\|(past|autod|vanish)\||PLANSUM\|)/;
+try{ var _sp=0; Object.keys(PLAN_PEND).forEach(function(id){ if(PLAN_SYS_KEY.test(id)){ delete PLAN_PEND[id]; _sp++; } }); if(_sp) localStorage.setItem('planPend',JSON.stringify(PLAN_PEND)); }catch(e){}
 function planSaveRaw(reqId, val, onok){
+  if(PLAN_SYS_KEY.test(reqId)){ planSaveRaw0(reqId, val, function(ok){ if(onok) onok(ok); }); return; }
   PLAN_PEND[reqId]=val; planPendSave();
   planSaveRaw0(reqId, val, function(ok){
     if(ok){ if(PLAN_PEND[reqId]===val){ delete PLAN_PEND[reqId]; planPendSave(); } }
@@ -14775,7 +14780,8 @@ function planPastSave(){
     var st=planState(t); if(st==='done'||st==='snz') return; var o=planOwner(t,g); if(!o) return;
     L.push({k:t.key, g:g, s:sec, n:t.name||'', p:t.pid||'', ph:t.phone||'', b:t.br, o:o, kd:String(t.kind||'').replace(/<[^>]+>/g,'').slice(0,70), l:String((t.lines||[])[0]||'').replace(/<[^>]+>/g,'').slice(0,90)}); }); });
   L=L.slice(0,240);
-  for(var i=0;i<20;i++){ var part=L.slice(i*12,(i+1)*12), key='past|'+td+'|'+i, j=JSON.stringify(part);
+  /* 6 مهام في كل جزء (كانت 12 = ~13 ألف حرف، وجوجل بيرفض الرد على الحفظ اللي أطول من ~12 ألف → كانت بتفضل «ما اتحفظتش» على طول) */
+  for(var i=0;i<40;i++){ var part=L.slice(i*6,(i+1)*6), key='past|'+td+'|'+i, j=JSON.stringify(part);
     if(!part.length&&!PLAN_ST[key]) continue; if(PLAN_PAST_LAST[key]===j) continue; PLAN_PAST_LAST[key]=j;
     if(part.length){ PLAN_ST[key]={d:td, L:part}; planSaveRaw('PLAN|'+key, JSON.stringify(PLAN_ST[key])); } else { delete PLAN_ST[key]; planSaveRaw('PLAN|'+key, ''); } }
   // تنضيف: أقدم من 8 أيام
@@ -15482,10 +15488,10 @@ function planNoteText(x,k){ var td=(ALERTS_DATA&&ALERTS_DATA.today)||'', a=(type
 var PLAN_TASKIDX={};
 function planMeta(t){ var g=(t.grp&&t.grp[0])||''; return {name:t.name||'', kind:(PLAN_GT[g]||['',''])[1], br:t.br||'', d:(ALERTS_DATA&&ALERTS_DATA.today)||''}; }
 /* 🪶 المهام اللي السيستم قفلها 🤖: بدل سطر لكل مهمة في الشيت (كان 3 من كل 4 سطور) — 4 سطور لكل فرع في اليوم
-   PLAN|autod|<يوم>|<فرع>|<0-3> = {d, br, m:{<مفتاح المهمة>:[وقت (دقايق base36), صاحبتها, اتعمل إيه]}}
+   PLAN|autod|<يوم>|<فرع>|<0-7> = {d, br, m:{<مفتاح المهمة>:[وقت (دقايق base36), صاحبتها, اتعمل إيه]}}
    وبعد التحميل بتتفك لـ PLAN_ST[مفتاح] = {s:'auto',...} زي الأول بالظبط (آخر نشاط · آخر مرة اتعمل · كومبليت). */
 var PLAN_AUTOD={}, PLAN_AUTOD_STR={};
-function planAutoChunk(k){ var h=0; for(var i=0;i<k.length;i++) h=(h*31+k.charCodeAt(i))>>>0; return h%4; }
+function planAutoChunk(k){ var h=0; for(var i=0;i<k.length;i++) h=(h*31+k.charCodeAt(i))>>>0; return h%8; }   // كانت 4 — أيام الزحمة كان الجزء بيعدّي 12 ألف حرف وجوجل بيرفض الرد (22/12)
 function planAutoExpand(st){ PLAN_AUTOD={}; PLAN_AUTOD_STR={};
   Object.keys(st).forEach(function(ck){ if(ck.indexOf('autod|')!==0) return; var o=st[ck]; delete st[ck];
     if(!o||typeof o!=='object'||!o.m) return; PLAN_AUTOD[ck]=o; try{ PLAN_AUTOD_STR[ck]=JSON.stringify(o); }catch(e){}
@@ -15507,7 +15513,8 @@ function planAutoSave(all){
       PLAN_ST[t.key]=st=o; ch=1; }
     var ck='autod|'+td+'|'+(t.br||'')+'|'+planAutoChunk(t.key), cur=PLAN_AUTOD[ck];
     if(cur&&cur.m&&cur.m[t.key]) return;
-    var c=C[ck]||(C[ck]=JSON.parse(JSON.stringify(cur||{d:td, br:t.br||'', m:{}})));
+    var c=C[ck]; if(!c){ c=C[ck]=JSON.parse(JSON.stringify(cur||{d:td, br:t.br||'', m:{}})); var ci=+ck.split('|').pop();
+      Object.keys(c.m||{}).forEach(function(k){ if(planAutoChunk(k)!==ci) delete c.m[k]; }); }   // اللي اتحفظ بالتقسيم القديم (4) في الجزء ده وبقى مكانه جزء تاني
     var ms=Date.parse(st.ts||'')||Date.now();
     c.m[t.key]=[Math.round(ms/60000).toString(36), st.own||'', String(st.what||'').replace(/\s+/g,' ').trim().slice(0,40)]; });
   Object.keys(C).forEach(function(ck){ var v=JSON.stringify(C[ck]); if(v===PLAN_AUTOD_STR[ck]) return;
@@ -15578,11 +15585,13 @@ function planSummarySave(){
     var o=planPerfOwner(t,g); if(o){ var x=sum.sec[o]||(sum.sec[o]={tot:0,done:0,hand:0}); x.tot++; if(stt==='done') x.done++; }
     var s=PLAN_ST[t.key]; if(s&&s.s==='done'&&s.by){ var y=sum.sec[s.by]||(sum.sec[s.by]={tot:0,done:0,hand:0}); y.hand++; }
     // 📞 مين مسئولة عن تأكيد كل مريض النهارده — صفحة التحليلات بتقارنه بسجل المكالمات
-    if((g==='conf'||g==='conftoday'||g==='confsp')&&o){ var pk=String(t.key).split('|')[2]; if(pk){ sum.cf=sum.cf||{}; sum.cf[pk]=o; } }
+    /* (كان فيه sum.cf = مين مسئولة عن تأكيد كل مريض — اتشال 22/12: محدش بيقراه وكان بيكبّر الملخص لـ 30 ألف حرف وجوجل بيرفضه، فالملخص ما اتحفظش من 13/11) */
   }); });
-  var j=JSON.stringify(sum.br)+JSON.stringify(sum.sec)+JSON.stringify(sum.cf||{});
+  var j=JSON.stringify(sum.br)+JSON.stringify(sum.sec);
   if(j===PLAN_SUM_LAST&&Date.now()-PLAN_SUM_AT<15*60000) return;
-  PLAN_SUM_LAST=j; PLAN_SUM_AT=Date.now(); planSaveRaw('PLANSUM|'+td, JSON.stringify(sum));
+  PLAN_SUM_LAST=j; PLAN_SUM_AT=Date.now(); var sv=JSON.stringify(sum);
+  if(encodeURIComponent(sv).length>10000){ Object.keys(sum.br).forEach(function(b){ delete sum.br[b].groups; }); sv=JSON.stringify(sum); }   // أسامي الأنواع بالعربي كانت بتعدّي حد جوجل (~12 ألف حرف) — الإيميل الليلي بياخدها من الصفحة نفسها
+  planSaveRaw('PLANSUM|'+td, sv);
 }
 
 /* 📈 نتيجة المتابعة (أرقام بس — مش مهام): اللي اتتابعوا آخر 14 يوم · حجزوا · جم فعلاً · مين كانت مسئولة عن المتابعة ومين حجز */

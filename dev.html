@@ -121,6 +121,12 @@ function loadPts(){
       var dv=j&&j.ok&&j.q&&j.q.dv; S.pts=(dv&&dv[S.br])||[]; S.ptsAt=j&&j.q&&j.q.at; });
   }).catch(function(){});
 }
+/* لستة المرضى من مخزن الدور: لو آخر تحديث ليها عدّى عليه أكتر من 10 دقايق (Medicolize واقف / الـ job مش شغال) → ما تتعرضش
+   (يوم 22/12 الجلسة كانت خالصة واللستة فضلت من امبارح، والمساعد اختار مريض من امبارح) */
+var PTS_MAX_MS=10*60000;
+function ptsAge(){ var t=Date.parse(S.ptsAt||''); return isNaN(t)?null:Date.now()-t; }
+function ptsFresh(){ var a=ptsAge(); return a!==null&&a<=PTS_MAX_MS; }
+function ptsList(){ return ptsFresh()?S.pts:[]; }
 function save(id,data){
   data.u=Date.now(); S.docs[id]=data; S.pend[id]=data; ls('bf_dev_pend',S.pend); render();
   var it={path:'days/'+data.day+'/dev/'+id,data:data};
@@ -217,9 +223,9 @@ function drawAdd(){
   Object.keys(S.docs).forEach(function(id){ var x=S.docs[id]; if(x&&!x.done&&x.day===day()) busy[x.nm]=1; });
   h+='<h4>البارتيشن</h4><div class="chips">'; names.forEach(function(b){ h+='<button class="ch'+(s.bed===b?' on':'')+'" '+(A[b]?'disabled':'')+' onclick="S.sel.bed=\''+esc(b)+'\';drawAdd()">'+esc(b)+'</button>'; }); h+='</div>';
   h+='<h4>المريض <span style="font-weight:500;font-size:12px;color:#8695a3">(قبل الجلسة أو بعدها — اللي وصل الأول)</span></h4><div class="chips">';
-  var pts=S.pts.filter(function(p){ return !busy[p.nm]; });
+  var pts=ptsList().filter(function(p){ return !busy[p.nm]; });
   pts.forEach(function(p,i){ h+='<button class="ch'+(s.nm===p.nm?' on':'')+'" onclick="pickPt('+i+')">'+esc(p.nm)+'<small>'+({done:'✅ خلّص جلسته · ',in:'🟢 في الجلسة · ',here:'📍 وصل · '}[p.k]||'لسه ما وصلش · ')+'جلسته '+esc(p.s)+(p.d?' · '+esc(p.d):'')+'</small></button>'; });
-  if(!pts.length) h+='<span class="note">'+(S.ptsAt?'مفيش مواعيد قريبة دلوقتي — اكتب الاسم':'لسه بيحمّل… أو اكتب الاسم')+'</span>';
+  if(!pts.length) h+='<span class="note">'+(S.ptsAt&&!ptsFresh()?'⚠️ قايمة المرضى مش محدّثة (آخر تحديث '+hm(Date.parse(S.ptsAt))+') — اكتب اسم المريض بإيدك':S.ptsAt?'مفيش مواعيد قريبة دلوقتي — اكتب الاسم':'لسه بيحمّل… أو اكتب الاسم')+'</span>';
   h+='</div><input type="text" id="nmIn" placeholder="أو اكتب الاسم هنا" value="'+(pts.some(function(p){ return p.nm===s.nm; })?'':esc(s.nm))+'" oninput="S.sel.nm=this.value.trim();S.sel.d=\'\';upd()">';
   h+='<h4>الجهاز</h4><div class="chips">'; DEVS.forEach(function(d,i){ h+='<button class="ch'+(s.dev===d[1]?' on':'')+'" onclick="pickDev('+i+')">'+d[0]+' '+d[1]+'</button>'; }); h+='</div>';
   h+='<h4>المدة (دقيقة)</h4><div class="chips">'; MINS.forEach(function(m){ h+='<button class="ch'+(s.min===m?' on':'')+'" onclick="S.sel.min='+m+';drawAdd()">'+m+'</button>'; }); h+='</div>';
@@ -230,7 +236,7 @@ function drawAdd(){
 }
 function upd(){ var s=S.sel, ok=s.bed&&s.nm&&s.dev&&s.min&&(S.team.length<2||s.by), b=$('goBtn'); if(!b) return;
   b.style.opacity=ok?1:.45; b.textContent=ok?'▶ ابدأ — بيخلص '+hm(Date.now()+s.min*60000):'اختار البارتيشن والمريض والجهاز والمدة'+(S.team.length>1?' ومين ركّب':''); }
-function pickPt(i){ var pts=S.pts.filter(function(p){ return true; }); var busy={}; Object.keys(S.docs).forEach(function(id){ var x=S.docs[id]; if(x&&!x.done&&x.day===day()) busy[x.nm]=1; });
+function pickPt(i){ var pts=ptsList().slice(); var busy={}; Object.keys(S.docs).forEach(function(id){ var x=S.docs[id]; if(x&&!x.done&&x.day===day()) busy[x.nm]=1; });
   pts=pts.filter(function(p){ return !busy[p.nm]; }); var p=pts[i]; if(!p) return; S.sel.nm=p.nm; S.sel.d=p.d||''; S.sel.aid=p.id; drawAdd(); }
 function pickDev(i){ var d=DEVS[i]; S.sel.dev=d[1]; S.sel.ic=d[0]; S.sel.min=d[2]; drawAdd(); }
 function startBed(){

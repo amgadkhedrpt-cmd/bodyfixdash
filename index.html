@@ -17809,6 +17809,14 @@ function qdBtn(){
   var n=qdWaitN(br);
   b.textContent='🎫 الدور'+(QD.d?' ('+n+')':'');
 }
+/* 🛏️ زرار «الأجهزة» جنب «🎫 الدور» (الأجهزة المربوطة بس) → dev.html في تابة جديدة (فرع الموبايل بيتحفظ جوه الصفحة نفسها) */
+function dvBtn(){
+  if(typeof bfSheetCfg!=='function'||!bfSheetCfg()||document.getElementById('dv-btn')) return;
+  var b=document.createElement('a'); b.id='dv-btn'; b.href='dev.html'; b.target='_blank'; b.rel='noopener'; b.textContent='🛏️ الأجهزة';
+  b.style.cssText='position:fixed;bottom:16px;left:150px;z-index:900;background:#0f766e;color:#fff;border-radius:24px;padding:10px 16px;font-size:15px;font-weight:700;box-shadow:0 3px 12px rgba(0,0,0,.25);text-decoration:none;font-family:inherit';
+  document.body.appendChild(b);
+}
+setTimeout(dvBtn,2500); setInterval(dvBtn,60000);
 function qdAgo(at){ if(!at) return 999; return Math.round((Date.now()-new Date(at).getTime())/60000); }
 function qdRender(){
   var m=document.getElementById('qd-modal');
@@ -18326,7 +18334,8 @@ function dvaDraw(){
   var BRN={haram:'الهرم',dokki:'الدقي'}, now=Date.now(), nw=false;
   el.innerHTML=DVA.list.map(function(d){ var k=d.br+'|'+d.bed+'|'+d.t0; if(!DVA.seen[k]){ DVA.seen[k]=1; nw=true; }
     return '🛏️ '+(BRN[d.br]||'')+' · '+qdEsc(d.bed)+' — '+qdEsc(d.nm||'')+' — '+qdEsc(d.dev||'')+' خلص من '+Math.round((now-d.end)/60000)+' د ومحدش فصله'; }).join('<br>')+
-    '<div style="font-size:12px;font-weight:400;opacity:.9">ابعتي حد للمريض دلوقتي · بيختفي لما المساعد يدوس «فصلت» على موبايل الأجهزة</div>';
+    '<div style="font-size:12px;font-weight:400;opacity:.9">ابعتي حد للمريض دلوقتي · بيختفي لما المساعد يدوس «فصلت» على موبايل الأجهزة</div>'+
+    '<a href="dev.html" target="_blank" rel="noopener" style="display:inline-block;margin-top:4px;padding:4px 12px;border-radius:8px;background:#fff;color:#b91c1c;font-weight:800;text-decoration:none;font-size:13px">🛏️ افتح شاشة الأجهزة</a>';
   el.style.display='block';
   if(nw){ try{ var A=new (window.AudioContext||window.webkitAudioContext)(); for(var i=0;i<4;i++){ var o=A.createOscillator(), g=A.createGain(), t=A.currentTime+i*0.35;
     o.frequency.value=i%2?660:880; o.connect(g); g.connect(A.destination); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.5,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+0.3); o.start(t); o.stop(t+0.32); } }catch(e){} }

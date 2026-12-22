@@ -108,7 +108,12 @@ function load(){
   store({action:'list',prefix:'days/'+d+'/dev'}).then(function(j){
     if(!j||!j.docs&&!j.ok){ S.err='ما قدرتش أقرا — بحاول تاني'; render(); return; }
     var m={}; (j.docs||[]).forEach(function(x){ var id=String(x.path||'').split('/').pop(); if(x.data) m[id]=x.data; });
-    Object.keys(S.pend).forEach(function(id){ var p=S.pend[id]; if(!m[id]||(m[id].u||0)<(p.u||0)) m[id]=p; });
+    /* اللي مستني يتبعت: لو المخزن فيه نفس النسخة أو أحدث (زي «✓ اتفصل» من الداشبورد) → اتشال من الانتظار.
+       كان الموبايل بيعيد يكتب النسخة القديمة كل 20 ثانية فوق «اتفصل» والشريط ما بيختفيش (بلال 22/12) */
+    var pd=0; Object.keys(S.pend).forEach(function(id){ var p=S.pend[id], sv=m[id];
+      if(sv&&((sv.u||0)>=(p.u||0)||(sv.done&&!p.done))){ delete S.pend[id]; pd=1; return; }
+      if(!sv||(sv.u||0)<(p.u||0)) m[id]=p; });
+    if(pd) ls('bf_dev_pend',S.pend);
     S.docs=m; S.loadT=Date.now(); S.err=''; S.day=d; render();
   }).catch(function(){ S.err='مفيش نت — بحاول تاني'; render(); });
   if(!S.cfgT||Date.now()-S.cfgT>60000){ S.cfgT=Date.now();
@@ -132,7 +137,7 @@ function save(id,data){
   var it={path:'days/'+data.day+'/dev/'+id,data:data};
   store({action:'batch',items:[it]}).then(function(j){ if(j&&j.ok){ if(S.pend[id]===data){ delete S.pend[id]; ls('bf_dev_pend',S.pend); } render(); } }).catch(function(){});
 }
-function retry(){ Object.keys(S.pend).forEach(function(id){ var d=S.pend[id];
+function retry(){ Object.keys(S.pend).forEach(function(id){ var d=S.pend[id], sv=S.docs[id]; if(sv&&sv!==d&&sv.done&&!d.done){ delete S.pend[id]; ls('bf_dev_pend',S.pend); return; }
   store({action:'batch',items:[{path:'days/'+d.day+'/dev/'+id,data:d}]}).then(function(j){ if(j&&j.ok&&S.pend[id]===d){ delete S.pend[id]; ls('bf_dev_pend',S.pend); render(); } }).catch(function(){}); }); }
 
 /* البارتيشن ده عليه إيه دلوقتي (آخر واحد لسه ما اتفصلش) */

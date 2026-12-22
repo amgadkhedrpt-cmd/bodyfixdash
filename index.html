@@ -18319,7 +18319,7 @@ setInterval(mzsLoad,2*60*1000);
 <script>
 /* 🛏️ الأجهزة — تنبيه التأخير (dev.html): لو جهاز خلص وقته وعدّى عليه 3 دقايق ومحدش داس «فصلت» على موبايل الأجهزة
    → شريط أحمر فوق + جرس على أي جهاز مربوط فاتح الداشبورد (المشرفة / المدير / الاستقبال). كل دقيقة، والصفحة قدامك بس. */
-var DVA={t:0, seen:{}, list:[]};
+var DVA={t:0, seen:{}, list:[], closed:{}};
 function dvaDay(){ var d=new Date(Date.now()-2*3600000); return d.toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'}); }
 function dvaTick(){
   if(navigator.webdriver) return; var c=bfSheetCfg(); if(!c||!c.url||!c.key||bfHidden()) return;
@@ -18327,8 +18327,8 @@ function dvaTick(){
   fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'list',prefix:'days/'+dvaDay()+'/dev',key:c.key})})
     .then(function(r){ return r.json(); }).then(function(j){
       var cur={}, now=Date.now();
-      ((j&&j.docs)||[]).forEach(function(x){ var d=x.data; if(!d||d.done||!d.end) return; var k=d.br+'|'+d.bed;
-        if(!cur[k]||cur[k].t0<d.t0) cur[k]=d; });
+      ((j&&j.docs)||[]).forEach(function(x){ var d=x.data; if(!d||d.done||!d.end||DVA.closed[x.path]) return; var k=d.br+'|'+d.bed;
+        if(!cur[k]||cur[k].t0<d.t0) cur[k]=Object.assign({_p:x.path},d); });
       DVA.list=Object.keys(cur).map(function(k){ return cur[k]; }).filter(function(d){ return now-d.end>=3*60000; })
         .sort(function(a,b){ return a.end-b.end; });
       dvaDraw();
@@ -18342,13 +18342,22 @@ function dvaDraw(){
     document.body.appendChild(el); }
   var BRN={haram:'الهرم',dokki:'الدقي'}, now=Date.now(), nw=false;
   el.innerHTML=DVA.list.map(function(d){ var k=d.br+'|'+d.bed+'|'+d.t0; if(!DVA.seen[k]){ DVA.seen[k]=1; nw=true; }
-    return '🛏️ '+(BRN[d.br]||'')+' · '+qdEsc(d.bed)+' — '+qdEsc(d.nm||'')+' — '+qdEsc(d.dev||'')+' خلص من '+Math.round((now-d.end)/60000)+' د ومحدش فصله'; }).join('<br>')+
+    return '🛏️ '+(BRN[d.br]||'')+' · '+qdEsc(d.bed)+' — '+qdEsc(d.nm||'')+' — '+qdEsc(d.dev||'')+' خلص من '+Math.round((now-d.end)/60000)+' د ومحدش فصله'+
+      ' <button onclick="dvaDone('+DVA.list.indexOf(d)+')" style="margin-right:6px;padding:2px 10px;border-radius:8px;border:0;background:#fff;color:#15803d;font-weight:800;font-family:inherit;cursor:pointer">✓ اتفصل</button>'; }).join('<br>')+
     '<div style="font-size:12px;font-weight:400;opacity:.9">ابعتي حد للمريض دلوقتي · بيختفي لما المساعد يدوس «فصلت» على موبايل الأجهزة</div>'+
     '<a href="dev.html" target="_blank" rel="noopener" style="display:inline-block;margin-top:4px;padding:4px 12px;border-radius:8px;background:#fff;color:#b91c1c;font-weight:800;text-decoration:none;font-size:13px">🛏️ افتح شاشة الأجهزة</a>';
   el.style.display='block';
   if(nw){ try{ var A=new (window.AudioContext||window.webkitAudioContext)(); for(var i=0;i<4;i++){ var o=A.createOscillator(), g=A.createGain(), t=A.currentTime+i*0.35;
     o.frequency.value=i%2?660:880; o.connect(g); g.connect(A.destination); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.5,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+0.3); o.start(t); o.stop(t+0.32); } }catch(e){} }
 }
+/* ✓ اتفصل من الداشبورد: نفس «فصلت» اللي على موبايل الأجهزة (done على التركيبة في المخزن الأساسي) — لو المساعد نسي أو موبايله على عيادة / فرع تاني */
+function dvaDone(i){ var d=DVA.list[i], c=bfSheetCfg(); if(!d||!d._p||!c||!c.url||!c.key) return;
+  if(!confirm('اتأكدتي إن '+(d.nm||'المريض')+' اتفصل من '+(d.dev||'الجهاز')+' ('+d.bed+')؟')) return;
+  var x=Object.assign({},d); delete x._p; x.done={t:Date.now(), by:(typeof PLAN_ME!=='undefined'&&PLAN_ME?PLAN_ME:'الداشبورد')+' (من الداشبورد)'}; x.u=Date.now();
+  DVA.closed[d._p]=1; DVA.list.splice(i,1); dvaDraw();
+  fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'batch',items:[{path:d._p,data:x}],key:c.key})})
+    .then(function(r){ return r.json(); }).then(function(j){ if(!(j&&j.ok)) throw 0; })
+    .catch(function(){ delete DVA.closed[d._p]; DVA.t=0; alert('⚠️ ما اتحفظش — جرّبي تاني'); dvaTick(); }); }
 setTimeout(function(){ dvaTick(); setInterval(dvaTick,10000); },12000);
 </script>
 </body>

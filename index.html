@@ -18361,8 +18361,8 @@ function dvaDone(i){ var d=DVA.list[i], c=bfSheetCfg(); if(!d||!d._p||!c||!c.url
   var items=(d._all||[{p:d._p, d:d}]).map(function(o){ var x=Object.assign({},o.d); delete x._p; delete x._all; x.done={t:now, by:by}; x.u=now; return {path:o.p, data:x}; });
   items.forEach(function(it){ DVA.closed[it.path]=1; }); DVA.list.splice(i,1); dvaDraw();
   fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'batch',items:items,key:c.key})})
-    .then(function(r){ return r.json(); }).then(function(j){ if(!(j&&j.ok)) throw 0; setTimeout(function(){ DVA.t=0; dvaTick(); },3000); })
-    .catch(function(){ items.forEach(function(it){ delete DVA.closed[it.path]; }); DVA.t=0; alert('⚠️ ما اتحفظش — جرّبي تاني'); dvaTick(); }); }
+    .then(function(r){ return r.json(); }).then(function(j){ if(!(j&&j.ok)) throw new Error('رد المخزن: '+JSON.stringify(j).slice(0,120)); setTimeout(function(){ DVA.t=0; dvaTick(); },3000); })
+    .catch(function(e){ items.forEach(function(it){ delete DVA.closed[it.path]; }); DVA.t=0; alert('⚠️ ما اتحفظش — جرّبي تاني\n('+((e&&e.message)||e)+')\n'+items.map(function(it){ return it.path; }).join('\n')); dvaTick(); }); }
 setTimeout(function(){ dvaTick(); setInterval(dvaTick,10000); },12000);
 </script>
 </body>

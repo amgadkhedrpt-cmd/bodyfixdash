@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-22T19:19:57.858603+00:00",
+  "last_updated": "2026-12-22T19:30:11.608426+00:00",
   "total": 23000,
   "appointments": [
     {
@@ -7923,6 +7923,30 @@
       }
     },
     {
+      "id": "6f87d12b-1ef0-4bc2-b597-eb01d3ab5b55",
+      "start": "2026-12-31T19:15:00.000Z",
+      "end": "2026-12-31T19:30:00.000Z",
+      "status": "Open",
+      "status_en": "OPEN",
+      "type": "متابعة تغذيه",
+      "createdAt": "2026-12-22T16:08:12.316Z",
+      "room": "Office 2",
+      "doctor": {
+        "name": "Dr. Alaa Harfoush",
+        "color": "#ff04a3"
+      },
+      "branch": {
+        "name": "BODYFIX Center"
+      },
+      "patient": {
+        "id": "a417d526-27f4-47ff-b616-24f4dc65d941",
+        "firstName": "اسلام سمير محمد",
+        "lastName": "عبد الرحمن",
+        "phoneNumber": "+20_1119226807",
+        "phoneNumber2": ""
+      }
+    },
+    {
       "id": "d5b44d43-6637-4d7f-8690-4518a1e96ecf",
       "start": "2026-12-31T19:00:00.000Z",
       "end": "2026-12-31T20:00:00.000Z",
@@ -10827,30 +10851,6 @@
       }
     },
     {
-      "id": "6f87d12b-1ef0-4bc2-b597-eb01d3ab5b55",
-      "start": "2026-12-29T19:15:00.000Z",
-      "end": "2026-12-29T19:30:00.000Z",
-      "status": "Open",
-      "status_en": "OPEN",
-      "type": "متابعة تغذيه",
-      "createdAt": "2026-12-22T16:08:12.316Z",
-      "room": "Office 2",
-      "doctor": {
-        "name": "Dr. Alaa Harfoush",
-        "color": "#ff04a3"
-      },
-      "branch": {
-        "name": "BODYFIX Center"
-      },
-      "patient": {
-        "id": "a417d526-27f4-47ff-b616-24f4dc65d941",
-        "firstName": "اسلام سمير محمد",
-        "lastName": "عبد الرحمن",
-        "phoneNumber": "+20_1119226807",
-        "phoneNumber2": ""
-      }
-    },
-    {
       "id": "eee7c262-df53-4acf-979d-ced2ea31e234",
       "start": "2026-12-29T19:00:00.000Z",
       "end": "2026-12-29T19:30:00.000Z",
@@ -10902,8 +10902,8 @@
       "id": "4959f274-f794-4902-b886-cf704790217d",
       "start": "2026-12-29T19:00:00.000Z",
       "end": "2026-12-29T19:30:00.000Z",
-      "status": "Waiting List",
-      "status_en": "WAITING",
+      "status": "Completed",
+      "status_en": "COMPLETED",
       "type": "متابعه",
       "createdAt": "2026-12-15T18:58:29.054Z",
       "room": "Waiting list",
@@ -53957,6 +53957,18 @@
             "phone": "+2_01066957218"
           },
           {
+            "id": "6f87d12b-1ef0-4bc2-b597-eb01d3ab5b55",
+            "start": "2026-12-31T19:15:00.000Z",
+            "end": "2026-12-31T19:30:00.000Z",
+            "status": "Open",
+            "type": "متابعة تغذيه",
+            "doctor": "Dr. Alaa Harfoush",
+            "branch": "BODYFIX Center",
+            "patient": "اسلام سمير محمد عبد الرحمن",
+            "phone": "+20_1119226807",
+            "note": "لازمممم"
+          },
+          {
             "id": "cef34531-de19-4a17-a008-67b46e2ffc0e",
             "start": "2026-12-31T19:00:00.000Z",
             "end": "2026-12-31T19:15:00.000Z",
@@ -54098,17 +54110,6 @@
             "branch": "BODYFIX Center",
             "patient": "بدور اشرف سعيد حافظ",
             "phone": "+20_1140481855"
-          },
-          {
-            "id": "6f87d12b-1ef0-4bc2-b597-eb01d3ab5b55",
-            "start": "2026-12-29T19:15:00.000Z",
-            "end": "2026-12-29T19:30:00.000Z",
-            "status": "Open",
-            "type": "متابعة تغذيه",
-            "doctor": "Dr. Alaa Harfoush",
-            "branch": "BODYFIX Center",
-            "patient": "اسلام سمير محمد عبد الرحمن",
-            "phone": "+20_1119226807"
           },
           {
             "id": "664a7d43-ba96-4174-a6ae-47d0e849fa40",
@@ -55522,7 +55523,7 @@
             "id": "51dd2032-0624-4d75-b0d4-49be078983a7",
             "start": "2026-12-22T19:30:00.000Z",
             "end": "2026-12-22T19:45:00.000Z",
-            "status": "Confirmed",
+            "status": "Canceled",
             "type": "كشف تغذيه",
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
@@ -55533,7 +55534,7 @@
             "id": "324f62cb-4ce4-4bc7-80ec-ac151e6527c3",
             "start": "2026-12-22T19:15:00.000Z",
             "end": "2026-12-22T19:30:00.000Z",
-            "status": "In Progress",
+            "status": "Completed",
             "type": "متابعة تغذيه",
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
@@ -55555,7 +55556,7 @@
             "id": "e55cf46c-79cd-4997-b06e-fec679153992",
             "start": "2026-12-22T19:00:00.000Z",
             "end": "2026-12-22T19:15:00.000Z",
-            "status": "Checked In",
+            "status": "In Progress",
             "type": "متابعة تغذيه",
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
@@ -55567,7 +55568,7 @@
             "id": "093c8418-a854-4ab0-9a43-07d889f030a5",
             "start": "2026-12-22T19:00:00.000Z",
             "end": "2026-12-22T19:15:00.000Z",
-            "status": "Checked In",
+            "status": "In Progress",
             "type": "متابعة تغذيه",
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
@@ -55579,7 +55580,7 @@
             "id": "8ff02ab9-eab5-4df6-9080-bd6ed9e4e79f",
             "start": "2026-12-22T18:45:00.000Z",
             "end": "2026-12-22T19:00:00.000Z",
-            "status": "Confirmed",
+            "status": "Checked In",
             "type": "متابعة تغذيه",
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
@@ -60734,6 +60735,17 @@
             "phone": "+2_01008140231"
           },
           {
+            "id": "f4943de4-00de-4ef8-8343-19e9a61628f4",
+            "start": "2026-12-23T19:00:00.000Z",
+            "end": "2026-12-23T20:00:00.000Z",
+            "status": "Confirmed",
+            "type": "جلسة علاج طبيعي",
+            "doctor": "Dr. Sara Hussein",
+            "branch": "BODYFIX Center",
+            "patient": "قمر ارحب شريف الدين الحسام",
+            "phone": "+2_01109209376"
+          },
+          {
             "id": "1657eff2-b2ae-4196-8787-c9db4aab740b",
             "start": "2026-12-23T18:00:00.000Z",
             "end": "2026-12-23T19:00:00.000Z",
@@ -60810,17 +60822,6 @@
             "patient": "فاطمة الزهراء عادل محمد",
             "phone": "+20_1130112797",
             "note": "مش بترد مش بترد 6.42 تم ارسال واتس اب"
-          },
-          {
-            "id": "f4943de4-00de-4ef8-8343-19e9a61628f4",
-            "start": "2026-12-23T13:00:00.000Z",
-            "end": "2026-12-23T14:00:00.000Z",
-            "status": "Open",
-            "type": "جلسة علاج طبيعي",
-            "doctor": "Dr. Sara Hussein",
-            "branch": "BODYFIX Center",
-            "patient": "قمر ارحب شريف الدين الحسام",
-            "phone": "+2_01109209376"
           },
           {
             "id": "e179b789-d2d7-40bc-96c3-71cadf2d1c08",
@@ -65930,7 +65931,7 @@
         ]
       },
       "Dr. Yasmin Mohamad": {
-        "total": 342,
+        "total": 343,
         "appointments": [
           {
             "id": "8b8db542-17ce-4b58-b489-02cf52549a59",
@@ -66173,6 +66174,17 @@
             "branch": "BODYFIX Center",
             "patient": "فرقان محمد حمزه حسن",
             "phone": "+2_01148763457"
+          },
+          {
+            "id": "baea7ac2-6b8f-41ba-99bd-d58b1ffad567",
+            "start": "2026-12-23T15:00:00.000Z",
+            "end": "2026-12-23T16:00:00.000Z",
+            "status": "Confirmed",
+            "type": "جلسة علاج طبيعي",
+            "doctor": "Dr. Yasmin Mohamad",
+            "branch": "BODYFIX Center",
+            "patient": "جيهان حسن زكي محمد",
+            "phone": "+2_01009834195"
           },
           {
             "id": "034f936a-f076-457d-b821-a3a1991f5bfd",
@@ -69223,17 +69235,6 @@
             "branch": "BODYFIX Center",
             "patient": "سلمى خالد علي محمد",
             "phone": "+2_01001524399"
-          },
-          {
-            "id": "ca656340-a456-4160-86d1-a58709287ba3",
-            "start": "2026-09-19T02:00:00.000Z",
-            "end": "2026-09-19T03:30:00.000Z",
-            "status": "Open",
-            "type": "جلسة علاج طبيعي",
-            "doctor": "Dr. Yasmin Mohamad",
-            "branch": "BODYFIX Center",
-            "patient": "حليمه مقبل حمود معجب",
-            "phone": "+2_01222782338"
           }
         ]
       },
@@ -75863,7 +75864,7 @@
         ]
       },
       "Fatma Mahmoud": {
-        "total": 389,
+        "total": 388,
         "appointments": [
           {
             "id": "76706020-1d4d-4d36-a2d0-b50704fceae3",
@@ -76199,17 +76200,6 @@
             "branch": "BODYFIX Center",
             "patient": "سناء عبد الرحيم محمد يوسف",
             "phone": "+2_01111978805"
-          },
-          {
-            "id": "baea7ac2-6b8f-41ba-99bd-d58b1ffad567",
-            "start": "2026-12-23T13:00:00.000Z",
-            "end": "2026-12-23T14:00:00.000Z",
-            "status": "Waiting List",
-            "type": "جلسة علاج طبيعي",
-            "doctor": "Fatma Mahmoud",
-            "branch": "BODYFIX Center",
-            "patient": "جيهان حسن زكي محمد",
-            "phone": "+2_01009834195"
           },
           {
             "id": "21b9a459-bf14-4c47-9215-f76df7e8336f",
@@ -79173,6 +79163,17 @@
             "branch": "BODYFIX Center",
             "patient": "صباح محمد عبد القادر عبده",
             "phone": "+2_01141066031"
+          },
+          {
+            "id": "2c85243f-816c-49ed-ad5a-583ae0533654",
+            "start": "2026-10-03T18:00:00.000Z",
+            "end": "2026-10-03T19:00:00.000Z",
+            "status": "Completed",
+            "type": "جلسة علاج طبيعي",
+            "doctor": "Fatma Mahmoud",
+            "branch": "BODYFIX Center",
+            "patient": "اريج ابراهيم محمد علي",
+            "phone": "+2_01156802991"
           }
         ]
       },
@@ -80404,12 +80405,13 @@
             "id": "4959f274-f794-4902-b886-cf704790217d",
             "start": "2026-12-29T19:00:00.000Z",
             "end": "2026-12-29T19:30:00.000Z",
-            "status": "Waiting List",
+            "status": "Completed",
             "type": "متابعه",
             "doctor": "Follow up",
             "branch": "BODYFIX Center",
             "patient": "احمد احمد محمد البوصي",
-            "phone": "+2_0106704486"
+            "phone": "+2_0106704486",
+            "note": "الرقم غلط"
           },
           {
             "id": "ec765c45-0628-4a77-89d0-605366fd44af",
@@ -81701,6 +81703,17 @@
             "phone": "+2_01116321615"
           },
           {
+            "id": "4d397b8e-f3ba-42be-828a-c0bb8e06ac9c",
+            "start": "2026-12-23T20:00:00.000Z",
+            "end": "2026-12-23T20:30:00.000Z",
+            "status": "Waiting List",
+            "type": "متابعه",
+            "doctor": "Follow up",
+            "branch": "BODYFIX Center",
+            "patient": "شيماء محمد محمد عشماوي",
+            "phone": "+2_01144776750"
+          },
+          {
             "id": "45759588-7242-41b2-ac64-ad8b84d87c24",
             "start": "2026-12-23T20:00:00.000Z",
             "end": "2026-12-23T20:30:00.000Z",
@@ -82128,12 +82141,13 @@
             "id": "2ee4adf1-b506-417d-b569-6fa309d074b3",
             "start": "2026-12-22T20:00:00.000Z",
             "end": "2026-12-22T20:30:00.000Z",
-            "status": "Waiting List",
+            "status": "Completed",
             "type": "متابعه",
             "doctor": "Follow up",
             "branch": "BODYFIX Center",
             "patient": "شيماء محمد محمد عشماوي",
-            "phone": "+2_01144776750"
+            "phone": "+2_01144776750",
+            "note": "مش بترد مرتين"
           },
           {
             "id": "20d0cfcd-f977-480f-91a0-fc29c94df3af",
@@ -82563,17 +82577,6 @@
             "patient": "عادل عياش فتيني غيش",
             "phone": "+967_734406823",
             "note": "لا يمكن الاتصال به"
-          },
-          {
-            "id": "7a959490-17ba-4941-a58e-32488b45d95d",
-            "start": "2026-12-21T19:00:00.000Z",
-            "end": "2026-12-21T19:30:00.000Z",
-            "status": "Waiting List",
-            "type": "متابعه انقطاع",
-            "doctor": "Follow up",
-            "branch": "BODYFIX Center",
-            "patient": "وفاء ثابت محمد عبد لرحيم",
-            "phone": "+20_1146557825"
           }
         ]
       },
@@ -106979,7 +106982,7 @@
             "id": "6d1373a8-a9cb-4b18-a92a-5933509b449c",
             "start": "2026-12-22T19:00:00.000Z",
             "end": "2026-12-22T20:30:00.000Z",
-            "status": "Open",
+            "status": "Canceled",
             "type": "جلسة علاج طبيعي",
             "doctor": "Mohammad Alaa",
             "branch": "BODYFIX Center",
@@ -139567,6 +139570,18 @@
             "phone": "+2_01066957218"
           },
           {
+            "id": "6f87d12b-1ef0-4bc2-b597-eb01d3ab5b55",
+            "start": "2026-12-31T19:15:00.000Z",
+            "end": "2026-12-31T19:30:00.000Z",
+            "status": "Open",
+            "type": "متابعة تغذيه",
+            "doctor": "Dr. Alaa Harfoush",
+            "branch": "BODYFIX Center",
+            "patient": "اسلام سمير محمد عبد الرحمن",
+            "phone": "+20_1119226807",
+            "note": "لازمممم"
+          },
+          {
             "id": "d40a7342-4c9d-4779-89cf-6f71c47f8df4",
             "start": "2026-12-31T19:00:00.000Z",
             "end": "2026-12-31T19:30:00.000Z",
@@ -139953,17 +139968,6 @@
             "branch": "BODYFIX Center",
             "patient": "سارة علي سيد فاضل",
             "phone": "+2_01212559406"
-          },
-          {
-            "id": "3f8e0aaf-c411-4592-bf60-d8e4fee128d8",
-            "start": "2026-12-31T11:00:00.000Z",
-            "end": "2026-12-31T12:30:00.000Z",
-            "status": "Open",
-            "type": "جلسة علاج طبيعي",
-            "doctor": "Dr. Ahmed Ashraf",
-            "branch": "BODYFIX Center",
-            "patient": "ماجد عبدالهادى على احمد",
-            "phone": "+20_1274454261"
           }
         ]
       },
@@ -143747,10 +143751,10 @@
         }
       },
       "2026-12-31": {
-        "total": 55,
+        "total": 56,
         "doctors": {
           "Follow up": 7,
-          "Dr. Alaa Harfoush": 10,
+          "Dr. Alaa Harfoush": 11,
           "Mahmoud El Kashef": 3,
           "Hisham": 1,
           "Ibrahim": 2,
@@ -143798,10 +143802,10 @@
         }
       },
       "2026-12-29": {
-        "total": 86,
+        "total": 85,
         "doctors": {
           "Follow up": 18,
-          "Dr. Alaa Harfoush": 23,
+          "Dr. Alaa Harfoush": 22,
           "Ibrahim": 3,
           "Hisham": 1,
           "Mohammad Osama": 4,
@@ -143941,11 +143945,12 @@
         }
       },
       "2026-12-23": {
-        "total": 201,
+        "total": 202,
         "doctors": {
-          "Follow up": 29,
+          "Follow up": 30,
           "Dr Amgad Khedr": 11,
           "Youssef Mohammad": 6,
+          "Dr. Sara Hussein": 8,
           "Hazem Ibrahim": 9,
           "Ahmad Abdelazim": 8,
           "Fares": 8,
@@ -143953,13 +143958,12 @@
           "Sayed Galal": 6,
           "Dr. Ahmad Mokhtar": 8,
           "Dina Ahmad": 6,
-          "Fatma Mahmoud": 6,
+          "Fatma Mahmoud": 5,
           "Dr. Yasmin Sakr": 5,
           "Mahmoud El Kashef": 9,
           "Gomaa Mohammad": 6,
-          "Dr. Yasmin Mohamad": 5,
+          "Dr. Yasmin Mohamad": 6,
           "Rawan Yasser": 7,
-          "Dr. Sara Hussein": 8,
           "Dr. Alaa Harfoush": 23,
           "Doaa Tarek": 9,
           "Dr. Adel Ashraf": 6,
@@ -144934,15 +144938,15 @@
       "تصوير": 1
     },
     "by_status": {
-      "Completed": 15105,
-      "Canceled": 3935,
+      "Completed": 15107,
+      "Canceled": 3937,
       "No Show": 1625,
-      "Waiting List": 931,
-      "Open": 759,
+      "Waiting List": 929,
+      "Open": 757,
       "Note": 426,
       "Confirmed": 200,
-      "In Progress": 10,
-      "Checked In": 8,
+      "In Progress": 11,
+      "Checked In": 7,
       "Delayed": 1
     },
     "today_date": "2026-12-22",
@@ -145175,12 +145179,13 @@
         "id": "2ee4adf1-b506-417d-b569-6fa309d074b3",
         "start": "2026-12-22T20:00:00.000Z",
         "end": "2026-12-22T20:30:00.000Z",
-        "status": "Waiting List",
+        "status": "Completed",
         "type": "متابعه",
         "doctor": "Follow up",
         "branch": "BODYFIX Center",
         "patient": "شيماء محمد محمد عشماوي",
-        "phone": "+2_01144776750"
+        "phone": "+2_01144776750",
+        "note": "مش بترد مرتين"
       },
       {
         "id": "20d0cfcd-f977-480f-91a0-fc29c94df3af",
@@ -145242,7 +145247,7 @@
         "id": "51dd2032-0624-4d75-b0d4-49be078983a7",
         "start": "2026-12-22T19:30:00.000Z",
         "end": "2026-12-22T19:45:00.000Z",
-        "status": "Confirmed",
+        "status": "Canceled",
         "type": "كشف تغذيه",
         "doctor": "Dr. Alaa Harfoush",
         "branch": "BODYFIX Center",
@@ -145253,7 +145258,7 @@
         "id": "324f62cb-4ce4-4bc7-80ec-ac151e6527c3",
         "start": "2026-12-22T19:15:00.000Z",
         "end": "2026-12-22T19:30:00.000Z",
-        "status": "In Progress",
+        "status": "Completed",
         "type": "متابعة تغذيه",
         "doctor": "Dr. Alaa Harfoush",
         "branch": "BODYFIX Center",
@@ -145298,7 +145303,7 @@
         "id": "e55cf46c-79cd-4997-b06e-fec679153992",
         "start": "2026-12-22T19:00:00.000Z",
         "end": "2026-12-22T19:15:00.000Z",
-        "status": "Checked In",
+        "status": "In Progress",
         "type": "متابعة تغذيه",
         "doctor": "Dr. Alaa Harfoush",
         "branch": "BODYFIX Center",
@@ -145358,7 +145363,7 @@
         "id": "6d1373a8-a9cb-4b18-a92a-5933509b449c",
         "start": "2026-12-22T19:00:00.000Z",
         "end": "2026-12-22T20:30:00.000Z",
-        "status": "Open",
+        "status": "Canceled",
         "type": "جلسة علاج طبيعي",
         "doctor": "Mohammad Alaa",
         "branch": "BODYFIX Center",
@@ -145438,7 +145443,7 @@
         "id": "093c8418-a854-4ab0-9a43-07d889f030a5",
         "start": "2026-12-22T19:00:00.000Z",
         "end": "2026-12-22T19:15:00.000Z",
-        "status": "Checked In",
+        "status": "In Progress",
         "type": "متابعة تغذيه",
         "doctor": "Dr. Alaa Harfoush",
         "branch": "BODYFIX Center",
@@ -145472,7 +145477,7 @@
         "id": "8ff02ab9-eab5-4df6-9080-bd6ed9e4e79f",
         "start": "2026-12-22T18:45:00.000Z",
         "end": "2026-12-22T19:00:00.000Z",
-        "status": "Confirmed",
+        "status": "Checked In",
         "type": "متابعة تغذيه",
         "doctor": "Dr. Alaa Harfoush",
         "branch": "BODYFIX Center",

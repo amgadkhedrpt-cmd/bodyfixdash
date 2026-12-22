@@ -172,6 +172,13 @@ function ovNext(){
   setTimeout(function(){ OVON=false; el.className=''; ovNext(); },15000);
 }
 load(); setInterval(load,6000);
+/* 🔄 الشاشة بتحدّث نفسها لوحدها لما تترفع نسخة جديدة من الصفحة (كل 5 دقايق بتبص) — من غير ما حد يدوس تحديث على التلفزيون (22/12). ما بتحدّثش وسط نداء */
+var SELF_V=null;
+function selfCheck(){ fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():null; }).then(function(t){
+  if(!t||t.indexOf('selfCheck')<0) return; var h=0; for(var i=0;i<t.length;i++) h=(h*31+t.charCodeAt(i))|0;
+  if(SELF_V===null){ SELF_V=h; return; }
+  if(h!==SELF_V){ if(OVON||OVQ.length){ setTimeout(selfCheck,20000); return; } location.reload(); } }).catch(function(){}); }
+setTimeout(selfCheck,5000); setInterval(selfCheck,5*60000);
 </script>
 </body>
 </html>

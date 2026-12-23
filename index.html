@@ -14198,6 +14198,13 @@ function planTasks(useAll){
       lines:['آخر جلسة '+alEsc(alFmtDay(x.last))+' (من '+x.days+' يوم) مع '+alEsc(doc(x.doctor))+' ومالوش ميعاد — اتصل قبل ما نخسره',
         '<span style="color:var(--mute)">لو مش هيرجع: احجزيله «منقطع نهائي» على Medicolize واكتبي السبب فيه (سفر / السعر / مش مرتاح / الدكتور وقفه…) — المهمة تتقفل لوحدها · ما ردش: اكتبيها في الملحوظة وترجعلك بكره</span>']});
   });
+  // 🆕 كشف ما اتحولش لباقة (قرار أمجد 24/12 — نفس سطر مكتبي KLOST): حضر كشف من 7 لـ 21 يوم، مفيش باقة ولا جلسة بعده ولا ميعاد جاي → الهرم: إنجي (J)
+  //    🤖 بتختفي لوحدها (= اتعملت) لما يتحجزله ميعاد / جلسة / باقة
+  (D.kashf_pending||[]).filter(function(x){ var dd=+x.days_since||0; return inb(x)&&brOf(x)==='BODYFIX Center'&&/complet|check|progress/i.test(x.kashf_status||'')&&dd>=7&&dd<=21&&!(+x.pkg_size)&&!(+x.sessions_after)&&!x.next_pt; }).forEach(function(x){
+    add('morning',{grp:['klost'], key:today+'|klost|'+x.pid, icon:'🆕', kind:'عمل كشف من '+x.days_since+' يوم وما اتحولش لباقة', name:x.name, phone:x.phone, br:brOf(x),
+      lines:['الكشف مع '+alEsc(doc(x.doctor))+' يوم '+alEsc(alFmtDay(String(x.kashf_date).slice(0,10)))+(x.referral?' · '+alEsc(x.referral):'')+' — مفيش باقة ولا جلسة ولا ميعاد جاي',
+        '<span style="color:var(--mute)">اتصلي اسأليه ليه ما بدأش واعرضي الباقة / احجزيله جلسة — بعد 3 أسابيع بيبقى صعب يرجع. المهمة بتتقفل لوحدها لما يتحجزله ميعاد · أو 🚫 رفض واكتبي السبب</span>']});
+  });
   // 🆕 مريض جديد بيضيع بعد الكشف (kashf_risk من alerts.py) — على مسئولة المتابعات · وبيظهر للمدير في «🔴 محتاج قرارك»
   var KRW={nofu:'كشف ومحدش تابعه', final:'منقطع نهائي بدري (من غير 3 متابعات ولا سبب)', far:'المتابعة / الجلسة الجاية بعيدة (أكتر من 7 أيام)'};
   (D.kashf_risk||[]).filter(function(x){ return inb(x); }).forEach(function(x){
@@ -14539,10 +14546,13 @@ function planTasks(useAll){
     (D.pkg_end||[]).slice().sort(function(a,b){ return a[3]<b[3]?1:-1; }).forEach(function(r){ var br=r[2]; if(act.indexOf(br)<0||!r[0]||seen[r[0]]) return; if(!(r[3]>=t30&&r[3]<today)||r[7]||r[8]) return;
       if(evd[r[0]]||renew[r[0]]) return; seen[r[0]]=1; var r13=r[13]||(r[6]&&String(r[6]).slice(0,10)>=today?r[6]:''), up=r13&&String(r13).slice(0,10)>=today?r13:'', nx=r[9]&&String(r[9]).slice(0,10)>=today?r[9]:'',
         ago=Math.round((new Date(today+'T12:00:00Z')-new Date(r[3]+'T12:00:00Z'))/864e5);
-      add('rec',{grp:['evnone'], key:'evnone|'+r[0], sys:up?'اتحجز تقييم الجلسة الأخيرة':'', what:up?('تقييم الجلسة الأخيرة '+alFmtDay(String(up).slice(0,10))+' '+planT(up)):'', icon:'❌', pid:r[0],
+      // 🔁 قرار أمجد 24/12: اللي اترفضوا قبل كده بسبب غير «منقطع نهائي / مسافر» بيرجعوا لداليا تاني مرة واحدة (مفتاح جديد |r2) ومعاهم السبب القديم
+      var k0='evnone|'+r[0], s0=PLAN_ST[k0], r2=s0&&s0.s==='ref'&&String(s0.ts||'').slice(0,10)<EVN_R2&&!/منقطع|سافر|مسافر/.test(s0.reason||'');
+      add('rec',{grp:['evnone'], key:r2?k0+'|r2':k0, r2:r2?1:0, sys:up?'اتحجز تقييم الجلسة الأخيرة':'', what:up?('تقييم الجلسة الأخيرة '+alFmtDay(String(up).slice(0,10))+' '+planT(up)):'', icon:'❌', pid:r[0],
         kind:'باقته خلصت من '+ago+' يوم وما اتقيمش خالص — احجزيله «تقييم الجلسة الأخيرة»', name:r[1], br:br, doctor:r[5],
         lines:['🔁 باقة '+r[4]+' جلسات خلصت '+alEsc(alFmtDay(r[3]))+' مع '+alEsc(doc(r[5]))+(r[6]?' · <span style="color:#f59e0b">كان محجوزله تقييم '+alEsc(alFmtDay(String(r[6]).slice(0,10)))+' وما جاش</span>':' · <span style="color:var(--r)">ما اتحجزلوش تقييم أصلاً</span>'),
-          nx?'📅 عنده ميعاد '+alEsc(alFmtDay(String(nx).slice(0,10)))+' '+alEsc(planT(nx))+' — احجزي التقييم في نفس اليوم':'📞 مالوش ميعاد جاي — كلّميه واحجزي التقييم']}); }); })();
+          nx?'📅 عنده ميعاد '+alEsc(alFmtDay(String(nx).slice(0,10)))+' '+alEsc(planT(nx))+' — احجزي التقييم في نفس اليوم':'📞 مالوش ميعاد جاي — كلّميه واحجزي التقييم']
+          .concat(r2?['<span style="color:#f59e0b;font-weight:800">🔁 اتقفلت قبل كده بـ«'+alEsc(s0.reason||'')+'» ('+alEsc(s0.by||'')+' '+alEsc(alFmtDay(String(s0.ts).slice(0,10)))+') ولسه ما اتقيمش ولا جدد — د. أمجد طلب تتحجزله تاني</span>']:[])}); }); })();
   // 🗓️ ظبطي جدول التقييمات النهارده: تقييم برا ساعات الدكتور · تقييم متحجز مرتين
   EVS.outside.forEach(function(o){ add('morning',{grp:['evfix'], key:today+'|evfix|out|'+o.name+'|'+o.t, icon:'🗓️', kind:'موعد تقييم برا ساعات '+alEsc(doc(o.doc))+' (موجود من '+o.from+' لـ '+o.upto+')', name:o.name, br:o.br, doctor:o.doc,
     lines:[alEsc(o.type)+' '+o.t+' — انقليه لوقت '+alEsc(doc(o.doc))+' موجود فيه، أو لدكتور تقييم تاني موجود']}); });
@@ -14789,7 +14799,7 @@ function planPastSave(){
   var old=planPastDays(td,14)[0]; Object.keys(PLAN_ST).forEach(function(k){ if((k.indexOf('past|')===0||k.indexOf('vanish|')===0)&&k.split('|')[1]<old){ delete PLAN_ST[k]; planSaveRaw('PLAN|'+k,''); } });
 }
 /* ✅ بيسجّل المهام اللي بتختفي لما تتحل (ظبط جدول التقييمات · مريض جديد بيضيع) أول ما تظهر — عشان لما تختفي تتحسب «اتعملت» */
-var PLAN_VANISH_G={evfix:1, kashfrisk:1};
+var PLAN_VANISH_G={evfix:1, kashfrisk:1, klost:1};
 function planVanishSave(all){
   if(!PLAN_LOADED||!ALERTS_DATA) return; var td=ALERTS_DATA.today||'', key='vanish|'+td, cur=PLAN_ST[key]||{d:td, L:[]}, have={}, add=[];
   (cur.L||[]).forEach(function(x){ have[x.k]=1; });
@@ -14823,7 +14833,7 @@ var PLAN_GT={
   evout:['📋','نتيجة تقييم الجلسة الأخيرة — هيجدد / هيفكر / هيوقف'], evoutold:['🗂️','مراجعة تقييمات الأيام اللي فاتت (آخر أسبوع) — سجّلي هيجدد / هيفكر / هيوقف'], evoutc:['📋','تقييم امبارح — لسه ما اتقفلش (مراجعة)'], call:['📞','مكالمات المتابعة'], streak:['⚠️','مثبتين بيلغوا ورا بعض'], recur:['🔁','بيلغوا كتير ومحجوزلهم مواعيد جاية'], stop:['🛑','قال هيوقف ولسه محجوزله / مثبت — الغي المواعيد وشيله من الشيت'], idle:['😶','مثبّتين ومالهمش ميعاد من 3 أيام أو أكتر'], miss:['🙋','بييجي بانتظام ومالوش ميعاد النهارده'], kashf:['🩺','عملوا كشف وما حجزوش'], conf:['✔️','تأكيد مواعيد يوم الشغل الجاي (🔴 الضروري فوق)'], confsp:['💜','تأكيد مواعيد قسم التغذية (د. آلاء حرفوش) وجلسات التخسيس'], drop:['🚶','مرضى جداد وقفوا بدري'],
   evnone:['❌','باقته خلصت وما اتقيمش خالص: احجزي «تقييم الجلسة الأخيرة»'],
   renew:['🔁','آخر جلسة النهارده: اعرض التجديد + احجزي تقييم الجلسة الأخيرة لو لسه (أولوية)'], renewnx:['📞','آخر جلسة بكره: احجزي تقييم الجلسة الأخيرة من النهارده (أولوية)'], amgfree:['📍','ساعات د. أمجد الفاضية النهارده — احجزي معاه اللي جلستهم في وقت وجوده'], evfix:['🗓️','ظبطي جدول التقييمات النهارده (برا ساعات الدكتور / متحجز مرتين)'], eval:['🩺','احجز تقييم (6 جلسات من غير تقييم · أو إعادة تقييم مع د. أمجد بعد كشف مع دكتور تاني)'], evalamg:['📵','محتاج تقييم ومالوش ميعاد — كلّمه واحجزله'], evalamgd:['🩺','احجز إعادة تقييم مع د. أمجد يوم زيارته للدقي'], visit:['📋','زيارة د. أمجد للدقي — احجزهم معاه يوم الزيارة'], leave:['🏖️','دكتور أجازة (شيت الغيابات) — انقلي مرضاه المحجوزين قبلها'], dup:['🔍','ملفات مريض مكررة على Medicolize — ادمجيهم'], noinv:['🧾','خدمة اتعملت من غير فاتورة — اعمليلها فاتورة'], fuin:['📅','⚠️ خلّصوا أو انقطعوا ومش داخلين نظام المتابعة — احجزيلهم Follow up'], debt:['💸','عليهم فلوس لجلسات اتعملت — جايين النهارده: حصّل'], nonext:['📅','مالوش ميعاد جاي — احجزله (سكرتيرة العيادة)'], nonextrev:['👔','مراجعة المشرفة: حد عنده موعد النهارده ومالوش ميعاد جاي'], svc:['🧩','محجوز النهارده خدمة وناقصه خدمة بيعملها'], risk:['⚡','بيغيب كتير — أكّد عليه'],
-  fix:['📌','كشف وحجز — لسه متثبتش في الشيت'], stale:['🧹','مواعيد عدت وما اتقفلتش'], aud:['🔍','أخطاء كومبليت امبارح'], kashf0:['🩺','كشف النهارده (اتعمل) وما حجزش جلسات'], sudden:['⚡','اعتذار مفاجئ / No Show النهارده — تسجيل + خصم'], kashfrisk:['🆕','مريض جديد بيضيع بعد الكشف (ما حضرش ولا جلسة)']
+  klost:['🆕','كشف ما اتحولش لباقة (من أسبوع لـ 3 أسابيع)'], fix:['📌','كشف وحجز — لسه متثبتش في الشيت'], stale:['🧹','مواعيد عدت وما اتقفلتش'], aud:['🔍','أخطاء كومبليت امبارح'], kashf0:['🩺','كشف النهارده (اتعمل) وما حجزش جلسات'], sudden:['⚡','اعتذار مفاجئ / No Show النهارده — تسجيل + خصم'], kashfrisk:['🆕','مريض جديد بيضيع بعد الكشف (ما حضرش ولا جلسة)']
 };
 var PLAN_OPEN_G={}, PLAN_VIEW=''; try{ PLAN_VIEW=localStorage.getItem('planView')||''; }catch(e){}
 
@@ -15223,7 +15233,7 @@ var PLAN_GROUP_ROLE={
   'BODYFIX Center':{stock:'H', stalefin:'L', evout:'L', evoutc:'L', evoutold:'L', nopkg:'F', nopkgnext:'J', mcall:'F', mcallup:'F', mgr:'L', nonext:'J', nonextrev:'L', aud:'L', sudden:'L', invfix:'L', invrev:'L', debtph:'L',
     waittoday:'F', waitnut:'F', miss:'F', confsp:'F', conftoday:'F', eval:'F', evnone:'L', evalamg:'F', amgfree:'F', renew:'F', renewnx:'L', evfix:'F', svc:'F', kashf:'F',
     waitnext:'J', streak:'J', recur:'J', stop:'J', idle:'J', conf:'J', stale:'J', fix:'J', kashf0:'J',
-    call:'H', drop:'H', kashfrisk:'H'},
+    call:'H', drop:'H', kashfrisk:'H', klost:'J'},
   'FIX ZONE':{stock:'DE', evout:'DE', evoutc:'DM', evoutold:'DM', nopkg:'DM', nopkgnext:'DE', mcall:'DM', mcallup:'DM', mgr:'DM', streak:'DM', recur:'DM', stop:'DM', idle:'DM', call:'DM', conf:'DM', drop:'DM', evalamgd:'DM', visit:'DM', fix:'DM', miss:'DM', waittoday:'DM', waitnut:'DM', confsp:'DM', conftoday:'DM', aud:'DM', debtph:'DM', kashf:'DM',
     stalefin:'DM', waitnext:'DE', nonext:'DE', nonextrev:'DM', stale:'DE', kashf0:'DE', eval:'DE', evnone:'DM', renew:'DM', amgfree:'DM', renewnx:'DE', evfix:'DM', svc:'DE', sudden:'DE', late:'DE', kashfrisk:'DM'}
 };
@@ -15661,7 +15671,7 @@ function planFuPanel(){
   return h+'<div style="font-size:.54rem;color:var(--mute);margin-top:6px">«مسئولة المتابعة» = اللي كانت متعيّنة على مكالمات المتابعة يوم ما المريض اتتابع، ولو مفيش تعيين = اللي عملت موعد المتابعة على Medicolize · «حجز الميعاد» = اسم الحساب اللي عمل الميعاد على Medicolize</div></div>';
 }
 /* ✅ إمتى المهمة بتتحسب «اتعملت» — مكتوب تحت عنوان كل قسم (🤖 = السيستم بيقفلها لوحده من Medicolize · ✋ = بإيد السكرتيرة) */
-var PLAN_DONE_RULE={evnone:'🤖 يتحجز «تقييم الجلسة الأخيرة» على Medicolize · أو 🚫 رفض بسبب', stock:'✋ لما هي تدوس ✅ «اتعمل» بعد ما تكتب تاريخ النهارده والكميات في تاب فرعها في شيت الجرد', amgfree:'🤖 يتحجز للمريض أي ميعاد مع د. أمجد النهارده على Medicolize — بتتقفل لوحدها · أو 🚫 رفض بسبب (مش هيقدر يستنى / مش جاي)', leave:'🤖 يتنقل ميعاده لدكتور تاني أو يوم تاني (ويفضل محجوز) — بتتقفل لوحدها · أو 🚫 رفض بسبب', fuin:'🤖 يتحجزله ميعاد Follow up (يدخل نظام المتابعة) أو أي ميعاد جاي — وبيتشال من هنا · أو 🚫 رفض بسبب', noinv:'🤖 الفاتورة تتعمل على Medicolize (بتتقفل مع السحب الجاي) · أو 🚫 رفض بسبب (هدية / داخلة في باقة …)', dup:'🤖 الملفات تتدمج على Medicolize (المهمة بتختفي لوحدها مع السحب الجاي) · لو طلعوا شخصين مختلفين: «🚫 رفض» واكتب إنهم مختلفين (مهمة المدير)', visit:'🤖 يتحجز للمريض ميعاد مع د. أمجد في الدقي (أي نوع) · أو 📝 ملحوظة باللي حصل (من المهمة هنا أو من صفحة «📋 زيارة الدقي») · أو 🚫 رفض بسبب من الاختيارات — و«مسافر / منقطع نهائي» بتتقفل بس لما «منقطع نهائي» يتسجل بالسبب على Medicolize', 
+var PLAN_DONE_RULE={klost:'🤖 يتحجزله ميعاد / جلسة / باقة على Medicolize (بتختفي مع السحب الجاي) · أو 🚫 رفض بسبب', evnone:'🤖 يتحجز «تقييم الجلسة الأخيرة» على Medicolize · أو 🚫 رفض بسبب', stock:'✋ لما هي تدوس ✅ «اتعمل» بعد ما تكتب تاريخ النهارده والكميات في تاب فرعها في شيت الجرد', amgfree:'🤖 يتحجز للمريض أي ميعاد مع د. أمجد النهارده على Medicolize — بتتقفل لوحدها · أو 🚫 رفض بسبب (مش هيقدر يستنى / مش جاي)', leave:'🤖 يتنقل ميعاده لدكتور تاني أو يوم تاني (ويفضل محجوز) — بتتقفل لوحدها · أو 🚫 رفض بسبب', fuin:'🤖 يتحجزله ميعاد Follow up (يدخل نظام المتابعة) أو أي ميعاد جاي — وبيتشال من هنا · أو 🚫 رفض بسبب', noinv:'🤖 الفاتورة تتعمل على Medicolize (بتتقفل مع السحب الجاي) · أو 🚫 رفض بسبب (هدية / داخلة في باقة …)', dup:'🤖 الملفات تتدمج على Medicolize (المهمة بتختفي لوحدها مع السحب الجاي) · لو طلعوا شخصين مختلفين: «🚫 رفض» واكتب إنهم مختلفين (مهمة المدير)', visit:'🤖 يتحجز للمريض ميعاد مع د. أمجد في الدقي (أي نوع) · أو 📝 ملحوظة باللي حصل (من المهمة هنا أو من صفحة «📋 زيارة الدقي») · أو 🚫 رفض بسبب من الاختيارات — و«مسافر / منقطع نهائي» بتتقفل بس لما «منقطع نهائي» يتسجل بالسبب على Medicolize', 
   mgr:'✋ المدير يدوس «✅ اتعمل» بعد ما يتعامل معاها · 🤖 لو «هيعمل عملية»: تتقفل لما تتحجز متابعة مع د. أمجد',
   call:'🤖 المريض يحجز · أو الموعد يتقفل Completed وعليه ملحوظة باللي حصل · أو يتكتب على الموعد اتصالين بوقتهم (لو ما ردش)',
   conf:'🤖 الميعاد يبقى Confirmed أو Cancelled على Medicolize', confsp:'🤖 الميعاد يبقى Confirmed أو Cancelled على Medicolize',
@@ -15744,6 +15754,7 @@ function planNoteIsRef(t){ var st=PLAN_ST[t.key]||{}, today=(ALERTS_DATA&&ALERTS
 function planNoteCloses(t){ if(t&&t.pg) return !!PLAN_NOTE_OK[t.pg]; var g=(t&&t.grp)||[]; return g.length>0&&g.every(function(x){ return PLAN_NOTE_OK[x]; }); }
 var PLAN_REF_R=['مش عايز','مسافر','السعر','هيرجع بعدين'];
 /* 📋 زيارة الدقي: أسباب الرفض اختيارات · «مسافر / منقطع نهائي» ما بيتقفلش غير لما «منقطع نهائي» يتسجل على Medicolize */
+var EVN_R2='2026-12-24';   // evnone: الرفض قبل التاريخ ده (غير منقطع/مسافر) بيرجع مرة تانية
 var PLAN_VREF_R=['مسافر','منقطع نهائي','جاي يوم تاني (مش يوم الزيارة)','محجوز متابعة / ميعاد تاني','مش عايز يكمل'];
 var PLAN_VREF_FIN={'مسافر':1,'منقطع نهائي':1}, PLAN_VSKIP={fin:0, rej:0};
 function planVRefWait(t,st){ return (t.grp||[])[0]==='visit'&&st&&st.s==='ref'&&PLAN_VREF_FIN[String(st.reason||'').trim()]&&!t.vfin&&!t.sys; }
@@ -15801,7 +15812,7 @@ function planRef(key){
   planRender(); planSaveRaw('PLAN|'+key, JSON.stringify(o));
 }
 var PLAN_AUTO_G={evoutold:'هيجدد ← جلسة محجوزة أو باقة مدفوعة · هيفكر ← «متابعه» · هيوقف ← السبب', evoutc:'هيجدد ← جلسة محجوزة أو باقة مدفوعة · هيفكر ← «متابعه» بعد يومين · هيوقف ← السبب', evout:'هيجدد ← جلسة محجوزة أو باقة مدفوعة · هيفكر ← «متابعه» بعد يومين · هيوقف ← السبب', nopkg:'تتفتحله باقة أو تتحجزله إعادة تقييم على Medicolize', nopkgnext:'تتفتحله باقة أو تتحجزله إعادة تقييم على Medicolize', mcall:'حد يتكلم مع الرقم (رجعناله أو هو اتصل تاني — من سجل المكالمات) أو يتحجزله ميعاد على Medicolize أو ييجي العيادة', mcallup:'يترفع سجل مكالمات النهارده', nonextrev:'يتحجزله ميعاد', stop:'مواعيده الجاية تتلغى + يتشال من شيت التثبيت (أو «✋ مش هيوقف جلسات» لو هيكمل)', idle:'يتحجزله ميعاد أو تتكتب ملحوظة (ولو قال هييجي يوم وما جاش ترجع تتفتح)', conftoday:'الموعد يبقى Confirmed أو Cancelled أو يوصل', late:'تتكتب ملحوظة على الموعد في Medicolize (هيوصل امتى / ما ردش)', waitnut:'الميعاد يتنقل من الويتنج أو يتلغى — أو ملحوظة النهارده لو مفيش ميعاد فاضي يناسبه (مش «مش بيرد»)', confsp:'الميعاد يبقى Confirmed أو Cancelled', invfix:'المتبقي على المريض يقل على Medicolize (الفاتورة اتشالت / اتعدلت) — أو تدوس «↩️ ترجع مطلوبة» لو الفلوس طلعت صح', waittoday:'الميعاد يتنقل من الويتنج أو يتلغى — أو ملحوظة النهارده لو مفيش ميعاد فاضي يناسبه (مش «مش بيرد»)', waitnext:'الميعاد يتنقل من الويتنج أو يتلغى — أو ملحوظة النهارده لو مفيش ميعاد فاضي يناسبه (مش «مش بيرد»)', call:'المريض يحجز، أو الموعد يتقفل Completed بملحوظة باللي حصل، أو يتكتب اتصالين بوقتهم', streak:'يتشال من شيت التثبيت أو تتكتب ملحوظة', recur:'تتكتب ملحوظة باللي حصل، أو أول مواعيده الجاية تبقى Confirmed', miss:'يتحجزله ميعاد أو ييجي', kashf:'يحجز جلسة', conf:'الميعاد يبقى Confirmed أو Cancelled', drop:'يتحجزله ميعاد أو تتكتب ملحوظة',
-  stock:'هي تعلّم إنها عملت الجرد ✅', eval:'يتحجز تقييم', evnone:'يتحجز تقييم الجلسة الأخيرة', evalamg:'يتحجز تقييم', evalamgd:'يتحجز إعادة تقييم مع د. أمجد', nonext:'يتحجزله ميعاد', fix:'يتثبت في شيت الدكتور', stale:'الموعد يتقفل على Medicolize', kashf0:'يحجز جلسة', sudden:'اسم الموعد يتغير لـ «الغاء مفاجئ» على Medicolize (أي حالة) + خصم الجلسة من تاني مرة'};
+  stock:'هي تعلّم إنها عملت الجرد ✅', eval:'يتحجز تقييم', evnone:'يتحجز تقييم الجلسة الأخيرة', klost:'يتحجزله ميعاد / جلسة', evalamg:'يتحجز تقييم', evalamgd:'يتحجز إعادة تقييم مع د. أمجد', nonext:'يتحجزله ميعاد', fix:'يتثبت في شيت الدكتور', stale:'الموعد يتقفل على Medicolize', kashf0:'يحجز جلسة', sudden:'اسم الموعد يتغير لـ «الغاء مفاجئ» على Medicolize (أي حالة) + خصم الجلسة من تاني مرة'};
 function planIsAuto(t){ if(t.carry) return false; var g=t.grp||[]; return g.length>0&&g.every(function(x){ return PLAN_AUTO_G[x]; }); }
 /* كارت المهمة — سطرين: الاسم/الساعة + المطلوب · أزرار سريعة على الطرف · الباقي يتفتح بدوسة (حالة الفتح محفوظة بين الرسمات) */
 var PLAN_OPEN={};
@@ -15923,14 +15934,14 @@ function planV2Set(on){ PLAN_V2=!!on; try{ localStorage.setItem('planV2b',on?'1'
 function planV2Toggle(){ return '<div style="display:flex;justify-content:flex-end;margin-bottom:6px"><button onclick="planV2Set(1)" style="background:rgba(124,58,237,.15);border:1px solid #7c3aed;color:#c4b5fd;border-radius:8px;padding:4px 12px;font-family:Cairo,sans-serif;font-size:.62rem;font-weight:800;cursor:pointer">🆕 جرّب الشكل الجديد</button></div>'; }
 var PLAN_FAM=[
   ['money','💰','فلوس','#10b981',['debt','debtph','invrev','invfix','nopkg','nopkgnext','noinv']],
-  ['keep','🔁','استمرار المرضى','#f59e0b',['renew','amgfree','renewnx','evfix','visit','drop','streak','recur','idle','stop','call','fix','kashf','kashf0','eval','evnone','evalamg','evalamgd','nonext','nonextrev','miss','svc','mgr']],
+  ['keep','🔁','استمرار المرضى','#f59e0b',['renew','amgfree','renewnx','evfix','visit','drop','streak','recur','idle','stop','call','fix','kashf','klost','kashf0','eval','evnone','evalamg','evalamgd','nonext','nonextrev','miss','svc','mgr']],
   ['come','📅','الحضور','#38bdf8',['conf','confsp','conftoday','late','sudden','waittoday','waitnext','waitnut']],
   ['sys','🧾','السيستم مظبوط','#a78bfa',[]]];
 function planFamOf(g){ for(var i=0;i<PLAN_FAM.length-1;i++) if(PLAN_FAM[i][4].indexOf(g)>=0) return PLAN_FAM[i][0]; return 'sys'; }
 /* 🔎 بحث + أقسام في خطة اليوم — عرض بس (مش بيغيّر أي مهمة ولا حساب) */
 var PLAN_Q='', PLAN_CAT='all'; try{ PLAN_CAT=localStorage.getItem('planCat')||'all'; }catch(e){}
 var PLAN_CATS=[['all','الكل','📋'],['urg','عاجل دلوقتي','🔴'],['call','مكالمات وتأكيدات','📞'],['clinic','في العيادة','🏥'],['money','فلوس وفواتير','💰'],['past','مراجعات وأيام فاتت','🗂️'],['mgr','المدير','👔'],['other','تانية','•']];
-var PLAN_CAT_OF=(function(){ var M={}, A={call:'leave conf conftoday confsp call mcall mcallup waitnext waitnut recur streak risk miss idle drop fuin evalamg kashf nopkgnext stop',
+var PLAN_CAT_OF=(function(){ var M={}, A={call:'leave conf conftoday confsp call mcall mcallup waitnext waitnut recur streak risk miss idle drop fuin evalamg kashf klost nopkgnext stop',
   clinic:'waittoday nonext renew renewnx eval evnone evalamgd evfix kashf0 svc nopkg late visit fix', money:'debt debtph noinv invrev invfix aud sudden',
   past:'past evoutold evoutc evout nonextrev stale stalefin', mgr:'mgr dup'}; Object.keys(A).forEach(function(c){ A[c].split(' ').forEach(function(g){ M[g]=c; }); }); return M; })();
 var PLAN_HOTG={conf:1,conftoday:1,debt:1,sudden:1,late:1,mcall:1,nopkg:1,confsp:1};

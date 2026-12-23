@@ -52,6 +52,18 @@ def ts(s):
     return datetime.fromisoformat(s.replace("Z", "+00:00")) if s else None
 
 
+ARRIVED_ST = {"CHECKEDIN", "INPROGRESS", "COMPLETED"}
+
+
+def chk_at(x):
+    """وقت الـ Check In — بس لو حالة الموعد نفسها Checked In / In Progress / Completed وفي نفس يوم الموعد.
+    Medicolize بيسيب خانة checked قديمة لما الموعد يتنقل ليوم تاني أو الحالة ترجع Confirmed (حصل 23/12) → تتجاهل."""
+    c, s = ts(x.get("checked")), ts(x.get("start"))
+    if not c or x.get("status") not in ARRIVED_ST: return None
+    if s and c.astimezone(cs.TZ).date() != s.astimezone(cs.TZ).date(): return None
+    return c
+
+
 def hm(d):
     return d.astimezone(cs.TZ).strftime("%H:%M") if d else ""
 
@@ -67,7 +79,7 @@ def build(rows, now, arr=None):
         qk = doc + "|" + br
         a = arr.get(str(x["id"])) or {}
         scan = datetime.fromtimestamp(a["t"] / 1000, timezone.utc) if a.get("t") and not a.get("x") else None
-        med = ts(x.get("checked"))
+        med = chk_at(x)
         arrival = min([d for d in (med, scan) if d], default=None)
         if not arrival:
             if x.get("status") not in ("COMPLETED", "INPROGRESS"):
@@ -143,7 +155,7 @@ def devlist(rows, now):
         if not nm: continue
         st = x.get("status")
         k = ("done" if st == "COMPLETED" or x.get("ended") else "in" if st == "INPROGRESS" else
-             "here" if x.get("checked") else "done" if e <= now else "")
+             "here" if chk_at(x) else "done" if e <= now else "")
         d = " ".join(str((x.get("doctor") or {}).get("name") or "").split()[:2])[:24]
         out.setdefault(br, []).append({"nm": nm, "d": d, "s": hm(s), "e": hm(e), "id": str(x["id"]), "k": k,
                                        "_o": (0 if k else 1, abs((s - now).total_seconds()))})

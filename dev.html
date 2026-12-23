@@ -283,4 +283,6 @@ setInterval(function(){ if(cfg()) loadPts(); },60000);
 setInterval(function(){ if(cfg()&&Object.keys(S.pend).length) retry(); },20000);
 setInterval(function(){ if(!S.br||!cfg()||S.picking) return; if($('add').style.display==='block') alarms(zoneA()); else render(); },1000);
 </script>
+<script>window.bfUpdBusy=function(){ var v=function(id){ var e=document.getElementById(id); return e&&e.style.display&&e.style.display!=='none'; }; return !!beepT||v('al')||v('add'); };</script>
+<script src="self_upd.js"></script>
 </body></html>

@@ -128,6 +128,13 @@ jobs:
           SHEET_URL: https://script.google.com/macros/s/AKfycbzZGsDjI5dBNQi5YrD2nFQtlayUmhNmj0PO68nJeqPNL4qhYTqNk-YZJg5obR-gEAA/exec
         run: python fin_sync.py
 
+      - name: Seal patient data (encrypted copy for linked devices)
+        if: steps.dash.outcome == 'success'
+        continue-on-error: true
+        env:
+          SHEET_KEY: ${{ secrets.SHEET_KEY }}
+        run: python pt_seal.py
+
       - name: Commit & push data (before the email, so the dashboard updates right away)
         if: steps.dash.outcome == 'success'
         run: |
@@ -153,6 +160,13 @@ jobs:
           DIGEST_DAY:     ${{ github.event.inputs.digest_day }}
           SHEET_URL: https://script.google.com/macros/s/AKfycbzZGsDjI5dBNQi5YrD2nFQtlayUmhNmj0PO68nJeqPNL4qhYTqNk-YZJg5obR-gEAA/exec
         run: python digest.py
+
+      - name: Seal patient data (encrypted copy for linked devices)
+        if: steps.dash.outcome == 'success'
+        continue-on-error: true
+        env:
+          SHEET_KEY: ${{ secrets.SHEET_KEY }}
+        run: python pt_seal.py
 
       - name: Commit & push data
         if: steps.dash.outcome == 'success'

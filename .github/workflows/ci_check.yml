@@ -7,7 +7,7 @@ on:
     paths: ['**.py', '**.js', '**.html', '.github/workflows/**', '**.gs']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: ci-check
   cancel-in-progress: true
@@ -63,3 +63,21 @@ jobs:
       - name: Fail the run
         if: steps.js.outcome == 'failure' || steps.py.outcome == 'failure'
         run: exit 1
+
+  ver:
+    # 🔄 data/ver.json — بصمة الصفحات عشان self_upd.js يعرف إن فيه نسخة جديدة من غير ما يحمّل الصفحة كلها
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - name: Update ver.json
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3 4; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            python3 tools/mk_ver.py
+            git diff --quiet data/ver.json && exit 0
+            git add data/ver.json && git commit -q -m "🔄 ver.json" && git push -q origin HEAD:main && exit 0
+            sleep $((i*5))
+          done

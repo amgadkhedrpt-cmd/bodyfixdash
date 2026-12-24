@@ -4164,6 +4164,8 @@ function sw(name,btn){
   document.querySelectorAll('.tc').forEach(function(c){ c.classList.remove('active'); });
   document.getElementById('tab-'+name).classList.add('active');
   if(name==='audit'&&typeof audAutoLoad==='function') audAutoLoad();
+  if(name==='requests'&&REQ_DIRTY) reqRender();
+  if(name!=='requests'){ var rl=document.getElementById('req-list'); if(rl&&rl.children.length>5){ rl.innerHTML=''; REQ_DIRTY=true; } }   // ⚡ الطلبات تقيلة — بتتشال لما تسيب التابة وبتترسم تاني لما ترجع
   if(name==='plan'&&typeof planOpen==='function') planOpen();
   if(name==='sum'&&typeof sumOpen==='function') sumOpen();
   if(name==='mk'&&typeof mkOpen==='function') mkOpen();
@@ -5575,7 +5577,10 @@ function reqIsNew(r,i){
   return true;
 }
 function reqGetAction(r,i){return REQ_ACTIONS[reqGetId(r,i)]||null;}
-function reqRender(){
+/* ⚡ سرعة (قرار أمجد 24/12): لستة الطلبات كانت بتترسم كل 30 ثانية وهي مقفولة (~37 ألف عنصر = 90% من الصفحة) → بتترسم بس والتابة مفتوحة، ولما تتفتح */
+var REQ_DIRTY=false;
+function reqRender(){ var tc=document.getElementById('tab-requests'); if(tc&&!tc.classList.contains('active')){ REQ_DIRTY=true; return; } REQ_DIRTY=false; reqRender0(); }
+function reqRender0(){
   var el=document.getElementById('req-list');if(!el)return;
   var q=((document.getElementById('req-search')||{}).value||'').toLowerCase();
   var tf=(document.getElementById('req-type-filter')||{}).value||'';

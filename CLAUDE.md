@@ -121,6 +121,7 @@
 - الحضور والإجازات والأذونات: شيت الحضور (`ATT_SCRIPT_URL?action=getAttendance`) + تطبيق الطلبات (`REQ_URL?action=getAll`) — من غير باسورد.
 - شيتات الدكاترة (التثبيتات) بتتقري من Apps Script (`BRANCHES`). بتستنى لحد 30 ثانية وبتحاول لحد 3 مرات (`fetchFromSheet`) — كانت 15 ثانية والأرقام بتطلع صفر على نت الموبايل.
 - كروت الدكاترة (ممتلئة / متاحة / الأطباء): تحت كل مريض «آخر جلسة» = آخر جلسة علاج طبيعي حضرها على Medicolize (`pt_index[4]`، مطابقة بالاسم `slotLastFind`) — رمادي آخر 4 أيام · 🟠 أكتر من 4 أيام · 🔴 أكتر من أسبوع · ❔ مش لاقيه (قرار أمجد 19/12).
+- **🧪 فحص تلقائي لكل تعديل** (قرار أمجد 24/12، `ci_check.yml`): مع أي push على main فيه كود (py/js/html/yml/gs) — `tools/ci_check.js` (كل سكريبت في كل صفحة + ملفات .js) و`tools/ci_check.py` (Python بيتقري + pyflakes «اسم مش موجود» + معاينة الإيميل الليلي من غير إرسال ومن غير أسامي مرضى + مفيش موبايلات اتضافت في الـ diff). لو فشل → إيميل «⚠️ فحص التعديل فشل» + سطر «🧪 فحص آخر تعديل» أحمر في 🩺 صحة السيستم (`HL.ci` من GitHub API). شغّل `node tools/ci_check.js && python3 tools/ci_check.py` محلياً قبل أي رفع.
 - اختبار: لكل `<script>` في index.html اعمل `new Function(...)` بـ node؛ Python بـ `ast.parse`؛ الصفحة نفسها بـ Playwright محلي.
 - تجارب `alerts.build_alerts` محلياً بتعمل `.session/*_seen.json` — رجّعها وما تعملهاش commit.
 

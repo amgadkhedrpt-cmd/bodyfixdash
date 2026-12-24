@@ -1,0 +1,65 @@
+name: 🧪 فحص التعديل
+# قرار أمجد 24/12: كل تعديل في الكود بيتفحص لوحده — صفحات الداشبورد، برامج Python، الإيميل الليلي (من غير إرسال)، ومفيش موبايلات دخلت الكود.
+# لو فشل → إيميل «⚠️ فحص التعديل فشل» + سطر أحمر في مكتبي ← 🩺 صحة السيستم. اللوج: أسامي ملفات وأعداد بس.
+on:
+  push:
+    branches: [main]
+    paths: ['**.py', '**.js', '**.html', '.github/workflows/**', '**.gs']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-check
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 50 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - name: Install
+        run: pip install -q pyflakes
+      - name: JS (pages + scripts)
+        id: js
+        continue-on-error: true
+        run: node tools/ci_check.js | tee /tmp/ci_js.txt
+      - name: Python + nightly email preview + phones
+        id: py
+        continue-on-error: true
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: python tools/ci_check.py
+      - name: Email if failed
+        if: steps.js.outcome == 'failure' || steps.py.outcome == 'failure'
+        env:
+          GMAIL_USER:     ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASS: ${{ secrets.GMAIL_APP_PASS }}
+          DIGEST_TO:      ${{ secrets.DIGEST_TO }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python - <<'PY'
+          import os, smtplib
+          from email.mime.text import MIMEText
+          lines = []
+          for f in ("/tmp/ci_js.txt", "/tmp/ci_fails.txt"):
+              if os.path.exists(f):
+                  lines += [l for l in open(f, encoding="utf-8").read().splitlines() if l.startswith("❌") or "غلط" in l or l.strip()]
+          body = "⚠️ فيه تعديل اترفع على الداشبورد والفحص التلقائي لقى مشكلة:\n\n" + "\n".join(lines[:40]) + \
+                 "\n\nالتفاصيل: " + os.environ["RUN_URL"] + "\n\nابعت الرسالة دي لـ Claude في جلسة الداشبورد وهو يصلّحها."
+          u, p = os.environ.get("GMAIL_USER", ""), os.environ.get("GMAIL_APP_PASS", "")
+          if not (u and p):
+              print("no mail creds"); raise SystemExit(0)
+          m = MIMEText(body, "plain", "utf-8"); m["Subject"] = "⚠️ فحص التعديل فشل — BODYFIX Dashboard"
+          to = os.environ.get("DIGEST_TO", "").strip() or u; m["From"] = u; m["To"] = to
+          with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30) as s:
+              s.login(u, p); s.sendmail(u, [t.strip() for t in to.split(",") if t.strip()], m.as_string())
+          print("mail sent")
+          PY
+      - name: Fail the run
+        if: steps.js.outcome == 'failure' || steps.py.outcome == 'failure'
+        run: exit 1

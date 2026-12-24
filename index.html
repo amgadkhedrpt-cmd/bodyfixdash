@@ -1314,8 +1314,10 @@ function tog(id){
 }
 function dCard(d, idx){
   var p=pct(d),st=occSt(p),f=fill(d),c=cap(d),fr=free(d);
-  var shBadges = (hasSMW(d)?'<span style="font-size:.54rem;background:rgba(59,130,246,.12);color:var(--male);padding:1px 5px;border-radius:4px">سبت·اثنين·أربعاء</span>':'')+
-    (hasSTT(d)?'<span style="font-size:.54rem;background:rgba(99,102,241,.12);color:#818cf8;padding:1px 5px;border-radius:4px;margin-right:2px">أحد·ثلاثاء·خميس</span>':'');
+  /* أيام الدكتور الحقيقية من شيت التثبيتات — مش اسم الشيفت كله (قرار أمجد 24/12: د. جمعة الأحد/الاتنين/الأربعاء كان ظاهر 6 أيام) */
+  var _dn=function(keys){ return keys.filter(function(k){ return !!d.days[k]; }).map(function(k){ return k==='tue'?'ثلاثاء':DLBL[k]; }).join('·'); }, _ds=_dn(SMW), _dt=_dn(STT);
+  var shBadges = (_ds?'<span style="font-size:.54rem;background:rgba(59,130,246,.12);color:var(--male);padding:1px 5px;border-radius:4px">'+_ds+'</span>':'')+
+    (_dt?'<span style="font-size:.54rem;background:rgba(99,102,241,.12);color:#818cf8;padding:1px 5px;border-radius:4px;margin-right:2px">'+_dt+'</span>':'');
   var cid = 'mc'+idx;
   var slotsHtml = Object.keys(d.slots).sort(function(a,b){return +a-+b;}).map(function(num){ return slotHtml(num, d.slots[num], false); }).join('');
   return '<div class="dcard '+d.gender+'">'+

@@ -13472,7 +13472,8 @@ function sumUrgent(T,all,D,today){
     return '<span style="white-space:nowrap"><b>'+alEsc(n)+'</b> <b style="color:'+(pc>=80?'var(--g)':pc>=70?'#f59e0b':'var(--r)')+'">'+pc+'%</b>'+(pc>=80?' ✅':pc<70?' ⚠️':'')+'</span>'; }).join(' · ')+'</div>';
   return h;
 }
-function sumRender(){ SUM_BRX=SUM_BR; PLAN_CMAP=null; try{ sumRender0(); }finally{ SUM_BRX=''; PLAN_CMAP=null; } }
+function sumRender(){ var tc=document.getElementById('tab-sum'); if(tc&&!tc.classList.contains('active')) return;   // ⚡ تابة الملخص مقفولة (مثلاً وانت في مكتبي) = ما تترسمش — كانت ~1.8 ثانية كل مرة (قرار أمجد 24/12)
+  SUM_BRX=SUM_BR; PLAN_CMAP=null; try{ sumRender0(); }finally{ SUM_BRX=''; PLAN_CMAP=null; } }
 function sumRender0(){
   var box=SUM_CAPBOX||document.getElementById('sumBox'); if(!box) return;
   var D=ALERTS_DATA; if(!D){ box.innerHTML='<div style="padding:30px;text-align:center;color:var(--mute)">⏳ بيحمّل…</div>'; if(typeof alertsLoad==='function') alertsLoad(); setTimeout(sumRender,2500); return; }
@@ -18010,20 +18011,24 @@ function mkSig(){ try{ return [(typeof MC!=='undefined'&&MC.calls?MC.calls.lengt
 function mcRet(br,ALL){ if(!ALL||!ALL.length) return null; var T=ALL.filter(function(t){ return (t.grp||[])[0]==='mcall'&&t.br===br; });
   var op=T.filter(function(t){ return !t._real&&!t.sys; }), rec=T.filter(function(t){ return t._fo!=null&&t._age<=MC_OLD_D; });
   return {none:op.filter(function(t){ return !t._nOut; }), once:op.filter(function(t){ return t._nOut===1; }), avg:rec.length?Math.round(rec.reduce(function(a,t){ return a+t._fo; },0)/rec.length*10)/10:null}; }
+/* ⚡ (قرار أمجد 24/12) أول فتحة لمكتبي: رسمة سريعة من غير كروت الملخص (كانت ~2 ثانية من 2.4) ← وبعدها على طول الرسمة الكاملة */
+var MK_FAST=false;
 function mkRender(force){ if(MK_BUSY) return; var sg=mkSig(); if(!force&&MK_DATA&&MK_DATA.sig===sg&&Date.now()-MK_DATA.at<10*60000){ mkDraw(); return; }
-  MK_BUSY=true; try{ planMemoRun(mkRender0,this,[]); if(MK_DATA) MK_DATA.sig=sg; }finally{ MK_BUSY=false; } }
+  if(!MK_DATA){ MK_BUSY=true; MK_FAST=true; try{ planMemoRun(mkRender0,this,[]); }catch(e){ console.log('mkfast',e); }finally{ MK_FAST=false; MK_BUSY=false; }
+    if(MK_DATA){ MK_DATA.fast=1; setTimeout(function(){ if(mkActive()) mkRender(true); },60); return; } }
+  MK_BUSY=true; try{ planMemoRun(mkRender0,this,[]); if(MK_DATA){ MK_DATA.sig=sg; MK_DATA.fast=0; } }finally{ MK_BUSY=false; } }
 function mkRender0(){
   var box=document.getElementById('mkBox'); if(!box) return;
   if(!mkIsMgr()){ box.innerHTML='<div style="padding:30px;text-align:center;color:var(--mute)">🎯 مكتبي للمدير بس</div>'; return; }
   var D=typeof ALERTS_DATA!=='undefined'?ALERTS_DATA:null;
   if(!D){ box.innerHTML='<div style="padding:30px;text-align:center;color:var(--mute)">⏳ بيحمّل…</div>'; if(typeof alertsLoad==='function') alertsLoad(); setTimeout(mkRender,2500); return; }
   var today=D.today, now=new Date();
-  var CAP={}; MK_BRS.forEach(function(b){ CAP[b[0]]=mkCap(b[0]); });
+  var CAP={}; MK_BRS.forEach(function(b){ CAP[b[0]]=MK_FAST?{}:mkCap(b[0]); });   // ⚡ أول فتحة: من غير كروت الملخص (أتقل حاجة) — بتكمّل بعدها على طول
   var T=null; try{ T=planTasks(true); }catch(e){}
   var ALL=T?[].concat(T.mgr,T.morning,T.rec,T.office,T.evening):[];
   var col=function(p){ return p==null?'var(--mute)':p>=90?'var(--g)':p>=70?'#fbbf24':'var(--r)'; };
   var cell=function(v,s,c){ return {v:v, s:s||'', c:c||''}; };
-  var capCell=function(br,id,good){ var x=CAP[br][id]; if(!x) return cell('—'); var v=mkTxt(x.big); var n=parseFloat(String(v).replace(/[^0-9.]/g,'')); return cell(v, mkTxt(String(x.sub||'').replace(/<br\s*\/?>/g,' · ')).replace(/[▾▴]/g,'').slice(0,id==='mcall'?160:60), x.col||(good&&!isNaN(n)&&/%/.test(v)?col(n):'')); };
+  var capCell=function(br,id,good){ var x=CAP[br][id]; if(!x) return cell(MK_FAST?'…':'—'); var v=mkTxt(x.big); var n=parseFloat(String(v).replace(/[^0-9.]/g,'')); return cell(v, mkTxt(String(x.sub||'').replace(/<br\s*\/?>/g,' · ')).replace(/[▾▴]/g,'').slice(0,id==='mcall'?160:60), x.col||(good&&!isNaN(n)&&/%/.test(v)?col(n):'')); };
   var capDet=function(id){ return MK_BRS.map(function(b){ var x=CAP[b[0]][id]; return x&&x.rows?'<div style="font-weight:800;font-size:.66rem;margin:6px 0 2px">'+b[1]+'</div>'+x.rows:''; }).join('')||'<div style="color:var(--mute);font-size:.62rem">مفيش تفاصيل</div>'; };
   var ptl=function(t){ return (typeof planPtLink==='function')?planPtLink(t.name||'',t.pid||(typeof planPidOfKey==='function'?planPidOfKey(t.key):'')):alEsc(t.name||''); };
   var st=function(t){ try{ return planState(t); }catch(e){ return ''; } };
@@ -18126,7 +18131,7 @@ function mkRender0(){
     {k:'sud', l:'⚡ إلغاء مفاجئ / No Show', cells:MK_BRS.map(function(b){ return capCell(b[0],'sud'); }), det:function(){ return capDet('sud'); }}
   ]});
   // ── 📈 الاستمرار والتشغيل
-  var M0=today.slice(0,8)+'01', CAPM={}; MK_BRS.forEach(function(b){ CAPM[b[0]]=mkCapR(b[0],M0,today); });
+  var M0=today.slice(0,8)+'01', CAPM={}; MK_BRS.forEach(function(b){ CAPM[b[0]]=MK_FAST?{}:mkCapR(b[0],M0,today); });
   var capM=function(br,id){ var x=CAPM[br][id]; if(!x) return cell('—'); return cell(mkTxt(x.big), mkTxt(x.sub).replace(/[▾▴]/g,'').slice(0,80), x.col||''); };
   var detM=function(id){ return MK_BRS.map(function(b){ var x=CAPM[b[0]][id]; return x&&x.rows?'<div style="font-weight:800;font-size:.66rem;margin:6px 0 2px">'+b[1]+'</div>'+x.rows:''; }).join('')||'<div style="color:var(--mute);font-size:.62rem">مفيش تفاصيل</div>'; };
   var IMP={}; try{ (typeof alImpRows==='function'?alImpRows(MK_BRS.map(function(b){ return b[0]; })):[]).forEach(function(x){ (IMP[x.branch]=IMP[x.branch]||[]).push(x); }); }catch(e){}

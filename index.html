@@ -15289,7 +15289,7 @@ function planTeamSave(T, names){ var td=(ALERTS_DATA&&ALERTS_DATA.today)||'', at
   try{ localStorage.setItem('planSt',JSON.stringify(PLAN_ST)); }catch(e){} planRender(); }
 /* 🚗 في الفرع التاني وشغلها معاها (أو بتغطي مكان حد هناك): مهام التليفون والسيستم تفضل عندها · شغل الاستقبال بس (التحصيل وهو موجود / عرض التجديد…) يتنقل لحد في الفرع */
 var PLAN_AWAY_LOCAL=['debt','late','renew','eval','svc'];
-function planAwayOk(t,g,o){ var x=planTeam().p[o]; return !!(x&&(x.st==='away'||x.st==='cover')&&t.sec!=='rec'&&PLAN_AWAY_LOCAL.indexOf(g)<0); }
+function planAwayOk(t,g,o){ var x=planTeam().p[o]; return !!(x&&(x.st==='away'||x.st==='cover')&&!x.sub&&t.sec!=='rec'&&PLAN_AWAY_LOCAL.indexOf(g)<0); }   // لو متحدد حد ياخد مهامها في فرعها (sub) → كله يروح له (قرار أمجد 24/12)
 function planRoleOf(name, br){ var R=PLAN_ROLES[br]||{}; for(var k in R) if(R[k]===name) return k; return ''; }
 function planBrOfName(name){ for(var b in PLAN_ROLES) if(planRoleOf(name,b)) return b; return ''; }
 /* موجودة في الفرع ده النهارده؟ (غايبة أو بتغطي في الفرع التاني = لأ) */

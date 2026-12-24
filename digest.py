@@ -72,6 +72,66 @@ def link_patients(html, alerts):
     out.append(rx.sub(lambda z: f'<a href="https://my.medicolize.com/patient/{esc[z.group(0)]}" style="color:inherit">{z.group(0)}</a>', html[pos:]))
     return "".join(out)
 
+def strip_patients(html, alerts):
+    """🔒 الإيميل من غير أسامي مرضى (قرار أمجد 24/12): أي لستة (<ul>) فيها اسم مريض بتتحول لعدد + «الأسامي في الداشبورد»،
+       وأي اسم فاضل في النص بيتشال. الأسامي بتتعرف من كل بيانات التنبيهات + المواعيد."""
+    import html as _h
+    N = set()
+    def put(n):
+        n = re.sub(r"\s+", " ", str(n or "")).strip()
+        if len(n.split()) >= 2 and len(n) >= 6:
+            N.add(n)
+    def walk(v, d=0):
+        if d > 6 or v is None:
+            return
+        if isinstance(v, list):
+            for x in v: walk(x, d + 1)
+        elif isinstance(v, dict):
+            for k in ("name", "pn", "patient", "n"):
+                if isinstance(v.get(k), str) and (v.get("pid") or v.get("phone") or v.get("id") or k in ("name", "pn")):
+                    put(v.get(k))
+            for x in v.values():
+                if isinstance(x, (list, dict)): walk(x, d + 1)
+    walk(alerts)
+    for r in (alerts or {}).get("pt_index") or []:
+        if r: put(r[0])
+    for f in ("summary.json", "appointments.json"):
+        try:
+            for a in (load(f, {}) or {}).get("appointments") or []:
+                pt = a.get("patient") or {}
+                put(f"{pt.get('firstName') or ''} {pt.get('lastName') or ''}")
+                put(a.get("name") or a.get("patient_name"))
+        except Exception:
+            pass
+    staff = {"Mariam", "Engy", "Nada", "Dalia", "Bassant", "Georgina"}
+    names = sorted({_h.escape(n, quote=False) for n in N if n not in staff}, key=len, reverse=True)
+    if not names:
+        return html
+    rx = re.compile("|".join(re.escape(k) for k in names))
+    def has(t):
+        return bool(rx.search(re.sub(r"<[^>]+>", " ", t)) or rx.search(t))
+    def ul(m):
+        body = m.group(0)
+        if not has(body):
+            return body
+        n = len(re.findall(r"<li\b(?![^>]*list-style:none)", body))
+        more = sum(int(x) for x in re.findall(r"\+\s*(\d+)\s*كمان", body))
+        return f'<div style="font-size:13px;margin:2px 0 4px;padding-inline-start:6px"><b>{n + more}</b> <span style="color:#64748b;font-size:12px">— الأسامي في الداشبورد</span></div>'
+    prev = None
+    while prev != html:   # اللستات المتداخلة: من جوه لبرّه
+        prev = html
+        html = re.sub(r"<ul\b(?:(?!<ul\b).)*?</ul>", ul, html, flags=re.S)
+    html = re.sub(r"<a\b[^>]*medicolize\.com/patient/[^>]*>(.*?)</a>", r"\1", html, flags=re.S)
+    # «+ N كمان» اللي بره اللستة → يتجمع على العدد
+    html = re.sub(r'<b>(\d+)</b>( <span style="color:#64748b;font-size:12px">— الأسامي في الداشبورد</span></div>)\s*<div[^>]*>\+\s*(\d+) كمان[^<]*</div>',
+                  lambda m: f"<b>{int(m.group(1)) + int(m.group(3))}</b>{m.group(2)}", html)
+    out, pos = [], 0
+    for m in re.finditer(r"<[^>]+>", html):
+        out.append(rx.sub("مريض", html[pos:m.start()])); out.append(m.group(0)); pos = m.end()
+    out.append(rx.sub("مريض", html[pos:]))
+    return "".join(out)
+
+
 def norm(s):
     s = str(s or "").strip()
     s = re.sub("[أإآٱ]", "ا", s).replace("ى", "ي").replace("ة", "ه").replace("ـ", "")
@@ -173,9 +233,9 @@ def main():
     except Exception as e:
         print(f"digest plan: {e}")
     try:
-        html = link_patients(html, alerts)
+        html = strip_patients(html, alerts)
     except Exception as e:
-        print(f"digest links: {e}")
+        print(f"digest strip: {type(e).__name__}")
     user, pw = os.environ.get("GMAIL_USER", ""), os.environ.get("GMAIL_APP_PASS", "")
     to = os.environ.get("DIGEST_TO", "").strip() or user
     if os.environ.get("DIGEST_PREVIEW"):

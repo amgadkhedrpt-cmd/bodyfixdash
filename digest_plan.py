@@ -518,7 +518,7 @@ def card_review(today_s, reasons, res, P, alerts, debts_by_pid):
         lines = []
         for name, dn, tt, miss, cat in sorted(rows[br], key=lambda r: r[1] / r[2]):
             col = "#16a34a" if dn >= 0.8 * tt else "#ea580c" if dn >= 0.5 * tt else "#dc2626"
-            lst = ("<br>" + sub("ما اتعملش: ") + "، ".join(miss[:8]) + (sub(f" +{len(miss) - 8}") if len(miss) > 8 else "")) if miss else ""
+            lst = ("<br>" + sub(f"ما اتعملش: {len(miss)} — الأسامي في خطة اليوم")) if miss else ""   # 🔒 من غير أسامي مرضى (قرار أمجد 24/12)
             spl = sub(f'🤖 السيستم {cat["sys"]} · ✋ يدوي {cat["man"]} · 🚫 رفض {cat["ref"]}' + (f' · 📞 ما ردش {cat["nr"]}' if cat["nr"] else ""))
             lines.append(f'<div style="margin:4px 0"><b>{H(name)}</b>: <b style="color:{col}">اتعمل {dn} من {tt} ({pc(dn, tt)})</b> {spl}{lst}</div>')
         out.append(f'<div style="border-inline-start:3px solid #0f766e;padding:2px 10px;margin:6px 0;font-size:13px"><b>🏥 {BR_AR[br]}</b>{"".join(lines)}</div>')

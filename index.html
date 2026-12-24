@@ -18297,6 +18297,11 @@ function mkRender0(){
     var dg=HL.dg, dd=dg&&dg.date||'';
     add('mail','✉️ الإيميل الليلي', !dg?'…':dd>=yd?'اتبعت '+alFmtDay(dd):dd?'آخر مرة '+alFmtDay(dd):'ما اتبعتش', !dg?A:dd>=yd?G:Rr,
       dg&&dd<yd?'🔴 إيميل امبارح ('+alFmtDay(yd)+') ما اتبعتش':'');
+    // 🧪 فحص التعديلات
+    var ci=HL.ci;
+    if(ci&&!ci.none){ var cok=ci.c==='success', crun=ci.st!=='completed', cbad=!crun&&!cok&&ci.c!=='cancelled', cat=ci.at?new Date(ci.at).toLocaleString('ar-EG',{weekday:'short',hour:'numeric',minute:'2-digit',timeZone:'Africa/Cairo'}):'';
+      add('ci','🧪 فحص آخر تعديل', crun?'شغال دلوقتي…':cok?'✅ سليم':cbad?'🔴 فيه مشكلة':'اتلغى', crun?A:cok?G:cbad?Rr:A,
+        'آخر تعديل اتفحص '+cat+(cbad?'<br>🔴 الفحص لقى غلط في آخر تعديل — اتبعتلك إيميل بالتفاصيل · <a href="'+ci.url+'" target="_blank">افتح الفحص</a> وابعته لـ Claude':'')); }
     // الأجهزة
     if(typeof PTDEV!=='undefined'&&PTDEV.list){ var D7=PTDEV.list.filter(function(d){ return Date.now()-d.at<7*864e5; }), ok7=D7.filter(function(d){ return d.enc&&!d.plain; }).length;
       add('dev','📱 الأجهزة المربوطة (بتقرا الداتا المتشفرة)', ok7+' من '+D7.length, D7.length&&ok7===D7.length?G:A, 'التفاصيل في «🔒 تشفير بيانات المرضى» تحت'); }
@@ -18450,7 +18455,10 @@ function hlLoad(){ if(Date.now()-HL.at<10*60000) return; HL.at=Date.now();
   var b=(typeof MED_URLS!=='undefined'&&MED_URLS[0])?MED_URLS[0].summary.replace(/summary\.json$/,''):'./';
   var go=function(u,last){ fetch(u+'data/digest_sent.json?t='+Date.now(),{cache:'no-store'}).then(function(r){ if(r.status>=500) throw 0; return r.ok?r.json():{none:1}; })
     .then(function(j){ HL.dg=j||{none:1}; HL.at=Date.now(); try{ if(MK_DATA) mkRender(true); }catch(e){} }).catch(function(){ if(!last) go('./',1); }); };
-  go(b,b==='./'); }
+  go(b,b==='./');
+  // 🧪 آخر فحص تلقائي للتعديلات (ci_check.yml) — من GitHub مباشرة (الريبو عام)
+  fetch('https://api.github.com/repos/amgadkhedrpt-cmd/bodyfixdash/actions/workflows/ci_check.yml/runs?per_page=1&branch=main',{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; })
+    .then(function(j){ var r=j&&j.workflow_runs&&j.workflow_runs[0]; HL.ci=r?{st:r.status, c:r.conclusion, at:r.created_at, url:r.html_url}:{none:1}; try{ if(MK_DATA) mkRender(true); }catch(e){} }).catch(function(){}); }
 function ptWhy(w){ w=String(w||''); return /404/.test(w)?'الملف المتشفر لسه ما اترفعش (أول سحب بعد التحديث)':/OperationError/.test(w)?'المفتاح مش مطابق — اربطي الجهاز تاني':w==='المتصفح قديم'?'المتصفح قديم — حدّثي Chrome':w||'—'; }
 setTimeout(function(){ ptLinkNote(); ptBeat(); ptDevLoad(); setInterval(function(){ ptBeat(); ptDevLoad(); },30*60000); },45000);
 </script>

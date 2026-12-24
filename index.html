@@ -18444,7 +18444,8 @@ function ptUa(){ var u=navigator.userAgent||'', os=/Android/.test(u)?'Android':/
   var br=/Edg\//.test(u)?'Edge':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':/Firefox/.test(u)?'Firefox':'', m=u.match(/(?:Chrome|Version|Firefox)\/(\d+)/); return os+(br?' · '+br+(m?' '+m[1]:''):''); }
 function ptStore(body){ var c=bfSheetCfg(); if(!c||!c.url||!c.key) return Promise.reject(0); body.key=c.key;
   return fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}).then(function(r){ return r.json(); }); }
-function ptBeat(){ if(!bfSheetCfg()||bfHidden()||navigator.webdriver) return; var id=ptDevId(); if(!id) return;
+var PT_BEAT_AT=0;
+function ptBeat(){ if(!bfSheetCfg()||navigator.webdriver) return; var id=ptDevId(); if(!id) return; PT_BEAT_AT=Date.now();   // بيسجّل حتى لو الداشبورد في الخلفية (قرار أمجد 24/12 — أجهزة الدقي مفتوحة ورا Medicolize وما كانتش بتظهر)
   var st=window.PT_ST||{}, enc=0, pl=0, why=''; Object.keys(st).forEach(function(k){ if(st[k].m==='enc') enc++; else { pl++; why=why||st[k].e; } });
   var d={at:Date.now(), me:(typeof PLAN_ME!=='undefined'&&PLAN_ME)||'', mgr:(typeof mkIsMgr==='function'&&mkIsMgr())?1:0, ua:ptUa(), enc:enc, plain:pl, why:why, pend:(function(){ try{ return Object.keys(PLAN_PEND||{}).filter(function(k){ return !PLAN_SYS_KEY.test(k); }).length; }catch(e){ return 0; } })(), ds:typeof DecompressionStream!=='undefined'?1:0};
   ptStore({action:'batch',items:[{path:'config/devs/'+id,data:d}]}).catch(function(){}); }
@@ -18466,6 +18467,7 @@ function hlLoad(){ if(Date.now()-HL.at<10*60000) return; HL.at=Date.now();
     .then(function(j){ var r=j&&j.workflow_runs&&j.workflow_runs[0]; HL.ci=r?{st:r.status, c:r.conclusion, at:r.created_at, url:r.html_url}:{none:1}; try{ if(MK_DATA) mkRender(true); }catch(e){} }).catch(function(){}); }
 function ptWhy(w){ w=String(w||''); return /404/.test(w)?'الملف المتشفر لسه ما اترفعش (أول سحب بعد التحديث)':/OperationError/.test(w)?'المفتاح مش مطابق — اربطي الجهاز تاني':w==='المتصفح قديم'?'المتصفح قديم — حدّثي Chrome':w||'—'; }
 setTimeout(function(){ ptLinkNote(); ptBeat(); ptDevLoad(); setInterval(function(){ ptBeat(); ptDevLoad(); },30*60000); },45000);
+document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible'&&PT_BEAT_AT&&Date.now()-PT_BEAT_AT>10*60000) ptBeat(); });   // ولما السكرتيرة ترجع للتابة (مرة كل 10 دقايق بالكتير)
 </script>
 <script src="self_upd.js"></script>
 </body>

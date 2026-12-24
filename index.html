@@ -15352,6 +15352,7 @@ function planCoverMap(){
   PLAN_CMAP_BUSY=false; PLAN_CMAP=M; return M;
 }
 function planCoverInfo(t,g){
+  if(t&&t.pown&&!t.mgrOnly&&t.br){ var tda=(ALERTS_DATA&&ALERTS_DATA.today)||'', aa=PLAN_ST['asg|'+tda+'|'+t.sec+'|'+g+'|'+t.br]; if(aa&&aa.by) return {owner:aa.by, from:t.pown}; }   // التوزيع اللي اتحدد النهارده للنوع ده بيكسب حتى في المترحّل (قرار أمجد 24/12)
   if(t&&t.pown){ var po=t.pown;   // ⏪ مهمة فاتت: ترجع لصاحبتها نفسها — إلا لو غايبة النهارده وفيه حد بيغطي مكانها (قرار أمجد 24/12)
     if(t.br&&!planHere(po,t.br)&&!planAwayOk(t,g,po)){ var pc=planCoverOf(po,t.br), ps=(planTeam().p[po]||{}).sub; if(!pc&&ps&&planHere(ps,t.br)) pc=ps; if(pc) return {owner:pc, from:po}; }
     return {owner:po}; }

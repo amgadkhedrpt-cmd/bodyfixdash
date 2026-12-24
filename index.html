@@ -17994,7 +17994,7 @@ function mkCap(br){ var old=[SUM_BRX,SUM_FROM,SUM_TO,PLAN_CMAP], cap={};
   try{ sumRender0(); }catch(e){ console.log('mkcap',e); } finally{ SUM_CAP=null; SUM_CAPBOX=null; SUM_MCF=''; SUM_BRX=old[0]; SUM_FROM=old[1]; SUM_TO=old[2]; PLAN_CMAP=null; }
   return cap; }
 function mkTxt(h){ var d=document.createElement('div'); d.innerHTML=String(h==null?'':h); return d.textContent.trim(); }
-function mkSig(){ try{ return [(typeof MC!=='undefined'&&MC.calls?MC.calls.length:0), (typeof DR_HARAM_STATIC!=='undefined'?DR_HARAM_STATIC.length:0)+'|'+(typeof DR_DOKKI_STATIC!=='undefined'?DR_DOKKI_STATIC.length:0), typeof INV!=='undefined'?JSON.stringify(INV.d).length+'|'+Object.keys(INV.err).length:'', typeof MZT!=='undefined'&&MZT.d?MZT.d.at:'', ALERTS_DATA&&ALERTS_DATA.generated_at, typeof PLAN_ST!=='undefined'?JSON.stringify(PLAN_ST).length:'', typeof COLBAR!=='undefined'?COLBAR.at:'', typeof WL!=='undefined'&&WL.d?WL.d.at:'', typeof REQ_DATA!=='undefined'?REQ_DATA.length:'', typeof ATT_DATA!=='undefined'?Object.keys(ATT_DATA).length:'', typeof SUM_PKG!=='undefined'&&SUM_PKG?1:0, typeof MED_SUMMARY!=='undefined'&&MED_SUMMARY?MED_SUMMARY.generated_at||MED_SUMMARY.today_date:'', typeof AUD_DATA!=='undefined'&&AUD_DATA?1:0, typeof PTDEV!=='undefined'?PTDEV.at:'', mkIsMgr()].join('~'); }catch(e){ return String(Math.random()); } }
+function mkSig(){ try{ return [(typeof MC!=='undefined'&&MC.calls?MC.calls.length:0), (typeof DR_HARAM_STATIC!=='undefined'?DR_HARAM_STATIC.length:0)+'|'+(typeof DR_DOKKI_STATIC!=='undefined'?DR_DOKKI_STATIC.length:0), typeof INV!=='undefined'?JSON.stringify(INV.d).length+'|'+Object.keys(INV.err).length:'', typeof MZT!=='undefined'&&MZT.d?MZT.d.at:'', ALERTS_DATA&&ALERTS_DATA.generated_at, typeof PLAN_ST!=='undefined'?JSON.stringify(PLAN_ST).length:'', typeof COLBAR!=='undefined'?COLBAR.at:'', typeof WL!=='undefined'&&WL.d?WL.d.at:'', typeof REQ_DATA!=='undefined'?REQ_DATA.length:'', typeof ATT_DATA!=='undefined'?Object.keys(ATT_DATA).length:'', typeof SUM_PKG!=='undefined'&&SUM_PKG?1:0, typeof MED_SUMMARY!=='undefined'&&MED_SUMMARY?MED_SUMMARY.generated_at||MED_SUMMARY.today_date:'', typeof AUD_DATA!=='undefined'&&AUD_DATA?1:0, typeof PTDEV!=='undefined'?PTDEV.at:'', typeof HL!=='undefined'?HL.at+'|'+(HL.dg&&HL.dg.date):'', typeof MZS!=='undefined'&&MZS.a?JSON.stringify(MZS.a):'', mkIsMgr()].join('~'); }catch(e){ return String(Math.random()); } }
 // بيحسب تاني بس لو الداتا اتغيرت (سحب جديد · حالة المهام · التحصيل · الويتنج · الطلبات · الحضور) — وإلا بيسيب الأرقام زي ما هي
 /* 📞 مكتبي: الرجوع على المكالمات الفايتة لكل فرع (د. أمجد 17/12) */
 function mcRet(br,ALL){ if(!ALL||!ALL.length) return null; var T=ALL.filter(function(t){ return (t.grp||[])[0]==='mcall'&&t.br===br; });
@@ -18262,6 +18262,44 @@ function mkRender0(){
       MK_BRS.map(function(b){ var L=PM.filter(function(x){ return x.branch===b[0]; }); return L.length?'<div style="font-size:.62rem;font-weight:800;margin-top:4px">'+b[1]+' ('+L.length+')</div>'+L.map(function(x){ return '<div style="font-size:.6rem;padding:2px 0;border-top:1px solid var(--brd)">'+(typeof planPtLink==='function'?planPtLink(x.name,''):alEsc(x.name))+' <span style="color:var(--mute)">— الخطوات '+x.steps+' من '+x.size_s+' · حضر فعلاً '+x.att+' من '+x.size+' من يوم الفاتورة '+alEsc(alFmtDay(x.inv))+'</span></div>'; }).join(''):''; }).join('')+
       '<div style="font-size:.56rem;color:var(--mute)">رقم الجلسة في الداشبورد بيتحسب من الحضور الفعلي من يوم الفاتورة (مش من الخطوات) — الفرق ده معناه إن خطوات اتقفلت من غير حضور أو ما اتقفلتش</div>':''); }}
   ]});
+  (function(){ try{ hlLoad(); }catch(e){}
+    var cai=new Date(new Date().toLocaleString('en-US',{timeZone:'Africa/Cairo'})), H=cai.getHours(), work=cai.getDay()!==5&&H>=10&&H<23;
+    var ago=function(m){ return m==null?'—':m<60?'من '+Math.round(m)+' د':m<1440?'من '+Math.round(m/60)+' س':'من '+Math.round(m/1440)+' يوم'; };
+    var G='var(--g)', A='#fbbf24', Rr='var(--r)', rows=[], add=function(k,l,v,c,d){ rows.push({k:'hl'+k, one:1, l:l, v:v, c:c, det:d?function(){ return '<div style="font-size:.62rem;line-height:1.7">'+d+'</div>'; }:null}); };
+    // السحب
+    add('sync','🔄 السحب من Medicolize', ageM==null?'…':ago(ageM), ageM==null?A:(work&&ageM>75?Rr:work&&ageM>45?A:G),
+      'آخر سحب: '+alEsc(String(genAt).replace('T',' ').slice(0,16))+(work&&ageM>75?'<br>🔴 السحب واقف — غالباً جلسة Medicolize خلصت أو مواعيد GitHub متأخرة. الأجهزة المفتوحة بتشغّله لوحدها كل نص ساعة.':''));
+    // الجلسة
+    var mzo=typeof MZS!=='undefined'&&MZS.a&&MZS.a.open, mzr=typeof MZS!=='undefined'&&MZS.s&&typeof mzsT==='function'?mzsT(MZS.s.at):null, mzd=mzr?(Date.now()-mzr)/864e5:null;
+    add('mz','🔑 جلسة Medicolize', mzo?'واقفة من '+String(mzo).slice(11):mzd==null?'…':'شغالة · عمرها '+Math.floor(mzd)+' يوم', mzo?Rr:mzd!=null&&mzd>=MZS_DAYS?A:G,
+      mzo?'🔴 جدّد الجلسة (الخطوات في الشريط الأحمر فوق)':mzd!=null?'اتجددت '+alEsc(MZS.s.at)+(mzd>=MZS_DAYS?' — الأحسن تتجدد قبل ما تخلص':''):'');
+    // الويتنج
+    var wlm=typeof WL!=='undefined'&&WL.d&&WL.d.at?(Date.now()-new Date(WL.d.at))/60000:null;
+    add('wl','⏳ الويتنج والفاضي (كل 10 د)', ago(wlm), wlm==null?A:(work&&wlm>30?Rr:work&&wlm>20?A:G), work&&wlm>30?'🔴 الشريط مش بيتحدث — الأجهزة المفتوحة بتشغّله لوحدها':'');
+    // الدور
+    if(typeof QD!=='undefined'&&QD.d&&QD.d.q){ var qm=qdAgo(QD.d.q.at); add('q','🎫 الدور', ago(qm), work&&qm>5?Rr:G, work&&qm>5?'🔴 الدور مش بيتحدث (بيتحدث كل ~40 ثانية) — الداشبورد بيشغّله لوحده':''); }
+    // حفظ الخطة
+    var myP=0; try{ myP=Object.keys(PLAN_PEND||{}).filter(function(k){ return !PLAN_SYS_KEY.test(k); }).length; }catch(e){}
+    var oth=(typeof PTDEV!=='undefined'&&PTDEV.list||[]).filter(function(d){ return d.pend&&Date.now()-d.at<3*3600e3; });
+    var tp=myP+oth.reduce(function(a,d){ return a+(+d.pend||0); },0);
+    add('save','💾 حفظ خطة اليوم', tp?'⚠️ '+tp+' ما اتحفظتش':'كله اتحفظ', tp?A:G,
+      (myP?'الجهاز ده: '+myP+'<br>':'')+oth.map(function(d){ return alEsc(d.me||'جهاز')+' · '+alEsc(d.ua||'')+': '+d.pend; }).join('<br>')+(tp?'<br><span style="color:var(--mute)">بيتبعت تاني لوحده — لو فضل كتير يبقى شيت الطلبات مش بيرد</span>':''));
+    // الشيتات
+    var shs=[['شيت دكاترة الهرم',typeof DR_HARAM_STATIC!=='undefined'&&DR_HARAM_STATIC.length],['شيت دكاترة الدقي',typeof DR_DOKKI_STATIC!=='undefined'&&DR_DOKKI_STATIC.length],
+      ['شيت الحضور',typeof ATT_DATA!=='undefined'&&Object.keys(ATT_DATA).length],['شيت الطلبات',typeof REQ_LOADED!=='undefined'&&REQ_LOADED]], bad=shs.filter(function(x){ return !x[1]; });
+    add('sh','📋 الشيتات (دكاترة · حضور · طلبات)', bad.length?bad.length+' ما فتحتش':'كلها فتحت', bad.length?A:G,
+      shs.map(function(x){ return (x[1]?'✅ ':'⏳ ')+x[0]; }).join('<br>')+(bad.length?'<br><span style="color:var(--mute)">⏳ = لسه بتحمّل أو ما ردتش — لو فضلت كده بعد دقيقة يبقى الشيت فيه مشكلة</span>':''));
+    // الإيميل الليلي
+    var yd=(function(){ var d=new Date(cai); d.setDate(d.getDate()-(H<5?2:1)); if(d.getDay()===5) d.setDate(d.getDate()-1); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); })();
+    var dg=HL.dg, dd=dg&&dg.date||'';
+    add('mail','✉️ الإيميل الليلي', !dg?'…':dd>=yd?'اتبعت '+alFmtDay(dd):dd?'آخر مرة '+alFmtDay(dd):'ما اتبعتش', !dg?A:dd>=yd?G:Rr,
+      dg&&dd<yd?'🔴 إيميل امبارح ('+alFmtDay(yd)+') ما اتبعتش':'');
+    // الأجهزة
+    if(typeof PTDEV!=='undefined'&&PTDEV.list){ var D7=PTDEV.list.filter(function(d){ return Date.now()-d.at<7*864e5; }), ok7=D7.filter(function(d){ return d.enc&&!d.plain; }).length;
+      add('dev','📱 الأجهزة المربوطة (بتقرا الداتا المتشفرة)', ok7+' من '+D7.length, D7.length&&ok7===D7.length?G:A, 'التفاصيل في «🔒 تشفير بيانات المرضى» تحت'); }
+    var nb=rows.filter(function(r){ return r.c===Rr; }).length, na=rows.filter(function(r){ return r.c===A; }).length;
+    secs.unshift({t:'🩺 صحة السيستم '+(nb?'<span style="color:var(--r)">🔴 '+nb+'</span>':na?'<span style="color:#fbbf24">🟡 '+na+'</span>':'<span style="color:var(--g)">✅ كله شغال</span>'), rows:rows});
+  })();
   if(typeof PTDEV!=='undefined'&&PTDEV.list){ var DV=PTDEV.list.filter(function(d){ return Date.now()-d.at<7*864e5; }).sort(function(a,b){ return b.at-a.at; }),
       dvOk=DV.filter(function(d){ return d.enc&&!d.plain; }).length;
     secs.push({t:'🔒 تشفير بيانات المرضى', rows:[{k:'ptenc', one:1, l:'📱 الأجهزة المربوطة (آخر 7 أيام) — بتقرا النسخة المتشفرة', v:dvOk+' من '+DV.length, c:DV.length&&dvOk===DV.length?'var(--g)':'#fbbf24',
@@ -18395,7 +18433,7 @@ function ptStore(body){ var c=bfSheetCfg(); if(!c||!c.url||!c.key) return Promis
   return fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}).then(function(r){ return r.json(); }); }
 function ptBeat(){ if(!bfSheetCfg()||bfHidden()||navigator.webdriver) return; var id=ptDevId(); if(!id) return;
   var st=window.PT_ST||{}, enc=0, pl=0, why=''; Object.keys(st).forEach(function(k){ if(st[k].m==='enc') enc++; else { pl++; why=why||st[k].e; } });
-  var d={at:Date.now(), me:(typeof PLAN_ME!=='undefined'&&PLAN_ME)||'', mgr:(typeof mkIsMgr==='function'&&mkIsMgr())?1:0, ua:ptUa(), enc:enc, plain:pl, why:why, ds:typeof DecompressionStream!=='undefined'?1:0};
+  var d={at:Date.now(), me:(typeof PLAN_ME!=='undefined'&&PLAN_ME)||'', mgr:(typeof mkIsMgr==='function'&&mkIsMgr())?1:0, ua:ptUa(), enc:enc, plain:pl, why:why, pend:(function(){ try{ return Object.keys(PLAN_PEND||{}).filter(function(k){ return !PLAN_SYS_KEY.test(k); }).length; }catch(e){ return 0; } })(), ds:typeof DecompressionStream!=='undefined'?1:0};
   ptStore({action:'batch',items:[{path:'config/devs/'+id,data:d}]}).catch(function(){}); }
 function ptDevLoad(){ if(!(typeof mkIsMgr==='function'&&mkIsMgr())) return;
   ptStore({action:'list',prefix:'config/devs'}).then(function(j){ PTDEV.list=((j&&j.docs)||[]).map(function(x){ return Object.assign({id:String(x.path||'').split('/').pop()},x.data||{}); }).filter(function(d){ return d.at; }); PTDEV.at=Date.now(); }).catch(function(){}); }
@@ -18403,6 +18441,13 @@ function ptLinkNote(){ if(bfSheetCfg()||document.getElementById('pt-link')) retu
   b.style.cssText='background:#fef3c7;color:#78350f;font-size:13px;font-weight:700;text-align:center;padding:6px 10px;font-family:Cairo,sans-serif';
   b.textContent='⚠️ الجهاز ده مش مربوط بالداشبورد — قريب بيانات المرضى مش هتفتح عليه من غير ربط. اطلبي «لينك ربط الجهاز» من د. أمجد وافتحيه مرة واحدة.';
   document.body.insertBefore(b,document.body.firstChild); }
+/* 🩺 صحة السيستم (قرار أمجد 24/12): سطر لكل حاجة في مكتبي — علامة «الإيميل الليلي اتبعت» من data/digest_sent.json */
+var HL={dg:null, at:0};
+function hlLoad(){ if(Date.now()-HL.at<10*60000) return; HL.at=Date.now();
+  var b=(typeof MED_URLS!=='undefined'&&MED_URLS[0])?MED_URLS[0].summary.replace(/summary\.json$/,''):'./';
+  var go=function(u,last){ fetch(u+'data/digest_sent.json?t='+Date.now(),{cache:'no-store'}).then(function(r){ if(r.status>=500) throw 0; return r.ok?r.json():{none:1}; })
+    .then(function(j){ HL.dg=j||{none:1}; HL.at=Date.now(); try{ if(MK_DATA) mkRender(true); }catch(e){} }).catch(function(){ if(!last) go('./',1); }); };
+  go(b,b==='./'); }
 function ptWhy(w){ w=String(w||''); return /404/.test(w)?'الملف المتشفر لسه ما اترفعش (أول سحب بعد التحديث)':/OperationError/.test(w)?'المفتاح مش مطابق — اربطي الجهاز تاني':w==='المتصفح قديم'?'المتصفح قديم — حدّثي Chrome':w||'—'; }
 setTimeout(function(){ ptLinkNote(); ptBeat(); ptDevLoad(); setInterval(function(){ ptBeat(); ptDevLoad(); },30*60000); },45000);
 </script>

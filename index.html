@@ -15352,7 +15352,9 @@ function planCoverMap(){
   PLAN_CMAP_BUSY=false; PLAN_CMAP=M; return M;
 }
 function planCoverInfo(t,g){
-  if(t&&t.pown) return {owner:t.pown};   // ⏪ مهمة فاتت: ترجع لصاحبتها نفسها
+  if(t&&t.pown){ var po=t.pown;   // ⏪ مهمة فاتت: ترجع لصاحبتها نفسها — إلا لو غايبة النهارده وفيه حد بيغطي مكانها (قرار أمجد 24/12)
+    if(t.br&&!planHere(po,t.br)&&!planAwayOk(t,g,po)){ var pc=planCoverOf(po,t.br), ps=(planTeam().p[po]||{}).sub; if(!pc&&ps&&planHere(ps,t.br)) pc=ps; if(pc) return {owner:pc, from:po}; }
+    return {owner:po}; }
   var M=planCoverMap(); if(M&&M[t.key+'|'+g]) return M[t.key+'|'+g];
   var o=planOwner0(t,g), br=t.br; if(!o||g==='debt'||planHere(o,br)||planAsgd(t,g,o)||planAwayOk(t,g,o)) return {owner:o};
   var cv=planCoverOf(o,br); if(cv) return {owner:cv, from:o};

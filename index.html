@@ -14206,9 +14206,9 @@ function planTasks(useAll){
       lines:['آخر جلسة '+alEsc(alFmtDay(x.last))+' (من '+x.days+' يوم) مع '+alEsc(doc(x.doctor))+' ومالوش ميعاد — اتصل قبل ما نخسره',
         '<span style="color:var(--mute)">لو مش هيرجع: احجزيله «منقطع نهائي» على Medicolize واكتبي السبب فيه (سفر / السعر / مش مرتاح / الدكتور وقفه…) — المهمة تتقفل لوحدها · ما ردش: اكتبيها في الملحوظة وترجعلك بكره</span>']});
   });
-  // 🆕 كشف ما اتحولش لباقة (قرار أمجد 24/12 — نفس سطر مكتبي KLOST): حضر كشف من 7 لـ 21 يوم، مفيش باقة ولا جلسة بعده ولا ميعاد جاي → الهرم: إنجي (J)
+  // 🆕 كشف ما اتحولش لباقة (قرار أمجد 24/12 — نفس سطر مكتبي KLOST): حضر كشف من 7 لـ 21 يوم، مفيش باقة ولا جلسة بعده ولا ميعاد جاي → الهرم: إنجي (J) · الدقي: بسنت (DM، قرار أمجد 25/12)
   //    🤖 بتختفي لوحدها (= اتعملت) لما يتحجزله ميعاد / جلسة / باقة
-  (D.kashf_pending||[]).filter(function(x){ var dd=+x.days_since||0; return inb(x)&&brOf(x)==='BODYFIX Center'&&/complet|check|progress/i.test(x.kashf_status||'')&&dd>=7&&dd<=21&&!(+x.pkg_size)&&!(+x.sessions_after)&&!x.next_pt; }).forEach(function(x){
+  (D.kashf_pending||[]).filter(function(x){ var dd=+x.days_since||0; return inb(x)&&/complet|check|progress/i.test(x.kashf_status||'')&&dd>=7&&dd<=21&&!(+x.pkg_size)&&!(+x.sessions_after)&&!x.next_pt; }).forEach(function(x){
     add('morning',{grp:['klost'], key:today+'|klost|'+x.pid, icon:'🆕', kind:'عمل كشف من '+x.days_since+' يوم وما اتحولش لباقة', name:x.name, phone:x.phone, br:brOf(x),
       lines:['الكشف مع '+alEsc(doc(x.doctor))+' يوم '+alEsc(alFmtDay(String(x.kashf_date).slice(0,10)))+(x.referral?' · '+alEsc(x.referral):'')+' — مفيش باقة ولا جلسة ولا ميعاد جاي',
         '<span style="color:var(--mute)">اتصلي اسأليه ليه ما بدأش واعرضي الباقة / احجزيله جلسة — بعد 3 أسابيع بيبقى صعب يرجع. المهمة بتتقفل لوحدها لما يتحجزله ميعاد · أو 🚫 رفض واكتبي السبب</span>']});
@@ -15243,7 +15243,7 @@ var PLAN_GROUP_ROLE={
     waitnext:'J', streak:'J', recur:'J', stop:'J', idle:'J', conf:'J', stale:'J', fix:'J', kashf0:'J',
     call:'H', drop:'H', kashfrisk:'H', klost:'J'},
   'FIX ZONE':{stock:'DE', evout:'DE', evoutc:'DM', evoutold:'DM', nopkg:'DM', nopkgnext:'DE', mcall:'DM', mcallup:'DM', mgr:'DM', streak:'DM', recur:'DM', stop:'DM', idle:'DM', call:'DM', conf:'DM', drop:'DM', evalamgd:'DM', visit:'DM', fix:'DM', miss:'DM', waittoday:'DM', waitnut:'DM', confsp:'DM', conftoday:'DM', aud:'DM', debtph:'DM', kashf:'DM',
-    stalefin:'DM', waitnext:'DE', nonext:'DE', nonextrev:'DM', stale:'DE', kashf0:'DE', eval:'DE', evnone:'DM', renew:'DM', amgfree:'DM', renewnx:'DE', evfix:'DM', svc:'DE', sudden:'DE', late:'DE', kashfrisk:'DM'}
+    stalefin:'DM', waitnext:'DE', nonext:'DE', nonextrev:'DM', stale:'DE', kashf0:'DE', eval:'DE', evnone:'DM', renew:'DM', amgfree:'DM', renewnx:'DE', evfix:'DM', svc:'DE', sudden:'DE', late:'DE', kashfrisk:'DM', klost:'DM'}
 };
 function planBaseOwner(t,g){ var rk=(PLAN_GROUP_ROLE[t.br]||{})[g]; return rk?((PLAN_ROLES[t.br]||{})[rk]||''):''; }
 /* 🔒 التوزيع الأساسي للأدوار: د. أمجد بس اللي يغيّره (جهاز المدير ?mgr=1 أو «أنا مين» = أمجد) — قرار أمجد 20/12 */

@@ -1,0 +1,230 @@
+diff --git a/.github/workflows/audit_range.yml b/.github/workflows/audit_range.yml
+index 0eedfaea..e296b6f1 100644
+--- a/.github/workflows/audit_range.yml
++++ b/.github/workflows/audit_range.yml
+@@ -60,7 +60,6 @@ jobs:
+         run: |
+           git config user.name  "github-actions[bot]"
+           git config user.email "github-actions[bot]@users.noreply.github.com"
+-          git add data/audit_range.json
+           git add data/pt/audit_range.enc 2>/dev/null || true
+           git diff --staged --quiet || git commit -m "📅 audit range ${{ github.event.inputs.from }} → ${{ github.event.inputs.to }}"
+           for i in 1 2 3 4 5; do
+diff --git a/.github/workflows/calls_probe.yml b/.github/workflows/calls_probe.yml
+index 392548af..7cbc4370 100644
+--- a/.github/workflows/calls_probe.yml
++++ b/.github/workflows/calls_probe.yml
+@@ -15,6 +15,11 @@ jobs:
+       - uses: actions/checkout@v4
+       - uses: actions/setup-python@v5
+         with: { python-version: '3.11' }
++      - name: Open patient data (decrypt on the runner only)
++        continue-on-error: true
++        env:
++          SHEET_KEY: ${{ secrets.SHEET_KEY }}
++        run: pip install -q cryptography && python pt_seal.py open
+       - name: Check calls log
+         if: inputs.box == ''
+         env:
+diff --git a/.github/workflows/ci_check.yml b/.github/workflows/ci_check.yml
+index d16ac815..efe7a5d0 100644
+--- a/.github/workflows/ci_check.yml
++++ b/.github/workflows/ci_check.yml
+@@ -28,6 +28,11 @@ jobs:
+         id: js
+         continue-on-error: true
+         run: node tools/ci_check.js | tee /tmp/ci_js.txt
++      - name: Open patient data (decrypt on the runner only)
++        continue-on-error: true
++        env:
++          SHEET_KEY: ${{ secrets.SHEET_KEY }}
++        run: pip install -q cryptography && python pt_seal.py open
+       - name: Python + nightly email preview + phones
+         id: py
+         continue-on-error: true
+diff --git a/.github/workflows/conf_probe.yml b/.github/workflows/conf_probe.yml
+index 6e603b35..9d951787 100644
+--- a/.github/workflows/conf_probe.yml
++++ b/.github/workflows/conf_probe.yml
+@@ -44,6 +44,11 @@ jobs:
+           path: .session
+           key: medicolize-session-${{ github.run_id }}
+           restore-keys: medicolize-session-
++      - name: Open patient data (decrypt on the runner only)
++        continue-on-error: true
++        env:
++          SHEET_KEY: ${{ secrets.SHEET_KEY }}
++        run: pip install -q cryptography && python pt_seal.py open
+       - name: Confirmation probe (read only)
+         env:
+           MEDICOLIZE_URL:  ${{ secrets.MEDICOLIZE_URL }}
+diff --git a/.github/workflows/hist_probe.yml b/.github/workflows/hist_probe.yml
+index 0eb36f5c..9963d185 100644
+--- a/.github/workflows/hist_probe.yml
++++ b/.github/workflows/hist_probe.yml
+@@ -44,6 +44,11 @@ jobs:
+           path: .session
+           key: medicolize-session-${{ github.run_id }}
+           restore-keys: medicolize-session-
++      - name: Open patient data (decrypt on the runner only)
++        continue-on-error: true
++        env:
++          SHEET_KEY: ${{ secrets.SHEET_KEY }}
++        run: pip install -q cryptography && python pt_seal.py open
+       - name: Confirmation probe (read only)
+         env:
+           MEDICOLIZE_URL:  ${{ secrets.MEDICOLIZE_URL }}
+diff --git a/.github/workflows/prl_view.yml b/.github/workflows/prl_view.yml
+index ea78bdaa..925a5a76 100644
+--- a/.github/workflows/prl_view.yml
++++ b/.github/workflows/prl_view.yml
+@@ -20,6 +20,11 @@ jobs:
+           key: pip-playwright-${{ runner.os }}
+       - run: pip install -q playwright cryptography
+       - run: if command -v google-chrome >/dev/null 2>&1; then echo chrome; else python -m playwright install --with-deps chromium; fi
++      - name: Open patient data (decrypt on the runner only)
++        continue-on-error: true
++        env:
++          SHEET_KEY: ${{ secrets.SHEET_KEY }}
++        run: pip install -q cryptography && python pt_seal.py open
+       - name: Compute
+         env:
+           FIN_PASS:  ${{ secrets.FIN_PASS }}
+diff --git a/.github/workflows/sync.yml b/.github/workflows/sync.yml
+index 365a5c81..f056771c 100644
+--- a/.github/workflows/sync.yml
++++ b/.github/workflows/sync.yml
+@@ -65,6 +65,11 @@ jobs:
+           key: medicolize-session-${{ github.run_id }}
+           restore-keys: medicolize-session-
+ 
++      - name: Open patient data (decrypt on the runner only)
++        continue-on-error: true
++        env:
++          SHEET_KEY: ${{ secrets.SHEET_KEY }}
++        run: pip install -q cryptography && python pt_seal.py open
+       - name: Run scraper (dashboard + alerts)
+         id: dash
+         continue-on-error: true
+@@ -140,9 +145,7 @@ jobs:
+         run: |
+           git config user.name  "github-actions[bot]"
+           git config user.email "github-actions[bot]@users.noreply.github.com"
+-          git add appointments.json summary.json data/
+-          git add alerts.json 2>/dev/null || true
+-          git add packages.json 2>/dev/null || true
++          git add data/
+           git diff --staged --quiet || git commit -m "🔄 sync appointments $(date -u '+%Y-%m-%d %H:%M') UTC"
+           for i in 1 2 3 4 5; do
+             git pull --rebase=false -X ours origin main && git push origin main && break
+@@ -173,9 +176,7 @@ jobs:
+         run: |
+           git config user.name  "github-actions[bot]"
+           git config user.email "github-actions[bot]@users.noreply.github.com"
+-          git add appointments.json summary.json data/
+-          git add alerts.json 2>/dev/null || true
+-          git add packages.json 2>/dev/null || true
++          git add data/
+           git diff --staged --quiet || git commit -m "🔄 sync appointments $(date -u '+%Y-%m-%d %H:%M') UTC"
+           # لو حد رفع تعديل في نفس اللحظة: نجيبه ونحاول تاني (لحد 5 مرات) بدل ما بيانات السحب تضيع
+           for i in 1 2 3 4 5; do
+diff --git a/.gitignore b/.gitignore
+index 0d5a7ece..7c4728d4 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -2,3 +2,13 @@ config.json
+ *.pyc
+ __pycache__/
+ .env
++
++# 🔒 المرحلة 2 من تشفير بيانات المرضى: الملفات العادية ما بتترفعش — المتشفرة بس (data/pt/*.enc)
++/alerts.json
++/appointments.json
++/summary.json
++/packages.json
++/data/audit.json
++/data/audit_range.json
++/data/appointments.json
++/data/summary.json
+diff --git a/fin.html b/fin.html
+index 186cf6b5..9298499f 100644
+--- a/fin.html
++++ b/fin.html
+@@ -5,6 +5,7 @@
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="robots" content="noindex,nofollow">
+ <title>BODYFIX — التحليلات المالية</title>
++<script>document.write('<script src="pt_open.js?v='+Math.floor(Date.now()/6e5)+'"><\/script>');</script>
+ <link rel="preconnect" href="https://fonts.googleapis.com">
+ <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+ <style>
+diff --git a/index.html b/index.html
+index f3a16344..da269147 100644
+--- a/index.html
++++ b/index.html
+@@ -18460,7 +18460,7 @@ function ptDevLoad(){ if(!(typeof mkIsMgr==='function'&&mkIsMgr())) return;
+   ptStore({action:'list',prefix:'config/devs'}).then(function(j){ PTDEV.list=((j&&j.docs)||[]).map(function(x){ return Object.assign({id:String(x.path||'').split('/').pop()},x.data||{}); }).filter(function(d){ return d.at; }); PTDEV.at=Date.now(); }).catch(function(){}); }
+ function ptLinkNote(){ if(bfSheetCfg()||document.getElementById('pt-link')) return; var b=document.createElement('div'); b.id='pt-link';
+   b.style.cssText='background:#fef3c7;color:#78350f;font-size:13px;font-weight:700;text-align:center;padding:6px 10px;font-family:Cairo,sans-serif';
+-  b.textContent='⚠️ الجهاز ده مش مربوط بالداشبورد — قريب بيانات المرضى مش هتفتح عليه من غير ربط. اطلبي «لينك ربط الجهاز» من د. أمجد وافتحيه مرة واحدة.';
++  b.textContent='⚠️ الجهاز ده مش مربوط بالداشبورد — بيانات المرضى مش بتفتح عليه من غير ربط. اطلبي «لينك ربط الجهاز» من د. أمجد وافتحيه مرة واحدة.';
+   document.body.insertBefore(b,document.body.firstChild); }
+ /* 🩺 صحة السيستم (قرار أمجد 24/12): سطر لكل حاجة في مكتبي — علامة «الإيميل الليلي اتبعت» من data/digest_sent.json */
+ var HL={dg:null, at:0};
+diff --git a/pt_seal.py b/pt_seal.py
+index 15f69aa1..95b85b5e 100644
+--- a/pt_seal.py
++++ b/pt_seal.py
+@@ -6,6 +6,7 @@
+ الاستخدام:
+   python pt_seal.py              ← بيشفّر كل الملفات اللي في PT_FILES ويكتبها في data/pt/<اسم>.enc
+   python pt_seal.py audit_range  ← ملف واحد بس
++  python pt_seal.py open         ← (المرحلة 2) أول كل workflow: بيفك المتشفر لملفات عادية على السيرفر بس (مش بتترفع — .gitignore)
+   from pt_seal import load_json  ← لأي برنامج: بيقرا الملف العادي لو موجود، وإلا المتشفر
+ 
+ في المرحلة 1 الملفات العادية بتفضل موجودة (احتياطي)، والتشفير ما بيوقفش السحب لو فشل.
+@@ -70,6 +71,33 @@ def load_json(path, default=None):
+     return default
+ 
+ 
++def open_all():
++    """المرحلة 2: الملفات العادية مش في الريبو → أول كل workflow بنفكها من data/pt/*.enc على السيرفر بس.
++    بتتكتب بس لو الملف العادي مش موجود. اللوج: أسامي ملفات وأحجام بس."""
++    if not _pw():
++        print("🔓 pt_seal open: SHEET_KEY مش موجود — ما اتفكش حاجة")
++        return 0
++    n = 0
++    for src, name in PT_FILES.items():
++        enc = os.path.join(OUT_DIR, name + ".enc")
++        if os.path.exists(src) or not os.path.exists(enc):
++            continue
++        try:
++            with open(enc, encoding="utf-8") as f:
++                j = open_text(f.read())
++        except Exception as e:
++            print(f"🔓 pt_seal open: {enc} ما اتفكش ({type(e).__name__})")
++            continue
++        d = os.path.dirname(src)
++        if d:
++            os.makedirs(d, exist_ok=True)
++        with open(src, "w", encoding="utf-8") as f:
++            json.dump(j, f, ensure_ascii=False)
++        n += 1
++        print(f"🔓 pt_seal open: {enc} → {src} {os.path.getsize(src)//1024}KB")
++    return n
++
++
+ def seal_all(only=None):
+     pw = _pw()
+     if not pw:
+@@ -106,6 +134,9 @@ def seal_all(only=None):
+ 
+ if __name__ == "__main__":
+     try:
+-        seal_all(set(sys.argv[1:]) or None)
++        if sys.argv[1:2] == ["open"]:
++            open_all()
++        else:
++            seal_all(set(sys.argv[1:]) or None)
+     except Exception as e:   # التشفير ما يوقفش السحب في المرحلة 1
+         print("🔒 pt_seal: فشل —", type(e).__name__)

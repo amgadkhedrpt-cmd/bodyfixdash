@@ -1026,7 +1026,11 @@ def build_alerts(appointments, now=None, packages=None):
                     return steps_state()
                 except Exception:
                     pass
-            if ks_ok and not upto_incl and pid not in PKG_MISM:
+            # الباقة اللي خطواتها خلصت (مقفولة) بتتراجع برضه لو آخر خطوة آخر 14 يوم ونفس الباقة (أول خطوة قريبة من يوم الفاتورة) — حفيظة 24/12
+            ks_end = bool(ks and not ks[5] and ks[0] >= 2 and ks[1] >= 1 and ks[2] and ks[3]
+                          and ks[2] >= (today - timedelta(days=14)).isoformat()
+                          and abs((date.fromisoformat(ks[3]) - st).days) <= 3)
+            if (ks_ok or ks_end) and not upto_incl and pid not in PKG_MISM:
                 try:
                     sd = steps_state()["done"]
                     # خطوات اتقفلت النهارده = جلسة النهارده (مش داخلة في الحضور قبل النهارده)
@@ -2464,7 +2468,7 @@ def build_alerts(appointments, now=None, packages=None):
             for d_, A_ in sorted(by_d.items()):
                 if len(A_) >= 2:
                     A_.sort(key=lambda x: x["start"])
-                    pt_dbl.append({"pid": pid_, "name": A_[0].get("name", ""), "branch": A_[0].get("branch", ""), "d": d_.isoformat(),
+                    pt_dbl.append({"pid": A_[0].get("pid", "") or "", "name": A_[0].get("name", ""), "branch": A_[0].get("branch", ""), "d": d_.isoformat(),
                                    "n": len(A_), "docs": [x.get("doctor", "") for x in A_], "t": [x["start"].astimezone(CAIRO).strftime("%H:%M") for x in A_]})
         pt_dbl.sort(key=lambda x: (x["branch"], x["d"]), reverse=True)
     except Exception as e:

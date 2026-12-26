@@ -1,6 +1,8 @@
 {
- "at": "2026-12-26T11:53:41.800Z",
- "errors": [],
+ "at": "2026-12-26T12:22:06.172Z",
+ "errors": [
+  "conf_hist: Expecting value: line 1 column 1 (char 0)"
+ ],
  "exp_types_from": "{me{company{expenseTypes}}}",
  "finance_links": [],
  "pay_pages": {
@@ -94,22 +96,19 @@
  "ub_field": "updatedBy",
  "ph2_field": "phoneNumber2",
  "ph2_n": 36,
- "conf_hist": {
-  "from": "2026-10-25",
-  "events": 11913,
-  "added": 0,
-  "named": 6726
- },
+ "fallbacks": [
+  "userActions: Expecting value: line 1 column 1 (char 0)"
+ ],
  "conf": {
-  "confirmed_now": 110,
-  "new": 7,
-  "cx_changed": 2
+  "confirmed_now": 103,
+  "new": 2,
+  "cx_changed": 3
  },
  "payroll": {
   "pr_enc": 716,
   "pr_asst": 167,
   "pr_notes": 6,
-  "pr_ops": 3929
+  "pr_ops": 3934
  },
  "kinds": {
   "pay": {
@@ -327,7 +326,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 138550,
+    "rows": 138551,
     "cols": [
      "start",
      "status",
@@ -348,6 +347,7 @@
       "CANCELED",
       "COMPLETED",
       "CONFIRMED",
+      "INPROGRESS",
       "NOSHOW",
       "NOTE",
       "OPEN",
@@ -471,7 +471,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 8537,
+    "rows": 8544,
     "cols": [
      "duration",
      "createdAt",
@@ -490,7 +490,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 1588,
+    "rows": 1589,
     "cols": [
      "duration",
      "createdAt",
@@ -549,7 +549,7 @@
     "months": 3,
     "first": "2026-10",
     "last": "2026-12",
-    "rows": 8391,
+    "rows": 8393,
     "cols": [
      "aid",
      "start",
@@ -607,7 +607,7 @@
     "months": 2,
     "first": "2026-11",
     "last": "2026-12",
-    "rows": 1863,
+    "rows": 1866,
     "cols": [
      "aid",
      "start",
@@ -931,7 +931,7 @@
     "months": 8,
     "first": "2026-05",
     "last": "2026-12",
-    "rows": 18020,
+    "rows": 18025,
     "cols": [
      "name",
      "end",
@@ -1185,10 +1185,10 @@
  },
  "hash": {
   "data/fin.enc": "7201fce497097193",
-  "data/fin_c.enc": "aa3c3396449f37c0"
+  "data/fin_c.enc": "26d229c703977b83"
  },
  "written": [
   "data/fin_c.enc"
  ],
- "secs": 240
+ "secs": 122
 }

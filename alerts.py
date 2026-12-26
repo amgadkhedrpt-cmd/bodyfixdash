@@ -143,9 +143,32 @@ def _note_times(note):
             seen.add(t); res.append(t)
     return res
 
+class _SD(date):
+    """يوم جلسة + رقمها في اليوم — جلستين في يوم = مفتاحين (قرار أمجد 26/12: العد بالجلسات مش بالأيام).
+    بيتقارن زي التاريخ العادي مع أي date، وبين بعض بالتاريخ ثم الترتيب."""
+    def __new__(cls, d, k=0):
+        o = date.__new__(cls, d.year, d.month, d.day); o.k = k; return o
+    def _t(self): return (self.toordinal(), self.k)
+    def __hash__(self): return hash(self._t())
+    def __eq__(self, o): return self._t() == o._t() if isinstance(o, _SD) else date.__eq__(self, o)
+    def __ne__(self, o): r = self.__eq__(o); return r if r is NotImplemented else not r
+    def __lt__(self, o): return self._t() < o._t() if isinstance(o, _SD) else date.__lt__(self, o)
+    def __le__(self, o): return self._t() <= o._t() if isinstance(o, _SD) else date.__le__(self, o)
+    def __gt__(self, o): return self._t() > o._t() if isinstance(o, _SD) else date.__gt__(self, o)
+    def __ge__(self, o): return self._t() >= o._t() if isinstance(o, _SD) else date.__ge__(self, o)
+
+
+def _by_session(att):
+    """{يوم الجلسة (_SD): الموعد} — كل موعد حضره = جلسة."""
+    out, n = {}, Counter()
+    for a in sorted(att, key=lambda a: a["start"]):
+        d = a["start"].date(); out[_SD(d, n[d])] = a; n[d] += 1
+    return out
+
+
 def _pt_counts(att):
-    """(إجمالي جلسات PT، جلسات الكورس الحالي، أول جلسة في الكورس) — يوم واحد = جلسة واحدة."""
-    days = sorted({a["start"].date() for a in att if _is_pt(a["type"])})
+    """(إجمالي جلسات PT، جلسات الكورس الحالي، أول جلسة في الكورس) — كل موعد = جلسة (جلستين في يوم = 2)."""
+    days = sorted(a["start"].date() for a in att if _is_pt(a["type"]))
     if not days:
         return 0, 0, ""
     start = 0
@@ -1113,9 +1136,7 @@ def build_alerts(appointments, now=None, packages=None):
         for pk_k_, appts in patients.items():
             att = sorted([a for a in appts if a["status"] in ATTENDED and a["start"].date() < today and _is_pt(a["type"])],
                          key=lambda a: a["start"])
-            byday = {}
-            for a in att:
-                byday.setdefault(a["start"].date(), a)
+            byday = _by_session(att)   # كل موعد = جلسة (جلستين في يوم = 2)
             days = sorted(byday)
             pid = appts[0]["pid"]
             future = any(a["start"].date() >= today and a["status"] not in NOT_FUTURE for a in appts)
@@ -1487,9 +1508,7 @@ def build_alerts(appointments, now=None, packages=None):
         for appts in patients.values():
             att = sorted([a for a in appts if a["status"] in ATTENDED and a["start"].date() <= today and _is_pt(a["type"])],
                          key=lambda a: a["start"])
-            byday = {}
-            for a in att:
-                byday.setdefault(a["start"].date(), a)
+            byday = _by_session(att)   # كل موعد = جلسة (جلستين في يوم = 2)
             days = sorted(byday)
             if not days:
                 continue
@@ -1556,7 +1575,7 @@ def build_alerts(appointments, now=None, packages=None):
             ses = nxt[0]; sday = ses["start"].date()
             if any(a["type"] in EVAL_TYPES and a["start"].date() >= today and a["status"] in LIVE_TODAY for a in appts):
                 continue                                         # حاجز تقييم خلاص
-            pdays = sorted({a["start"].date() for a in appts if _is_pt(a["type"]) and a["status"] in ATTENDED and a["start"].date() < sday})
+            pdays = sorted(a["start"].date() for a in appts if _is_pt(a["type"]) and a["status"] in ATTENDED and a["start"].date() < sday)
             cstart = None                                         # بداية الكورس الحالي (بعد انقطاع 3 أسابيع)
             for i, d in enumerate(pdays):
                 if i == 0 or (d - pdays[i - 1]).days > COURSE_GAP:
@@ -1679,7 +1698,7 @@ def build_alerts(appointments, now=None, packages=None):
                     item["kashf_other"] = {"date": ed.isoformat(), "doctor": ex["doctor"], "branch": ex["branch"],
                                            "after": len({a["start"].date() for a in appts if a["status"] in ATTENDED and ed < a["start"].date() <= today})}
             # 2) 6 جلسات من غير تقييم (الكورس الحالي)
-            pdays = sorted({a["start"].date() for a in appts if _is_pt(a["type"]) and a["status"] in ATTENDED and a["start"].date() <= today})
+            pdays = sorted(a["start"].date() for a in appts if _is_pt(a["type"]) and a["status"] in ATTENDED and a["start"].date() <= today)
             if pdays and pdays[-1] >= lim_act and not any(a["type"] in EVAL_TYPES and a["start"].date() >= today and a["status"] in LIVE_TODAY for a in appts):
                 cstart = None
                 for i, d in enumerate(pdays):

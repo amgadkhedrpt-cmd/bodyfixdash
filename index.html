@@ -13762,7 +13762,7 @@ function planCashBanner(){
 }
 setInterval(function(){ try{ if(document.getElementById('planBox')&&document.getElementById('planBox').offsetParent&&typeof audAutoLoad==='function'){ var was=AUD_DATA&&AUD_DATA.last_updated;
   audAutoLoad(true); setTimeout(function(){ if(AUD_DATA&&AUD_DATA.last_updated!==was) planRender(); },8000); } }catch(e){} }, 5*60000);
-var PLAN_ME=''; try{ PLAN_ME=localStorage.getItem('planMe')||''; PLAN_ST=JSON.parse(localStorage.getItem('planSt')||'{}'); var _pn=JSON.parse(localStorage.getItem('planNames')||'null'); if(_pn&&_pn.length) PLAN_NAMES=_pn; }catch(e){}
+var PLAN_ME=''; try{ PLAN_ME=localStorage.getItem('planMe')||''; PLAN_ST=planLaterFix(JSON.parse(localStorage.getItem('planSt')||'{}')); var _pn=JSON.parse(localStorage.getItem('planNames')||'null'); if(_pn&&_pn.length) PLAN_NAMES=_pn; }catch(e){}
 /* أسامي السكرتيرات لكل فرع لوحده — الشيت: PLANCFG|names|<الفرع> (الهرم بياخد القايمة القديمة لو لسه مفيش) */
 var PLAN_NAMES_BR={'BODYFIX Center':PLAN_NAMES.slice(), 'FIX ZONE':[]};
 try{ var _pnb=JSON.parse(localStorage.getItem('planNamesBr')||'null'); if(_pnb) Object.keys(_pnb).forEach(function(k){ if(_pnb[k]) PLAN_NAMES_BR[k]=_pnb[k]; }); }catch(e){}
@@ -13829,7 +13829,7 @@ function planLoad(){
       if(pv===sv){ delete PLAN_PEND[id]; _pc++; return; }
       if(sv&&pv){ try{ var po=JSON.parse(pv), so=JSON.parse(sv); if(po&&so&&po.ts&&so.ts&&String(so.ts)>=String(po.ts)){ delete PLAN_PEND[id]; _pc++; } }catch(e){} }   // جهاز تاني حفظ نسخة أحدث → نسيبها وما نكتبش فوقها
       }); if(_pc) planPendSave(); }catch(e){}   // اللي لقيناه في الشيت بنفس القيمة = اتحفظ فعلاً
-    planPendApply(st); planRecentApply(st, r); planAutoExpand(st);   // اللي لسه ما اتحفظش على الشيت يفضل ظاهر زي ما السكرتيرة سجلته
+    planPendApply(st); planRecentApply(st, r); planAutoExpand(st); planLaterFix(st);   // اللي لسه ما اتحفظش على الشيت يفضل ظاهر زي ما السكرتيرة سجلته
     PLAN_ST=st; PLAN_LOADED=true; PLAN_LOAD_AT=Date.now(); try{ localStorage.setItem('planSt',JSON.stringify(st)); localStorage.setItem('planNamesBr',JSON.stringify(PLAN_NAMES_BR)); }catch(e){}
     fin(); var typing=document.activeElement&&document.getElementById('planBox')&&document.getElementById('planBox').contains(document.activeElement)&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
     var _same=_ph&&_ph===planLoad._h&&Date.now()-(planLoad._r||0)<3*60000;
@@ -14735,6 +14735,7 @@ function planTasks(useAll){
       var sp=PLAN_ST['past|'+d+'|'+x.k]; if(sp&&(sp.s==='done'||sp.s==='ref')&&String(sp.ts||'').slice(0,10)<today) return;   // اتقفلت من يوم فات
       seenP[id]=1;
       if(PLAN_PAST_NX[x.g]&&((x.p&&nxP[x.p])||(x.n&&nxN[alPatNorm(x.n)]))) return;   // اتحجزله ميعاد جاي → اتحلت لوحدها
+      if((x.g==='nopkg'||x.g==='nopkgnext')&&x.p&&(haveP['nopkg|'+x.p]||haveP['nopkgnext|'+x.p])) return;   // 💳 «مالوش باقة» المترحّلة: لو عليه «مالوش باقة» النهارده (ندى يوم الجلسة / إنجي لليوم الجاي) → هي بس، من غير تكرار
       // 🛑 «قال هيوقف» المترحّلة: مالوش مواعيد جاية ومش في شيت التثبيت → اتعملت 🤖 (السيستم كان بيقفلها يومها بس، فكانت بتفضل مفتوحة)
       var stopSys='';
       if(x.g==='stop'&&!((x.p&&nxP[x.p])||(x.n&&nxN[alPatNorm(x.n)]))&&typeof alFindFixed==='function'){
@@ -15717,12 +15718,19 @@ function planWhyOpen(t,state){ if(state!=='open'&&state!=='nr') return ''; if((t
 var PLAN_MEDNOTE_G={fix:1};
 function planMedNote(t){ var N=(ALERTS_DATA&&ALERTS_DATA.plan&&ALERTS_DATA.plan.note_today)||null; if(!N) return null; var pid=t.pid||planPidOfKey(t.key); return pid&&N[pid]?N[pid]:null; }
 function planMedNoteOk(t){ var g=(t.grp||[])[0]; return !!(planMedNote(t)&&(planNoteCloses(t)||PLAN_NOTE_DAY[g]||PLAN_NOTE_ANY[g]||PLAN_MEDNOTE_G[g])); }
+/* ⛔ مفيش «⏭ أجّل» يدوي (قرار أمجد 26/12 — حفيظة: إنجي أجّلت «مالوش باقة» لحد يوم الجلسة نفسه). التأجيل = ترحيل السيستم بس.
+   الحالات القديمة s:'later': تاريخ → المهمة ترجع مفتوحة · نص مكان التاريخ (زي «منقطع نهائي») → 🚫 رفض بالسبب ده.
+   المكالمات الفايتة والإلغاء المفاجئ ما بيترفضوش → بترجع مفتوحة. على الجهاز بس — من غير كتابة في الشيت. */
+function planLaterFix(st){ if(!st) return st; Object.keys(st).forEach(function(k){ var o=st[k]; if(!o||o.s!=='later') return;
+  var u=String(o.until||'').trim(), n=Object.assign({},o); delete n.until; n.later=u;
+  if(/^\d{4}-\d{1,2}-\d{1,2}$/.test(u)||!u||/(^|\|)(mcall|sudden|miss)\|/.test(k)) n.s='';
+  else { n.s='ref'; n.reason=u+' (اتكتب في «أجّل»)'; }
+  st[k]=n; }); return st; }
 function planState(t){
   var st=PLAN_ST[t.key]||{}, today=(ALERTS_DATA&&ALERTS_DATA.today)||'';
   if(planVRefWait(t,st)) return 'open';   // 📋 رفض «مسافر / منقطع نهائي» في الزيارة: مستني «منقطع نهائي» على Medicolize
-  if((t.grp||[])[0]==='mcall'){ if(t.sys) return 'done'; if(st.s==='later'&&st.until&&st.until>today) return 'snz'; return 'open'; }   // 📵 مكالمة فايتة: بتتقفل من سجل المكالمات / الحجز / الزيارة بس
+  if((t.grp||[])[0]==='mcall'){ if(t.sys) return 'done'; return 'open'; }   // 📵 مكالمة فايتة: بتتقفل من سجل المكالمات / الحجز / الزيارة بس
   if(st.s!=='done'&&!t.sys&&planIsPosted(t)) return 'snz';
-  if(st.s==='later'&&st.until&&st.until>today) return 'snz';
   if(t.daily&&(st.s==='done'||st.s==='nr')&&String(st.ts||'').slice(0,10)<today&&!t.sys) return 'open';   // بتتقفل النهارده بس وترجع تاني يوم
   if(st.s==='done'||(t.sys&&st.s!=='undo_sys')) return 'done';
   if(st.s==='nr') return 'nr';
@@ -15919,7 +15927,7 @@ function planRow(t){
       (phone?'<div dir="ltr" style="font-size:.6rem;color:var(--g);margin-top:4px;text-align:right">'+alEsc(phone)+'</div>':'')+
       '<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center">'+
         (live?(auto?'<span style="font-size:.58rem;color:var(--mute);border:1px dashed var(--brd);border-radius:7px;padding:4px 8px">🤖 بتتقفل لوحدها لما '+alEsc(PLAN_AUTO_G[(t.grp||[])[0]]||'')+(sysOnly&&(t.grp||[])[0]==='call'?' — اكتبي المكالمات في ملحوظة الموعد على Medicolize':'')+'</span>':manOk?btn('done',(t.grp||[])[0]==='aud'?'✅ راجعته — مفيش خطأ':'✅ اتعمل','rgba(16,185,129,.15)'):'<span style="font-size:.58rem;color:var(--mute);border:1px dashed var(--brd);border-radius:7px;padding:4px 8px">'+(PLAN_NOTE_REF[(t.grp||[])[0]]?'🤖 بتتقفل لما الخدمة تتحجز على Medicolize — ولو مش عايزها اكتبي السبب في الملحوظة (بتتحسب 🚫 رفض)':'🤖 بتتقفل لما الشغل يتسجل على Medicolize — أو «🚫 رفض» لو المريض رفض')+'</span>')+(isCall||sysOnly||PLAN_NO_NR[(t.grp||[])[0]]?'':btn('nr','📞 ما ردش','rgba(245,158,11,.12)'))+(/^evout/.test((t.grp||[])[0]||'')?'':(t.grp||[])[0]==='stop'?'<button onclick="event.stopPropagation();planStopNo(\''+k+'\')" style="background:rgba(167,139,250,.14);border:1px solid var(--brd);color:var(--txt);border-radius:7px;padding:4px 10px;font-family:Cairo,sans-serif;font-size:.6rem;font-weight:700;cursor:pointer;white-space:nowrap">✋ مش هيوقف جلسات</button>':
-         (planNoteCloses(t)||sysOnly)&&!planRefOnly(t)?'':'<button onclick="event.stopPropagation();planRef(\''+k+'\')" style="background:rgba(249,115,22,.12);border:1px solid var(--brd);color:var(--txt);border-radius:7px;padding:4px 10px;font-family:Cairo,sans-serif;font-size:.6rem;font-weight:700;cursor:pointer;white-space:nowrap">🚫 رفض</button>')+((t.grp||[])[0]==='sudden'?'':(t.grp||[])[0]==='mcall'&&live?'<button onclick="event.stopPropagation();planMcWa(\''+k+'\')" style="background:rgba(37,211,102,.15);border:1px solid var(--brd);color:var(--txt);border-radius:7px;padding:4px 10px;font-family:Cairo,sans-serif;font-size:.6rem;font-weight:700;cursor:pointer;white-space:nowrap">💬 اتكلمنا واتساب</button>':(t.grp||[])[0]==='miss'?'<button onclick="event.stopPropagation();planMissNo(\''+k+'\')" style="background:rgba(16,185,129,.12);border:1px solid var(--brd);color:var(--txt);border-radius:7px;padding:4px 10px;font-family:Cairo,sans-serif;font-size:.6rem;font-weight:700;cursor:pointer;white-space:nowrap">🗓️ مش بييجي كل يوم</button>':btn('later','⏭ أجّل','transparent')):(t.sys&&st.s!=='done'&&st.s!=='later'?'':btn('undo','↩️ رجّعها','transparent')))+
+         (planNoteCloses(t)||sysOnly)&&!planRefOnly(t)?'':'<button onclick="event.stopPropagation();planRef(\''+k+'\')" style="background:rgba(249,115,22,.12);border:1px solid var(--brd);color:var(--txt);border-radius:7px;padding:4px 10px;font-family:Cairo,sans-serif;font-size:.6rem;font-weight:700;cursor:pointer;white-space:nowrap">🚫 رفض</button>')+((t.grp||[])[0]==='sudden'?'':(t.grp||[])[0]==='mcall'&&live?'<button onclick="event.stopPropagation();planMcWa(\''+k+'\')" style="background:rgba(37,211,102,.15);border:1px solid var(--brd);color:var(--txt);border-radius:7px;padding:4px 10px;font-family:Cairo,sans-serif;font-size:.6rem;font-weight:700;cursor:pointer;white-space:nowrap">💬 اتكلمنا واتساب</button>':(t.grp||[])[0]==='miss'?'<button onclick="event.stopPropagation();planMissNo(\''+k+'\')" style="background:rgba(16,185,129,.12);border:1px solid var(--brd);color:var(--txt);border-radius:7px;padding:4px 10px;font-family:Cairo,sans-serif;font-size:.6rem;font-weight:700;cursor:pointer;white-space:nowrap">🗓️ مش بييجي كل يوم</button>':''):(t.sys&&st.s!=='done'&&st.s!=='later'?'':btn('undo','↩️ رجّعها','transparent')))+
         (planRefOnly(t)?'<span style="font-size:.58rem;color:var(--mute)">لو مش هيتحجز / مش هتتفتح باقة: دوسي 🚫 رفض واكتبي السبب</span>'+(st.note?'<span style="font-size:.58rem;color:var(--mute)"> · 📝 '+alEsc(st.note)+'</span>':'')+'<span style="display:none">':'')+
         (planNoteInput(t)?'<input id="pn_'+h+'" value="'+alEsc(st.note||'')+'" placeholder="💬 ملحوظة…" onchange="planNote(\''+k+'\')" onkeydown="if(event.key===\'Enter\')this.blur()" style="flex:1;min-width:140px;background:var(--bg);border:1px solid var(--brd);border-radius:7px;color:var(--txt);font-family:Cairo,sans-serif;font-size:.62rem;padding:5px 8px">':'')+(planRefOnly(t)?'</span>':'')+
         '<span id="pst_'+h+'" style="font-size:.56rem;color:var(--mute)"></span></div></div></div>';
@@ -18017,6 +18025,12 @@ function mkRender(force){ if(MK_BUSY) return; var sg=mkSig(); if(!force&&MK_DATA
   if(!MK_DATA){ MK_BUSY=true; MK_FAST=true; try{ planMemoRun(mkRender0,this,[]); }catch(e){ console.log('mkfast',e); }finally{ MK_FAST=false; MK_BUSY=false; }
     if(MK_DATA){ MK_DATA.fast=1; setTimeout(function(){ if(mkActive()) mkRender(true); },60); return; } }
   MK_BUSY=true; try{ planMemoRun(mkRender0,this,[]); if(MK_DATA){ MK_DATA.sig=sg; MK_DATA.fast=0; } }finally{ MK_BUSY=false; } }
+/* 🔍 جلستين علاج طبيعي لنفس المريض في نفس اليوم (آخر 14 يوم، `pt_dbl` من alerts.py — قرار أمجد 26/12) */
+function mkDblDet(){ var DL=(typeof ALERTS_DATA!=='undefined'&&ALERTS_DATA&&ALERTS_DATA.pt_dbl)||[]; if(!DL.length) return '';
+  return '<div style="font-weight:800;font-size:.66rem;margin:8px 0 2px;color:#f59e0b">⚠️ جلستين علاج طبيعي لنفس المريض في نفس اليوم ('+DL.length+') — اتأكدي: أخد جلستين فعلاً؟ ولو لأ صلّحي على Medicolize</div>'+
+    MK_BRS.map(function(b){ var L=DL.filter(function(x){ return x.branch===b[0]; }); return L.length?'<div style="font-size:.62rem;font-weight:800;margin-top:4px">'+b[1]+' ('+L.length+')</div>'+L.map(function(x){
+      return '<div style="font-size:.6rem;padding:2px 0;border-top:1px solid var(--brd)">'+(typeof planPtLink==='function'?planPtLink(x.name,x.pid||''):alEsc(x.name))+' <span style="color:var(--mute)">— '+alEsc(alFmtDay(x.d))+': '+(x.t||[]).map(function(t,i){ return alEsc(t)+' '+alEsc((x.docs||[])[i]||''); }).join(' + ')+'</span></div>'; }).join(''):''; }).join('')+
+    '<div style="font-size:.56rem;color:var(--mute)">كل جلسة بتتخصم من الباقة — جلستين في يوم بيخلّصوا الباقة أبدر من الداشبورد (حفيظة 24/12)</div>'; }
 function mkRender0(){
   var box=document.getElementById('mkBox'); if(!box) return;
   if(!mkIsMgr()){ box.innerHTML='<div style="padding:30px;text-align:center;color:var(--mute)">🎯 مكتبي للمدير بس</div>'; return; }
@@ -18275,7 +18289,7 @@ function mkRender0(){
     {k:'stale', l:'🧹 مواعيد عدّت وما اتقفلتش', cells:MK_BRS.map(function(b){ return capCell(b[0],'stale'); }), det:function(){ return capDet('stale'); }},
     {k:'aud', l:'🔍 أخطاء كومبليت (امبارح · من أول الشهر)', cells:MK_BRS.map(function(b){ return capCell(b[0],'aud'); }), det:function(){ var PM=(D&&D.pkg_mism)||[]; return capDet('aud')+(PM.length?'<div style="font-weight:800;font-size:.66rem;margin:8px 0 2px;color:#f59e0b">⚠️ خطوات الباقة مش مطابقة للحضور ('+PM.length+') — صلّحي الخطوات على Medicolize</div>'+
       MK_BRS.map(function(b){ var L=PM.filter(function(x){ return x.branch===b[0]; }); return L.length?'<div style="font-size:.62rem;font-weight:800;margin-top:4px">'+b[1]+' ('+L.length+')</div>'+L.map(function(x){ return '<div style="font-size:.6rem;padding:2px 0;border-top:1px solid var(--brd)">'+(typeof planPtLink==='function'?planPtLink(x.name,''):alEsc(x.name))+' <span style="color:var(--mute)">— الخطوات '+x.steps+' من '+x.size_s+' · حضر فعلاً '+x.att+' من '+x.size+' من يوم الفاتورة '+alEsc(alFmtDay(x.inv))+'</span></div>'; }).join(''):''; }).join('')+
-      '<div style="font-size:.56rem;color:var(--mute)">رقم الجلسة في الداشبورد بيتحسب من الحضور الفعلي من يوم الفاتورة (مش من الخطوات) — الفرق ده معناه إن خطوات اتقفلت من غير حضور أو ما اتقفلتش</div>':''); }}
+      '<div style="font-size:.56rem;color:var(--mute)">رقم الجلسة في الداشبورد بيتحسب من الحضور الفعلي من يوم الفاتورة (مش من الخطوات) — الفرق ده معناه إن خطوات اتقفلت من غير حضور أو ما اتقفلتش · وفرق جلسة واحدة بيظهر لو المريض في آخر باقته</div>':'')+mkDblDet(); }}
   ]});
   (function(){ try{ hlLoad(); }catch(e){}
     var cai=new Date(new Date().toLocaleString('en-US',{timeZone:'Africa/Cairo'})), H=cai.getHours(), work=cai.getDay()!==5&&H>=10&&H<23;

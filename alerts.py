@@ -1030,7 +1030,9 @@ def build_alerts(appointments, now=None, packages=None):
                 try:
                     sd = steps_state()["done"]
                     # خطوات اتقفلت النهارده = جلسة النهارده (مش داخلة في الحضور قبل النهارده)
-                    if abs(sd - done) >= 2 and not (ks[2] >= today.isoformat() and abs(sd - done - 1) < 2):
+                    # فرق جلستين+ · أو فرق جلسة واحدة في آخر الباقة (هو اللي بيتبني عليه التجديد و«مالوش باقة» — قرار أمجد 26/12، حفيظة)
+                    end_ = max(sd, done) >= min(ks[0], size) - 1
+                    if (abs(sd - done) >= 2 or (abs(sd - done) == 1 and end_)) and not (ks[2] >= today.isoformat() and abs(sd - done - 1) < (1 if end_ else 2)):
                         PKG_MISM[pid] = {"name": appts[0].get("name", ""), "branch": appts[0].get("branch", ""), "steps": sd, "size_s": ks[0],
                                          "att": done, "size": size, "inv": st.isoformat(), "last_step": ks[2]}
                 except Exception:
@@ -2449,6 +2451,24 @@ def build_alerts(appointments, now=None, packages=None):
             staff_kpi.pop(k, None)
     except Exception as e:
         print(f"⚠️ staff_kpi: {e}")
+    # 🔍 جلستين علاج طبيعي (حضور) لنفس المريض في نفس اليوم — آخر 14 يوم → «أخطاء كومبليت» (قرار أمجد 26/12، حفيظة 24/12)
+    #   المسئولة تتأكد: أخد جلستين فعلاً = صح · جلسة اتقفلت بالغلط = تتصلّح على Medicolize
+    pt_dbl = []
+    try:
+        for pid_, L_ in patients_all.items():
+            by_d = defaultdict(list)
+            for a in L_:
+                d_ = a["start"].astimezone(CAIRO).date()
+                if today - timedelta(days=14) <= d_ < today and _is_pt(a["type"]) and a["status"] in ATTENDED:
+                    by_d[d_].append(a)
+            for d_, A_ in sorted(by_d.items()):
+                if len(A_) >= 2:
+                    A_.sort(key=lambda x: x["start"])
+                    pt_dbl.append({"pid": pid_, "name": A_[0].get("name", ""), "branch": A_[0].get("branch", ""), "d": d_.isoformat(),
+                                   "n": len(A_), "docs": [x.get("doctor", "") for x in A_], "t": [x["start"].astimezone(CAIRO).strftime("%H:%M") for x in A_]})
+        pt_dbl.sort(key=lambda x: (x["branch"], x["d"]), reverse=True)
+    except Exception as e:
+        print(f"⚠️ pt_dbl: {e}")
     return {
         "generated_at": now.isoformat(),
         "history_from": min(starts).isoformat() if starts else "",
@@ -2500,4 +2520,5 @@ def build_alerts(appointments, now=None, packages=None):
         "day_counts": {k: {doc: dict(br) for doc, br in v.items()} for k, v in day_counts.items()},
         "staff_kpi": staff_kpi,
         "pkg_mism": sorted(PKG_MISM.values(), key=lambda x: (x["branch"], -abs(x["steps"] - x["att"]))),
+        "pt_dbl": pt_dbl,
     }

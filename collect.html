@@ -453,7 +453,8 @@ const editBr = () => branch === 'all' ? 'haram' : branch;
 let me = (() => { try { return localStorage.getItem('bf_me') || ''; } catch(e){ return ''; } })();
 const pendingAmt = new Map();
 let rowsLoaded = false;
-let rows = new Map(); let collectors = DEFAULT_COLS.slice(); let filter = 'all'; let recon = null; let unsubRecon = null;
+let rows = new Map(); let collectors = DEFAULT_COLS.slice(); let filter = (() => { try { return sessionStorage.getItem('bf_cfilter') || 'all'; } catch(e){ return 'all'; } })();   /* الفلتر بيتحفظ لو الصفحة اتعادت (قرار أمجد 26/12) */
+const saveFilter = () => { try { sessionStorage.setItem('bf_cfilter', filter); } catch(e){} }; let recon = null; let unsubRecon = null;
 const ATTENDED = ['Checked In','In Progress','Completed'];
 const NOSHOW = /cancel|no ?show|missed|absent|ملغ|لم يحضر/i;
 const TOL = 10;
@@ -981,7 +982,7 @@ function renderRecon(){
   const box = $('#rbody');
   const metas = (branch === 'all' ? ['haram','dokki'] : [branch]).map(b => [b, reconMeta(recon, b)]).filter(x => x[1]);
   $('#clrRecon').hidden = !metas.length; $('#issTab').hidden = !metas.length;
-  if (!metas.length){ box.innerHTML = ''; return; }
+  if (!metas.length){ if (RECON_HTML !== ''){ RECON_HTML = ''; box.innerHTML = ''; } return; }
   const checks = [...rows.values()].filter(inView).map(r => ({r, c:checkRow(r)}));
   const cnt = k => checks.filter(x => x.c && x.c.code===k).length;
   const okN = checks.filter(x => x.c && (x.c.lvl==='ok' || x.c.code==='uncollected')).length;
@@ -994,7 +995,7 @@ function renderRecon(){
   const brsView = {}; metas.forEach(([b]) => brsView[b] = 1);
   const pend = rowsLoaded ? applySystem(recon, brsView, true) : {n:0};
   const pendHtml = pend.n ? `<div class="notice warn" style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>الأداة مش مطابقة للسيستم في ${pend.n} مريض (${pend.diff >= 0 ? '+' : '−'}${fmt(Math.abs(pend.diff))} ج)${pend.added ? ` · ${pend.added} دفعوا ومش في القايمة` : ''}${pend.removed ? ` · ${pend.removed} متكرر/زيادة هيتشال` : ''}.</span><button class="btn primary" id="applySys">✎ ظبّط الأداة على السيستم</button></div>` : '';
-  box.innerHTML = pendHtml + `
+  const rh = pendHtml + `
     <div class="rgrid">
       <div class="rbox"><em>اللي الموظفين سجّلوه</em><b>${fmt(recorded)}</b></div>
       <div class="rbox"><em>اتدفع في السيستم (للمرضى دول)</em><b>${fmt(sysDrop)}</b></div>
@@ -1011,6 +1012,7 @@ function renderRecon(){
     ${fg.length ? `<div class="issues">${fg.map(x => `<div class="iss bad"><span><b>${esc(x.name)}</b> <small>${esc(x.pid)}</small> — حضر النهارده وعليه ${fmt(x.rem)} ومش في القايمة</span><button class="btn ghost" data-fg="${esc(x.id)}">＋ ضيفه</button></div>`).join('')}</div>` : ''}
     ${metas.some(m => m[1].filtered) ? '<div class="notice warn" style="margin-top:10px">الملف ده مرفوع بفلتر Remaining: المريض اللي مش ظاهر اتحسب إن حسابه اتقفل، والأداة مش هتقدر تكشف الموعد اللي اتمسح من السيستم. للمراجعة الكاملة ارفع الملف من غير الفلتر.</div>' : ''}
     <div class="hint" style="margin-top:8px">${metas.map(([b,m]) => `${BR_NAME[b]}: ${m.filtered ? 'مراجعة مختصرة' : 'مراجعة كاملة'} · اترفع ${t12(m.at)} · ${m.appts} موعد`).join(' — ')}. «المطلوب قلّ» = متبقي الصبح − متبقي آخر اليوم (هامش ${TOL} ج). الحضور = Checked In / In Progress / Completed.</div>`;
+  if (rh !== RECON_HTML){ RECON_HTML = rh; box.innerHTML = rh; }
 }
 
 /* ---------------- actions ---------------- */
@@ -1040,15 +1042,40 @@ function toggleCancel(id){
 function toggleWrong(id){
   const r = rows.get(id); if (!r) return;
   if (r.wrong && !r.wrongBack){ if (confirm(`ترجّع الـ ${fmt(r.wrong.amt)} ج مطلوبة من «${r.name}» وتلغي المراجعة عند داليا؟`)) saveRow(id, {wrong: null}); return; }
-  if (!me){ showMsg('اختار اسمك فوق في «👤 مين على الجهاز؟» الأول.', 'warn'); return; }
-  const why = (prompt(`ليه الفلوس دي تتشال من على «${r.name}»؟\n(مثلاً: مش هيعمل الخدمة دي خلاص / دفعها قبل كده / الفاتورة مكررة)`) || '').trim();
-  if (!why) return;
-  if (why.length < 5){ alert('اكتبي السبب بوضوح عشان داليا تراجعه.'); return; }
-  const dueN = Number(r.due)||0;
-  const a = prompt(`المبلغ اللي يتشال (المطلوب كله ${fmt(dueN)} ج):`, String(dueN)); if (a == null) return;
-  const amt = Math.round(Number(String(a).replace(/[^0-9.]/g,''))||0);
-  if (!(amt > 0) || amt > dueN + TOL){ alert('المبلغ لازم يكون أكبر من صفر ومش أكتر من المطلوب.'); return; }
-  saveRow(id, {wrong: {amt, why, by: me, at: nowISO(), d: day(), rem: r.manual ? dueN : (Number(r.systemRem)||0)}, wrongBack: null});
+  /* مربع جوه الكارت نفسه (بدل prompt + رسالة «اختار اسمك» فوق اللي ما كانتش بتبان) — قرار أمجد 26/12 */
+  WF = (WF && WF.id === id) ? null : {id, rs:'pkg', why:'', amt: Number(r.due)||0, me: me || '', err:''};
+  render();
+}
+/* 🚫 الفلوس دي تتشال: بتتشال من المطلوب يوم ما اتكتبت بس (wrongOpen → w.own) — الأيام الجاية المبلغ يرجع كامل لحد ما داليا تراجع */
+let WF = null;
+window.bfUpdManual = () => true;   /* صفحة التحصيل ما بتتحدثش لوحدها — شريط «دوس هنا» (self_upd.js) */
+const WF_R = [['pkg','باقة اتفتحت النهارده — تبدأ الجلسة الجاية'],['paid','دفعها قبل كده'],['dup','الفاتورة مكررة / مش هيعمل الخدمة'],['other','سبب تاني']];
+function wfHtml(r){
+  const l = (colsBy[brOfRow(r)] && colsBy[brOfRow(r)].length) ? colsBy[brOfRow(r)] : colsBy.haram;
+  const who = me ? `<div class="wfl">باسم: <b><bdi>${esc(me)}</bdi></b></div>`
+    : `<label class="wfl">انتي مين؟</label><select class="field" data-wf="me"><option value="">— اختاري اسمك —</option>${l.map(c => `<option ${c===WF.me?'selected':''}>${esc(c)}</option>`).join('')}</select>`;
+  return `<div class="wf" style="margin-top:10px;padding:12px;border:2px solid #7c3aed;border-radius:12px;background:rgba(124,58,237,.08);display:grid;gap:8px">
+    <b>🚫 الفلوس دي تتشال <u>النهارده بس</u> — وتروح لداليا تراجعها</b>
+    ${who}
+    <div class="wfl">ليه تتشال؟</div>
+    ${WF_R.map(([k, t]) => `<label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="radio" name="wf_${esc(r.id)}" data-wf="rs" value="${k}" ${WF.rs===k?'checked':''}> ${esc(t)}</label>`).join('')}
+    <input class="field" data-wf="why" placeholder="اكتبي السبب" value="${esc(WF.why)}" style="${WF.rs==='other'?'':'display:none'}">
+    <label class="wfl">المبلغ اللي يتشال (المطلوب كله ${fmt(r.due)} ج)</label>
+    <input class="field" type="number" min="1" inputmode="numeric" data-wf="amt" value="${WF.amt}">
+    ${WF.err ? `<div class="needmsg">⚠ ${esc(WF.err)}</div>` : ''}
+    <div style="display:flex;gap:8px"><button class="btn primary" style="flex:2" data-wfsend>✅ ابعت لداليا</button><button class="btn ghost" style="flex:1" data-wfcancel>إلغاء</button></div>
+  </div>`;
+}
+function wfSend(){
+  const r = WF && rows.get(WF.id); if (!r){ WF = null; render(); return; }
+  const by = me || WF.me;
+  const why = WF.rs === 'other' ? String(WF.why||'').trim() : (WF_R.find(x => x[0] === WF.rs) || [])[1];
+  const dueN = Number(r.due)||0, amt = Math.round(Number(String(WF.amt).replace(/[^0-9.]/g,''))||0);
+  WF.err = !by ? 'اختاري اسمك الأول.' : (!why || why.length < 5) ? 'اكتبي السبب بوضوح عشان داليا تراجعه.' : (!(amt > 0) || amt > dueN + TOL) ? `المبلغ لازم يكون أكبر من صفر ومش أكتر من ${fmt(dueN)} ج.` : '';
+  if (WF.err){ render(); return; }
+  if (!me){ me = by; try{ localStorage.setItem('bf_me', me); }catch(x){} renderMe(); }
+  const id = WF.id; WF = null;
+  saveRow(id, {wrong: {amt, why, by, at: nowISO(), d: day(), rem: r.manual ? dueN : (Number(r.systemRem)||0)}, wrongBack: null});
 }
 function softDel(id, r){ return saveRow(id, {deleted:true, cancelled:true, deletedAt:nowISO(), note: (r.note ? r.note + ' · ' : '') + 'اتمسح (اترفع بالغلط)'}); }
 function deleteRow(id){
@@ -1347,7 +1374,7 @@ function totals(){
   return {req, col, n, nc, by, wr};
 }
 function esc(s){ return String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-let renderScheduled = false, listDeferred = false;
+let renderScheduled = false, listDeferred = false, LIST_HTML = null, RECON_HTML = null;
 function render(){
   /* batched + async so focus has already moved before we decide whether to rebuild the list */
   if (renderScheduled) return; renderScheduled = true;
@@ -1411,7 +1438,7 @@ function renderInner(){
     const now = Date.now(); const i = list.findIndex(r => { const w = apptWindow(r); return w && w.st > now; });
     if (i > 0) nowAt = i;
   }
-  $('#list').innerHTML = list.length ? list.map((r, idx) => (idx === nowAt ? `<div class="nowsep"><span>⏱ دلوقتي ${t12(nowISO())} — اللي تحت لسه ميعادهم ما جاش</span></div>` : '') + (() => {
+  const listHtml = list.length ? list.map((r, idx) => (idx === nowAt ? `<div class="nowsep"><span>⏱ دلوقتي ${t12(nowISO())} — اللي تحت لسه ميعادهم ما جاش</span></div>` : '') + (() => {
     const st = rowState(r);
     const svc = (r.services||[]).map(s => `${esc(s.type)}${s.time?` (${t12(s.time)})`:''}`).join(' + ') || '—';
     const tags = (r.flags||[]).map(f => `<span class="tag ${f.includes('جديد')?'p':''}">${esc(f)}</span>`).join('') + (() => { const rn = renewOf(r); return rn ? `<span class="tag renew">🔄 الجلسة ${rn.session_no} من ${rn.size||12} — ${rn.session_no>=(rn.size||12)?'آخر جلسة في الباقة':'باقي جلسة واحدة'}: اعرض عليه التجديد${rn.pkg_src==='est'?' (تقديري)':''}</span>` : ''; })() + (r.manual?'<span class="tag m">يدوي</span>':'') + (r.sysAdjusted?'<span class="tag">✎ من السيستم</span>':'') + (() => { const pc = postCount(r); return pc.n >= 1 ? `<span class="tag post">🔁 أجّل ${timesAr(pc.n)}${r.postponed ? (r.payBy ? ` — وعد يدفع ${dayLbl(r.payBy)}` : ' — وعد يدفع الجلسة الجاية') : ''}</span>` : ''; })() + (() => { const P = postOf(r); if (!P || r.postponed) return ''; const due = P.payBy || (P.payNext ? day() : ''); return due && due <= day() && !(Number(r.due) > 0 && (Number(r.collected)||0) >= Number(r.due) - TOL) ? `<span class="tag warnx">📅 كان واعد يدفع ${P.payBy ? dayLbl(P.payBy) : 'الجلسة دي'} (وعد ${dayLbl(P.promD)})</span>` : ''; })() + (() => { if (goneFromSync(r)) return `<span class="tag gone">اختفى من آخر تحديث — غالبًا دفع في السيستم</span>`; if (r.autoParked && r.cancelled) return '<span class="tag out">⏸ اتشال من مواعيد النهارده في السيستم (Waiting/ملغي) — مش محسوب</span>'; const pr = presence(r); return pr==='out' ? '<span class="tag out">❌ ملغي في السيستم</span>' : pr==='in' ? '<span class="tag in">✅ وصل (السيستم)</span>' : ''; })() + (branch==='all' ? `<span class="tag br">${BR_NAME[brOfRow(r)]}</span>` : '') + (() => { const w = wrongOf(r), wo = wrongOpen(r);
@@ -1432,6 +1459,7 @@ function renderInner(){
         <div><label>المسؤول</label><select class="field ${pendingAmt.has(r.id)?'need':''}" data-k="collector" ${r.cancelled?'disabled':''}>${opts(r.collector, brOfRow(r))}</select></div>
         <div class="cbtn" style="display:flex;gap:6px">${(!r.cancelled && rowState(r) !== 'done') ? `<button class="btn ghost ${r.postponed?'posted':''}" style="flex:1" data-act="post" title="المريض قال هيدفع المرة الجاية">${r.postponed ? '↺ أجّل النهارده ✓' : '⏳ أجّل للمرة الجاية'}</button>` : ''}${(!r.cancelled && Number(r.due) > 0 && !(Number(r.collected) > 0)) ? (r.wrong && !r.wrongBack ? `<button class="btn ghost" style="flex:1" data-act="wrong" title="الغي «الفلوس دي تتشال»">↺ الغي «تتشال»</button>` : (!wrongOf(r) && !r.wrongBack ? `<button class="btn ghost" style="flex:1;color:#5b21b6" data-act="wrong" title="المريض مش هيدفع الفلوس دي لسبب مقنع — تتشال من المطلوب وتروح لداليا تراجعها">🚫 الفلوس دي تتشال</button>` : '')) : ''}<button class="btn ghost" style="flex:1" data-act="cancel">${r.cancelled?'↺ رجّع الموعد':'✕ الموعد اتلغى'}</button><button class="btn ghost" data-act="del" title="مسح (اترفع بالغلط)" aria-label="مسح">🗑</button></div>
       </div>
+      ${(WF && WF.id === r.id) ? wfHtml(r) : ''}
       ${(() => { const h = histOf(r); const paid = Number(r.due) > 0 && (Number(r.collected)||0) >= Number(r.due) - TOL; if (!h || paid) return '';
         return `<div class="hist"><b>📝 ملاحظات الأيام اللي فاتت (${h.length}) — لحد ما يسدد كله</b><ul>${h.slice().reverse().map(x => `<li><span class="hd">${dayLbl(x.d)}</span>${esc(x.note)}${x.by?` <span class="hw">— <bdi>${esc(x.by)}</bdi></span>`:''}</li>`).join('')}</ul></div>`; })()}
       ${payNotesOf(r)}
@@ -1441,6 +1469,8 @@ function renderInner(){
       ${(() => { const c = checkRow(r); return c ? `<div class="rc ${c.lvl}">${c.lvl==='ok'?'✔ ':c.lvl==='bad'?'✖ ':c.lvl==='warn'?'⚠ ':''}${esc(c.txt)}</div>` : ''; })()}
     </article>`;
   })()).join('') : `<div class="empty">${[...rows.values()].some(inView) ? 'مفيش نتايج بالفلتر ده.' : 'ارفع ملف مواعيد النهارده (Appointments بفلتر Remaining) أو ضيف موعد يدوي.'}</div>`;
+  /* ما نلمسش الشاشة لو مفيش حاجة اتغيرت — كانت بتترسم كل 15 ثانية والدوسة بتضيع (قرار أمجد 26/12) */
+  if (listHtml !== LIST_HTML){ LIST_HTML = listHtml; $('#list').innerHTML = listHtml; }
   renderRecon();
   $('#foot').textContent = shared ? ((db && db.kind === 'sheet') ? 'البيانات متزامنة عبر Google Sheet.' : 'البيانات مشتركة ومتزامنة بين كل الأجهزة.') : '';
 }
@@ -1471,20 +1501,29 @@ $('#list').addEventListener('change', e => {
   }
   else if (k==='note') saveRow(id, {note:e.target.value, noteBy: me || '', noteAt: nowISO()});
 });
+function wfField(e){ const k = e.target.dataset && e.target.dataset.wf; if (!k || !WF) return;
+  if (k === 'rs'){ WF.rs = e.target.value; const w = e.target.closest('.wf').querySelector('[data-wf="why"]'); if (w){ w.style.display = WF.rs === 'other' ? '' : 'none'; if (WF.rs === 'other') w.focus(); } }
+  else WF[k] = e.target.value;
+}
+$('#list').addEventListener('input', wfField);
+$('#list').addEventListener('change', wfField);
 $('#list').addEventListener('focusout', () => { setTimeout(() => { const ae = document.activeElement; if (listDeferred && !(ae && $('#list').contains(ae) && ae.matches('input,select'))) render(); }, 250); });
 $('#list').addEventListener('click', e => {
   const b = e.target.closest('[data-act="cancel"]'); if (b) { toggleCancel(b.closest('.row').dataset.id); return; }
   const pb = e.target.closest('[data-act="post"]'); if (pb) { togglePost(pb.closest('.row').dataset.id); return; }
   const wb = e.target.closest('[data-act="wrong"]'); if (wb) { toggleWrong(wb.closest('.row').dataset.id); return; }
+  if (e.target.closest('[data-wfsend]')) { wfSend(); return; }
+  if (e.target.closest('[data-wfcancel]')) { WF = null; render(); return; }
   const d = e.target.closest('[data-act="del"]'); if (d) deleteRow(d.closest('.row').dataset.id);
 });
 document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
-  filter = b.dataset.f; document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-pressed', String(x===b))); render();
+  filter = b.dataset.f; saveFilter(); document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-pressed', String(x===b))); render();
 }));
+document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.f === filter)));
 $('#q').addEventListener('input', render);
 $('#who').addEventListener('click', e => {
   const b = e.target.closest('[data-cf]'); if (!b) return;
-  filter = filter === b.dataset.cf ? 'all' : b.dataset.cf;
+  filter = filter === b.dataset.cf ? 'all' : b.dataset.cf; saveFilter();
   document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.f === filter)));
   render(); $('#list').scrollIntoView({behavior:'smooth', block:'start'});
 });

@@ -998,15 +998,16 @@ def build_alerts(appointments, now=None, packages=None):
         PKST = (_jp.load(open("data/audit.json", encoding="utf-8")).get("pkst") or {})
     except Exception:
         PKST = {}
-    PKG_MISM = {}   # ⚠️ خطوات الباقة على Medicolize مش مطابقة للحضور (فرق جلستين+) → «أخطاء الكومبليت»
+    PKG_MISM = {}   # ⚠️ عدد الكومبليت (خطوات الباقة) مش مطابق لعدد مواعيد العلاج الطبيعي اللي حضرها (أي فرق) → «أخطاء الكومبليت»
     def pkg_state(appts, upto_incl=False):
         """حالة الباقة الحالية: حجمها، رقمها، اتحضر منها كام، وبدأت إمتى. upto_incl = نحسب حضور النهارده كمان.
-        🔢 (قرار د. أمجد 17/12) رقم الجلسة = الحضور الفعلي (أيام حضر فيها جلسة علاج طبيعي) من يوم فاتورة الباقة —
+        🔢 (قرار د. أمجد 17/12، واتعدل 26/12) رقم الجلسة = الحضور الفعلي = عدد مواعيد «جلسة علاج طبيعي» اللي حضرها
+        (جلستين في يوم = 2، مش عدد الأيام — حفيظة 24/12) من يوم فاتورة الباقة —
         مش من خطوات الكومبليت (بيبقى فيها أخطاء: خطوات بتتقفل من غير حضور / بتتأخر / خطوة النهارده كانت بتتعد مرتين).
         الخطوات بتتستخدم بس لما الحضور ما يقدرش يحسب: مفيش فاتورة باقة، أو الفاتورة أقدم من الداتا اللي عندنا."""
-        days = sorted({a["start"].date() for a in appts
-                       if (a["start"].date() <= today if upto_incl else a["start"].date() < today)
-                       and _is_pt(a["type"]) and a["status"] in ATTENDED})
+        days = sorted(a["start"].date() for a in appts            # كل موعد حضره = جلسة (مش set بالأيام)
+                      if (a["start"].date() <= today if upto_incl else a["start"].date() < today)
+                      and _is_pt(a["type"]) and a["status"] in ATTENDED)
         pid = appts[0]["pid"]
         ks = PKST.get(pid)
         ks_ok = bool(ks and ks[5] and ks[0] >= 2 and ks[1] >= 1 and ks[2])
@@ -1032,11 +1033,11 @@ def build_alerts(appointments, now=None, packages=None):
                           and abs((date.fromisoformat(ks[3]) - st).days) <= 3)
             if (ks_ok or ks_end) and not upto_incl and pid not in PKG_MISM:
                 try:
-                    sd = steps_state()["done"]
-                    # خطوات اتقفلت النهارده = جلسة النهارده (مش داخلة في الحضور قبل النهارده)
-                    # فرق جلستين+ · أو فرق جلسة واحدة في آخر الباقة (هو اللي بيتبني عليه التجديد و«مالوش باقة» — قرار أمجد 26/12، حفيظة)
-                    end_ = max(sd, done) >= min(ks[0], size) - 1
-                    if (abs(sd - done) >= 2 or (abs(sd - done) == 1 and end_)) and not (ks[2] >= today.isoformat() and abs(sd - done - 1) < (1 if end_ else 2)):
+                    # 🔍 أي فرق (ولو جلسة واحدة) بين عدد الكومبليت (خطوات Completed) وعدد مواعيد العلاج الطبيعي اللي حضرها — قرار أمجد 26/12
+                    #   مواعيد النهارده: الكومبليت ممكن يكون لسه ما اتعملش أو اتعمل → أي رقم بين الحضور قبل النهارده وبعد النهارده = مظبوط
+                    sd = ks[1]
+                    done_t = done + sum(1 for a in appts if a["start"].date() == today and _is_pt(a["type"]) and a["status"] in ATTENDED)
+                    if not (done <= sd <= done_t):
                         PKG_MISM[pid] = {"name": appts[0].get("name", ""), "branch": appts[0].get("branch", ""), "steps": sd, "size_s": ks[0],
                                          "att": done, "size": size, "inv": st.isoformat(), "last_step": ks[2]}
                 except Exception:
@@ -2455,24 +2456,6 @@ def build_alerts(appointments, now=None, packages=None):
             staff_kpi.pop(k, None)
     except Exception as e:
         print(f"⚠️ staff_kpi: {e}")
-    # 🔍 جلستين علاج طبيعي (حضور) لنفس المريض في نفس اليوم — آخر 14 يوم → «أخطاء كومبليت» (قرار أمجد 26/12، حفيظة 24/12)
-    #   المسئولة تتأكد: أخد جلستين فعلاً = صح · جلسة اتقفلت بالغلط = تتصلّح على Medicolize
-    pt_dbl = []
-    try:
-        for pid_, L_ in patients_all.items():
-            by_d = defaultdict(list)
-            for a in L_:
-                d_ = a["start"].astimezone(CAIRO).date()
-                if today - timedelta(days=14) <= d_ < today and _is_pt(a["type"]) and a["status"] in ATTENDED:
-                    by_d[d_].append(a)
-            for d_, A_ in sorted(by_d.items()):
-                if len(A_) >= 2:
-                    A_.sort(key=lambda x: x["start"])
-                    pt_dbl.append({"pid": A_[0].get("pid", "") or "", "name": A_[0].get("name", ""), "branch": A_[0].get("branch", ""), "d": d_.isoformat(),
-                                   "n": len(A_), "docs": [x.get("doctor", "") for x in A_], "t": [x["start"].astimezone(CAIRO).strftime("%H:%M") for x in A_]})
-        pt_dbl.sort(key=lambda x: (x["branch"], x["d"]), reverse=True)
-    except Exception as e:
-        print(f"⚠️ pt_dbl: {e}")
     return {
         "generated_at": now.isoformat(),
         "history_from": min(starts).isoformat() if starts else "",
@@ -2524,5 +2507,4 @@ def build_alerts(appointments, now=None, packages=None):
         "day_counts": {k: {doc: dict(br) for doc, br in v.items()} for k, v in day_counts.items()},
         "staff_kpi": staff_kpi,
         "pkg_mism": sorted(PKG_MISM.values(), key=lambda x: (x["branch"], -abs(x["steps"] - x["att"]))),
-        "pt_dbl": pt_dbl,
     }

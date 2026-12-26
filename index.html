@@ -18025,12 +18025,6 @@ function mkRender(force){ if(MK_BUSY) return; var sg=mkSig(); if(!force&&MK_DATA
   if(!MK_DATA){ MK_BUSY=true; MK_FAST=true; try{ planMemoRun(mkRender0,this,[]); }catch(e){ console.log('mkfast',e); }finally{ MK_FAST=false; MK_BUSY=false; }
     if(MK_DATA){ MK_DATA.fast=1; setTimeout(function(){ if(mkActive()) mkRender(true); },60); return; } }
   MK_BUSY=true; try{ planMemoRun(mkRender0,this,[]); if(MK_DATA){ MK_DATA.sig=sg; MK_DATA.fast=0; } }finally{ MK_BUSY=false; } }
-/* 🔍 جلستين علاج طبيعي لنفس المريض في نفس اليوم (آخر 14 يوم، `pt_dbl` من alerts.py — قرار أمجد 26/12) */
-function mkDblDet(){ var DL=(typeof ALERTS_DATA!=='undefined'&&ALERTS_DATA&&ALERTS_DATA.pt_dbl)||[]; if(!DL.length) return '';
-  return '<div style="font-weight:800;font-size:.66rem;margin:8px 0 2px;color:#f59e0b">⚠️ جلستين علاج طبيعي لنفس المريض في نفس اليوم ('+DL.length+') — اتأكدي: أخد جلستين فعلاً؟ ولو لأ صلّحي على Medicolize</div>'+
-    MK_BRS.map(function(b){ var L=DL.filter(function(x){ return x.branch===b[0]; }); return L.length?'<div style="font-size:.62rem;font-weight:800;margin-top:4px">'+b[1]+' ('+L.length+')</div>'+L.map(function(x){
-      return '<div style="font-size:.6rem;padding:2px 0;border-top:1px solid var(--brd)">'+(typeof planPtLink==='function'?planPtLink(x.name,x.pid||''):alEsc(x.name))+' <span style="color:var(--mute)">— '+alEsc(alFmtDay(x.d))+': '+(x.t||[]).map(function(t,i){ return alEsc(t)+' '+alEsc((x.docs||[])[i]||''); }).join(' + ')+'</span></div>'; }).join(''):''; }).join('')+
-    '<div style="font-size:.56rem;color:var(--mute)">كل جلسة بتتخصم من الباقة — جلستين في يوم بيخلّصوا الباقة أبدر من الداشبورد (حفيظة 24/12)</div>'; }
 function mkRender0(){
   var box=document.getElementById('mkBox'); if(!box) return;
   if(!mkIsMgr()){ box.innerHTML='<div style="padding:30px;text-align:center;color:var(--mute)">🎯 مكتبي للمدير بس</div>'; return; }
@@ -18287,9 +18281,9 @@ function mkRender0(){
     {k:'plan', l:'✅ خطة اليوم لحد دلوقتي', cells:MK_BRS.map(function(b){ return planCell(b[0]); }),
       det:function(){ return planSecDet()+'<button onclick="var t=[].slice.call(document.querySelectorAll(\'.tab\')).filter(function(b){return /خطة اليوم/.test(b.textContent)})[0];sw(\'plan\',t);window.scrollTo(0,0)" style="background:#2563eb;color:#fff;border:0;border-radius:7px;padding:4px 10px;font-family:Cairo,sans-serif;font-size:.62rem;cursor:pointer">📋 افتح خطة اليوم</button>'; }},
     {k:'stale', l:'🧹 مواعيد عدّت وما اتقفلتش', cells:MK_BRS.map(function(b){ return capCell(b[0],'stale'); }), det:function(){ return capDet('stale'); }},
-    {k:'aud', l:'🔍 أخطاء كومبليت (امبارح · من أول الشهر)', cells:MK_BRS.map(function(b){ return capCell(b[0],'aud'); }), det:function(){ var PM=(D&&D.pkg_mism)||[]; return capDet('aud')+(PM.length?'<div style="font-weight:800;font-size:.66rem;margin:8px 0 2px;color:#f59e0b">⚠️ خطوات الباقة مش مطابقة للحضور ('+PM.length+') — صلّحي الخطوات على Medicolize</div>'+
-      MK_BRS.map(function(b){ var L=PM.filter(function(x){ return x.branch===b[0]; }); return L.length?'<div style="font-size:.62rem;font-weight:800;margin-top:4px">'+b[1]+' ('+L.length+')</div>'+L.map(function(x){ return '<div style="font-size:.6rem;padding:2px 0;border-top:1px solid var(--brd)">'+(typeof planPtLink==='function'?planPtLink(x.name,''):alEsc(x.name))+' <span style="color:var(--mute)">— الخطوات '+x.steps+' من '+x.size_s+' · حضر فعلاً '+x.att+' من '+x.size+' من يوم الفاتورة '+alEsc(alFmtDay(x.inv))+'</span></div>'; }).join(''):''; }).join('')+
-      '<div style="font-size:.56rem;color:var(--mute)">رقم الجلسة في الداشبورد بيتحسب من الحضور الفعلي من يوم الفاتورة (مش من الخطوات) — الفرق ده معناه إن خطوات اتقفلت من غير حضور أو ما اتقفلتش · وفرق جلسة واحدة بيظهر لو المريض في آخر باقته</div>':'')+mkDblDet(); }}
+    {k:'aud', l:'🔍 أخطاء كومبليت (امبارح · من أول الشهر)', cells:MK_BRS.map(function(b){ return capCell(b[0],'aud'); }), det:function(){ var PM=(D&&D.pkg_mism)||[]; return capDet('aud')+(PM.length?'<div style="font-weight:800;font-size:.66rem;margin:8px 0 2px;color:#f59e0b">⚠️ عدد الكومبليت مش مطابق لعدد الجلسات اللي حضرها ('+PM.length+') — صلّحي الخطوات على Medicolize</div>'+
+      MK_BRS.map(function(b){ var L=PM.filter(function(x){ return x.branch===b[0]; }); return L.length?'<div style="font-size:.62rem;font-weight:800;margin-top:4px">'+b[1]+' ('+L.length+')</div>'+L.map(function(x){ return '<div style="font-size:.6rem;padding:2px 0;border-top:1px solid var(--brd)">'+(typeof planPtLink==='function'?planPtLink(x.name,''):alEsc(x.name))+' <span style="color:var(--mute)">— الخطوات '+x.steps+' من '+x.size_s+' · حضر فعلاً '+x.att+' جلسة من '+x.size+' من يوم الفاتورة '+alEsc(alFmtDay(x.inv))+'</span></div>'; }).join(''):''; }).join('')+
+      '<div style="font-size:.56rem;color:var(--mute)">رقم الجلسة في الداشبورد بيتحسب من الحضور الفعلي من يوم الفاتورة (مش من الخطوات) — الفرق ده (ولو جلسة واحدة) معناه إن كومبليت اتعمل من غير حضور أو حضور ما اتعملوش كومبليت</div>':''); }}
   ]});
   (function(){ try{ hlLoad(); }catch(e){}
     var cai=new Date(new Date().toLocaleString('en-US',{timeZone:'Africa/Cairo'})), H=cai.getHours(), work=cai.getDay()!==5&&H>=10&&H<23;

@@ -756,6 +756,7 @@ def build_alerts(appointments, now=None, packages=None):
     # ── المتابعات ──
     fu_from = today - timedelta(days=FU_WINDOW)
     fu_return, fu_calls, fu_order, fu_pool = [], [], [], []
+    fu_next = {}       # pid → [أقرب متابعة جاية، حالتها]
     calls_today = []   # كل متابعات النهارده (للخطة): الحالة + الملحوظة + أوقات الاتصال
     fu_last = {}       # آخر متابعة (اتعملت أو محجوزة) لكل مريض — مهمة مكالمة قديمة تتقفل لو بعدها متابعة
     calls_hist = []    # متابعات آخر 7 أيام قبل النهارده (للمطابقة مع سجل المكالمات لما تختار يوم قديم في الملخص)
@@ -767,6 +768,10 @@ def build_alerts(appointments, now=None, packages=None):
         att_pt = [a for a in srt if svc(a) and a["status"] in ATTENDED]
         if fus and fus[-1]["start"].date() >= today - timedelta(days=8):
             fu_last[fus[-1]["pid"]] = fus[-1]["start"].date().isoformat()
+        # ⚠️ متابعة محجوزة في يوم جاي (للتحذير على كارت «مش داخل نظام المتابعة» لو مفيش متابعة النهارده — قرار أمجد 26/12)
+        nfu_ = [x for x in fus if x["start"].date() > today and _fu_kind(x["type"]) in ("fu", "inq") and x.get("pid")]
+        if nfu_:
+            fu_next[nfu_[0]["pid"]] = [nfu_[0]["start"].date().isoformat(), nfu_[0]["status"]]
         win = [a for a in fus if fu_from <= a["start"].date() <= today and _fu_kind(a["type"]) in ("fu", "inq")]
         # الخطوة: كام متابعه / متابعه انقطاع من بعد آخر جلسة حضرها قبلها
         def step(a):
@@ -943,7 +948,7 @@ def build_alerts(appointments, now=None, packages=None):
     fu_calls.sort(key=lambda x: x["date"], reverse=True)
     fu_order.sort(key=lambda x: x["date"], reverse=True)
     fu_return.sort(key=lambda x: x["ret_date"], reverse=True)
-    followups = {"window": FU_WINDOW, "patients": fu_patients, "returned": fu_return, "calls": fu_calls, "order": fu_order, "pool": fu_pool}
+    followups = {"window": FU_WINDOW, "patients": fu_patients, "returned": fu_return, "calls": fu_calls, "order": fu_order, "pool": fu_pool, "next": fu_next}
 
     # ── اعتذار مفاجئ (أقل من 3 ساعات قبل الميعاد) / No Show — وعمل كده قبل كده ولا لأ ──
     SUDDEN = lambda t: bool(_re.search(r"(?:الغاء|إلغاء|اعتذار)\s*مفاجئ", t or ""))

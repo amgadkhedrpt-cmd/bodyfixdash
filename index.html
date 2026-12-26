@@ -14457,7 +14457,7 @@ function planTasks(useAll){
     add('mgr',{grp:['dup'], mgrOnly:1, pown:PLAN_MGR_NAME, key:'dup|'+P.map(function(x){ return x.pid; }).sort().join('|'), icon:'🔍', kind:'نفس المريض على أكتر من ملف ('+(gp.kind==='phone'?'نفس الرقم والاسم قريب':'الاسم متشابه')+') — ادمجهم على Medicolize', name:(P[0]||{}).name||'', pid:(P[0]||{}).pid, br:act.indexOf(br)>=0?br:(P[1]||{}).br,
       lines:P.map(function(x,i){ return '📁 ملف '+(i+1)+': '+planPtLink(x.name,x.pid)+' · '+alEsc(x.phone||'')+' · حضر '+(x.n||0)+' جلسة'+(x.last?' · آخر حضور '+alEsc(alFmtDay(x.last)):'')+' · '+alEsc(x.br==='FIX ZONE'?'الدقي':'الهرم'); })}); });
   // 📅 خلّص باقته أو انقطع ومش داخل نظام المتابعة (مالوش Follow up ولا أي ميعاد جاي) → مريم تحجزله متابعة · بيتشال أول ما يدخل المتابعة
-  try{ var FUP={}, FU=D.followups||{}; (FU.pool||[]).forEach(function(z){ FUP[z.pid]=z; });
+  try{ var FUP={}, FU=D.followups||{}; (FU.pool||[]).forEach(function(z){ FUP[z.pid]=z; }); var FNX=FU.next||{};   // ⚠️ متابعة محجوزة في يوم جاي ومفيش النهارده (قرار أمجد 26/12)
     var inSys=function(pid){ var X=(D.pt_extra||{})[pid]||{}; return !!FUP[pid]||(X.fu||[]).length>0; };
     var hasNext=function(pid,x){ var X=(D.pt_extra||{})[pid]||{}; return (x&&x.next_appt)||(X.nx||[]).some(function(n){ return !/cancel|no ?show/i.test(n[3]||''); }); };
     var FQ=[];   // بنجمعهم الأول وبعدين: 20 في اليوم لكل فرع، الأحدث الأول (لحد ما المتراكم يخلص)
@@ -14467,7 +14467,7 @@ function planTasks(useAll){
       if(!done&&(inSys(x.pid)||hasNext(x.pid,x))) return;     // داخل المتابعة أو محجوز — مش مطلوب
       FQ.push({d:done, n:+x.days_since||0, br:x.branch, t:{grp:['fuin'], key:'fuin|'+x.pid, icon:'📅', kind:why+' — ومش داخل نظام المتابعة: احجزيله Follow up', name:x.name, pid:x.pid, phone:String(x.phone||'').replace('+2_',''), br:x.branch,
         sys:done?'دخل نظام المتابعة':'', what:done?('اتحجزله متابعة '+alFmtDay(String(pz.first).slice(0,10))):'',
-        lines:[since]}}); };
+        lines:[since].concat((!done&&FNX[x.pid])?['<b style="color:#f59e0b">⚠️ محجوزله متابعة يوم '+alEsc(alFmtDay(FNX[x.pid][0]))+(/wait/i.test(FNX[x.pid][1]||'')?' (Waiting List)':'')+' بس ما اتسجلتش مكالمة النهارده — سجّلي «متابعه» بتاريخ النهارده واكتبي فيها نتيجة المكالمة، والجاية: ما ردش → بعد يومين · ردّ → اليوم اللي قاله. المهمة بتتقفل لما متابعة النهارده تتسجل.</b>']:[])}}); };
     var seenF={};
     (D.finished_packages||[]).forEach(function(x){ seenF[x.pid]=1; fuinAdd(x,'📦 خلّص باقته وما جددش','خلّص '+(x.size||'')+' جلسة · آخر جلسة '+alFmtDay(x.last_session)+' مع '+alEsc(doc(x.doctor))+' (من '+x.days_since+' يوم)'+(x.eval==='done'?' · اتعمله '+alEsc(x.eval_type||'تقييم'):'')); });
     (D.dropped||[]).forEach(function(x){ if(seenF[x.pid]) return; fuinAdd(x,'🚶 انقطع','آخر حضور '+alFmtDay(x.last_attended)+' مع '+alEsc(doc(x.doctor))+' (من '+x.days_since+' يوم) · حضر '+(x.pt_total||'')+' جلسة'); });

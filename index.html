@@ -14969,6 +14969,7 @@ function planOwner0(t,g){
   if(g==='conf'&&t.br==='FIX ZONE'&&planCairoH(new Date().toISOString())>=17){   // من غير planState — هي نفسها بتسأل عن صاحبة المهمة (كانت بتلف على نفسها وتهنّج الصفحة)
     var sc0=PLAN_ST[t.key]||{}; if(!(t.sys||sc0.s==='done'||sc0.s==='ref')) return planNormName((PLAN_ROLES['FIX ZONE']||{}).DE||''); }
   if((g==='debt'||g==='debtph')&&planPaidNote(t)) return planNormName((PLAN_ROLES['BODYFIX Center']||{}).L||PLAN_INV_OWNER_DEF);
+  var fx0=planFixedOwn(g,t.br); if(fx0) return fx0;   // 📌 مسئولة ثابتة (من غير توزيع يومي)
   var ov=planAMOv(t.br);
   if(ov){ var tdo=(ALERTS_DATA&&ALERTS_DATA.today)||'', ao=PLAN_ST['asg|'+tdo+'|'+t.sec+'|'+g+'|'+t.br];
     if(!(ao&&ao.by)){
@@ -15332,7 +15333,7 @@ function planAnyPresent(t,g,o){ var br=t.br, R=PLAN_ROLES[br]||{}, out=[];
   return out; }
 function planOutCount(br){ var P=planTeam().p, n=0; Object.keys(PLAN_ROLES[br]||{}).forEach(function(k){ var nm=PLAN_ROLES[br][k], x=P[nm]; if(x&&x.st==='out'&&!x.sub) n++; });   /* اللي بتغطي في الفرع التاني شغلها معاها — مش غايبة */ return n; }
 /* اختيار صريح للنهارده من خانة المسئولة (حتى لو متعلّم عليها غايبة في الفرع ده — مثلاً بتغطي في الفرع التاني) = هي المسئولة */
-function planAsgd(t,g,o){ var td=(ALERTS_DATA&&ALERTS_DATA.today)||'', a=PLAN_ST['asg|'+td+'|'+t.sec+'|'+g+'|'+t.br]; return !!(a&&a.by&&a.by===o); }
+function planAsgd(t,g,o){ if(planFixedOwn(g,t.br)) return false; var td=(ALERTS_DATA&&ALERTS_DATA.today)||'', a=PLAN_ST['asg|'+td+'|'+t.sec+'|'+g+'|'+t.br]; return !!(a&&a.by&&a.by===o); }
 function planCoverMap(){
   if(PLAN_CMAP) return PLAN_CMAP; if(PLAN_CMAP_BUSY) return null; PLAN_CMAP_BUSY=true;
   var M={}, load={}, items=[];
@@ -15361,8 +15362,8 @@ function planCoverMap(){
   PLAN_CMAP_BUSY=false; PLAN_CMAP=M; return M;
 }
 function planCoverInfo(t,g){
-  if(t&&t.pown&&!t.mgrOnly&&t.br){ var tda=(ALERTS_DATA&&ALERTS_DATA.today)||'', aa=PLAN_ST['asg|'+tda+'|'+t.sec+'|'+g+'|'+t.br]; if(aa&&aa.by) return {owner:aa.by, from:t.pown}; }   // التوزيع اللي اتحدد النهارده للنوع ده بيكسب حتى في المترحّل (قرار أمجد 24/12)
-  if(t&&t.pown){ var po=t.pown;   // ⏪ مهمة فاتت: ترجع لصاحبتها نفسها — إلا لو غايبة النهارده وفيه حد بيغطي مكانها (قرار أمجد 24/12)
+  if(t&&t.pown&&!t.mgrOnly&&t.br&&!planFixedOwn(g,t.br)){ var tda=(ALERTS_DATA&&ALERTS_DATA.today)||'', aa=PLAN_ST['asg|'+tda+'|'+t.sec+'|'+g+'|'+t.br]; if(aa&&aa.by) return {owner:aa.by, from:t.pown}; }   // التوزيع اللي اتحدد النهارده للنوع ده بيكسب حتى في المترحّل (قرار أمجد 24/12)
+  if(t&&t.pown&&!(t.br&&planFixedOwn(g,t.br))){ var po=t.pown;   // ⏪ مهمة فاتت: ترجع لصاحبتها نفسها — إلا لو غايبة النهارده وفيه حد بيغطي مكانها (قرار أمجد 24/12)
     if(t.br&&!planHere(po,t.br)&&!planAwayOk(t,g,po)){ var pc=planCoverOf(po,t.br), ps=(planTeam().p[po]||{}).sub; if(!pc&&ps&&planHere(ps,t.br)) pc=ps; if(pc) return {owner:pc, from:po}; }
     return {owner:po}; }
   var M=planCoverMap(); if(M&&M[t.key+'|'+g]) return M[t.key+'|'+g];
@@ -15373,6 +15374,9 @@ function planCoverInfo(t,g){
   return cd.c.length?{owner:cd.c[0], from:o}:{owner:'', from:o, post:true};
 }
 function planOwner(t,g){ return planNormName(planCoverInfo(t,g).owner||''); }
+/* 📌 مهام ليها مسئولة ثابتة كل يوم — الخانة اللي جنب المهمة ما بتغيّرهاش (قرار أمجد 26/12: «📵 مكالمات فايتة» الهرم = الصباحي ندى يومياً). لو غايبة → البديل العادي */
+var PLAN_FIXED_OWN={'BODYFIX Center':{mcall:'F'}};
+function planFixedOwn(g,br){ var r=(PLAN_FIXED_OWN[br]||{})[g]; return r?planNormName((PLAN_ROLES[br]||{})[r]||''):''; }
 function planPerfOwner(t,g){ return planOwner(t,g); }   // نفس صاحبة المهمة (ويتنج النهارده بعد 7 → إنجي وتتحسب عليها)
 function planIsPosted(t){ var g=(t.grp||[])[0]; return !!(g&&planCoverInfo(t,g).post); }
 function planTeamSet(name, st, br, forN){
@@ -16158,7 +16162,7 @@ function planRender(){
               '<option value="">📞 '+(many?bb.label+': ':'')+'مسئولة التليفون…</option>'+(function(L){ if(cur&&L.indexOf(cur)<0) L.push(cur); return L; })(planNames(bb.key)).map(function(n){ return '<option value="'+alEsc(n)+'"'+(n===cur?' selected':'')+'>📞 '+(many?bb.label+': ':'')+alEsc(n)+'</option>'; }).join('')+'<option value="__add">➕ اسم جديد</option></select>'; }).join(''); })():
          g==='debt'?'':(function(){ var td=(ALERTS_DATA&&ALERTS_DATA.today)||'', brs=planBR(), many=brs.length>1;
           var brsHere=brs.filter(function(bb){ return A.some(function(t){ return t.br===bb.key; }); }); if(!brsHere.length) brsHere=brs;
-          return brsHere.map(function(bb){ var a=PLAN_ST['asg|'+td+'|'+gk+'|'+bb.key], t0=A.filter(function(t){ return t.br===bb.key; })[0]||{br:bb.key,sec:id};
+          return brsHere.map(function(bb){ var fxo=planFixedOwn(g,bb.key); if(fxo) return '<span title="مسئولة ثابتة كل يوم — قرار د. أمجد" style="font-size:.66rem;border:1px solid var(--brd);border-radius:7px;padding:2px 8px">📌 '+(many?bb.label+': ':'')+alEsc(fxo)+' (ثابتة)</span>'; var a=PLAN_ST['asg|'+td+'|'+gk+'|'+bb.key], t0=A.filter(function(t){ return t.br===bb.key; })[0]||{br:bb.key,sec:id};
             var base=planOwner0(Object.assign({},t0,{br:bb.key}),g); var cur=a&&a.by||base||'';
             var t1=A.filter(function(t){ return t.br===bb.key; })[0], ci1=t1?planCoverInfo(t1,g):{};
             if(!(a&&a.by)&&ci1.from) cur='';   // صاحبتها غايبة → الخانة فاضية عشان تقدري تختاري أي حد (حتى هي لو بتغطي في الفرع التاني)

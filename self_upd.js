@@ -12,7 +12,13 @@
   function bar(){ if(document.getElementById('bf-upd')) return; var b=document.createElement('div'); b.id='bf-upd';
     b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#0ea5e9;color:#fff;font:700 14px Cairo,sans-serif;text-align:center;padding:7px';
     b.textContent='🔄 فيه تحديث جديد للصفحة — هتتحدث خلال ثواني'; document.body.appendChild(b); }
-  function go(){ if(busy()){ var b=document.getElementById('bf-upd'); if(b) b.remove(); setTimeout(go,15000); return; } bar(); setTimeout(function(){ if(busy()){ go(); return; } location.reload(); },8000); }
+  /* window.bfUpdManual() = true (تابة التحصيل مفتوحة) → ما يتحدثش لوحده: شريط «دوس هنا» والتحديث بإيدك (قرار أمجد 26/12) */
+  function manual(){ try{ return typeof window.bfUpdManual==='function'&&!!window.bfUpdManual(); }catch(e){ return false; } }
+  function mbar(){ var b=document.getElementById('bf-upd'); if(b&&b.dataset.m) return; if(b) b.remove(); b=document.createElement('div'); b.id='bf-upd'; b.dataset.m='1';
+    b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#0ea5e9;color:#fff;font:700 14px Cairo,sans-serif;text-align:center;padding:7px;cursor:pointer';
+    b.textContent='🔄 فيه تحديث جديد — دوس هنا لما تخلص'; b.onclick=function(){ location.reload(); }; document.body.appendChild(b); }
+  function go(){ if(manual()){ mbar(); setTimeout(go,15000); return; }
+    if(busy()){ var b=document.getElementById('bf-upd'); if(b) b.remove(); setTimeout(go,15000); return; } var b2=document.getElementById('bf-upd'); if(b2&&b2.dataset.m) b2.remove(); bar(); setTimeout(function(){ if(manual()||busy()){ go(); return; } location.reload(); },8000); }
   function full(){ lastFull=Date.now(); fetch(url+(url.indexOf('?')<0?'?':'&')+'selfupd=1',{cache:'no-cache'}).then(function(r){ return r.ok?r.text():null; }).then(function(t){
       if(!t||t.indexOf('self_upd.js')<0||pend) return; var h=hash(t); if(V===null){ V=h; return; } if(h!==V){ pend=true; go(); } }).catch(function(){}); }
   function check(){ if(pend) return;

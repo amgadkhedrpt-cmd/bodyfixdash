@@ -17539,7 +17539,7 @@ function bfRefreshAll(){
   try{ if(typeof alertsLoad==='function') alertsLoad(); }catch(e){}
   /* GitHub بيتأخر شوية لحد ما الملف الجديد يبان — نعيد التحميل بعد شوية لو التنبيهات لسه أقدم من السحب */
   [20000,60000,150000].forEach(function(ms){ setTimeout(function(){ try{ var g=new Date(ALERTS_DATA&&(ALERTS_DATA.generated_at||ALERTS_DATA.last_updated)); if(!ALERTS_DATA||isNaN(g)||(bfLastMs&&bfLastMs-g>10*60000)){ BF_VER={}; alertsLoad(); } }catch(e){} },ms); });
-  try{ var f=document.getElementById('collect-frame'); if(f&&f.dataset.loaded&&typeof collectLoad==='function') collectLoad(true); }catch(e){}
+  /* تابة التحصيل ما بتتعادش بعد السحب — هي بتجيب الجديد لوحدها كل 15 ثانية، والإعادة كانت بترجّع الفلتر والمكان (قرار أمجد 26/12) */
 }
 /* بيتابع آخر سحب اتعمل بعد sinceMs لحد ما يخلص */
 function bfWatch(H, sinceMs, known){   // known = أرقام السحبات اللي كانت موجودة قبل الدوسة → السحب بتاعك = أول واحد جديد (من غير ما نعتمد على ساعة الموبايل)
@@ -18000,6 +18000,7 @@ function mkIsMgr(){   // نفس علامة جهاز المدير بتاعة ال
   try{ if(/[?&]mgr=1/.test(location.search)) localStorage.setItem('bfMgr','1'); if(/[?&]mgr=0/.test(location.search)) localStorage.removeItem('bfMgr'); if(localStorage.getItem('bfMgr')==='1') return true; }catch(e){}
   return /amgad|أمجد/i.test(String((typeof PLAN_ME!=='undefined'&&PLAN_ME)||'')); }
 function mkTabVis(){ var b=document.getElementById('mk-tab-btn'); if(b) b.style.display=mkIsMgr()?'':'none'; }
+window.bfUpdManual=function(){ var t=document.getElementById('tab-collect'); return !!(t&&t.classList.contains('active')); };
 function mkActive(){ var t=document.getElementById('tab-mk'); return !!(t&&t.classList.contains('active')); }
 function mkOpen(){ if(typeof sumOpen==='function'){ try{ sumOpen(); }catch(e){} }
   if(MK_DATA) mkDraw(); else { var bx=document.getElementById('mkBox'); if(bx) bx.innerHTML='<div style="padding:30px;text-align:center;color:var(--mute)">⏳ بيحسب…</div>'; }

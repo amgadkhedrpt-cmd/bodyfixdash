@@ -998,15 +998,16 @@ def build_alerts(appointments, now=None, packages=None):
         PKST = (_jp.load(open("data/audit.json", encoding="utf-8")).get("pkst") or {})
     except Exception:
         PKST = {}
-    PKG_MISM = {}   # ⚠️ خطوات الباقة على Medicolize مش مطابقة للحضور (فرق جلستين+) → «أخطاء الكومبليت»
+    PKG_MISM = {}   # ⚠️ عدد الكومبليت (خطوات الباقة) مش مطابق لعدد مواعيد العلاج الطبيعي اللي حضرها (أي فرق) → «أخطاء الكومبليت»
     def pkg_state(appts, upto_incl=False):
         """حالة الباقة الحالية: حجمها، رقمها، اتحضر منها كام، وبدأت إمتى. upto_incl = نحسب حضور النهارده كمان.
-        🔢 (قرار د. أمجد 17/12) رقم الجلسة = الحضور الفعلي (أيام حضر فيها جلسة علاج طبيعي) من يوم فاتورة الباقة —
+        🔢 (قرار د. أمجد 17/12، واتعدل 26/12) رقم الجلسة = الحضور الفعلي = عدد مواعيد «جلسة علاج طبيعي» اللي حضرها
+        (جلستين في يوم = 2، مش عدد الأيام — حفيظة 24/12) من يوم فاتورة الباقة —
         مش من خطوات الكومبليت (بيبقى فيها أخطاء: خطوات بتتقفل من غير حضور / بتتأخر / خطوة النهارده كانت بتتعد مرتين).
         الخطوات بتتستخدم بس لما الحضور ما يقدرش يحسب: مفيش فاتورة باقة، أو الفاتورة أقدم من الداتا اللي عندنا."""
-        days = sorted({a["start"].date() for a in appts
-                       if (a["start"].date() <= today if upto_incl else a["start"].date() < today)
-                       and _is_pt(a["type"]) and a["status"] in ATTENDED})
+        days = sorted(a["start"].date() for a in appts            # كل موعد حضره = جلسة (مش set بالأيام)
+                      if (a["start"].date() <= today if upto_incl else a["start"].date() < today)
+                      and _is_pt(a["type"]) and a["status"] in ATTENDED)
         pid = appts[0]["pid"]
         ks = PKST.get(pid)
         ks_ok = bool(ks and ks[5] and ks[0] >= 2 and ks[1] >= 1 and ks[2])
@@ -1026,11 +1027,17 @@ def build_alerts(appointments, now=None, packages=None):
                     return steps_state()
                 except Exception:
                     pass
-            if ks_ok and not upto_incl and pid not in PKG_MISM:
+            # الباقة اللي خطواتها خلصت (مقفولة) بتتراجع برضه لو آخر خطوة آخر 14 يوم ونفس الباقة (أول خطوة قريبة من يوم الفاتورة) — حفيظة 24/12
+            ks_end = bool(ks and not ks[5] and ks[0] >= 2 and ks[1] >= 1 and ks[2] and ks[3]
+                          and ks[2] >= (today - timedelta(days=14)).isoformat()
+                          and abs((date.fromisoformat(ks[3]) - st).days) <= 3)
+            if (ks_ok or ks_end) and not upto_incl and pid not in PKG_MISM:
                 try:
-                    sd = steps_state()["done"]
-                    # خطوات اتقفلت النهارده = جلسة النهارده (مش داخلة في الحضور قبل النهارده)
-                    if abs(sd - done) >= 2 and not (ks[2] >= today.isoformat() and abs(sd - done - 1) < 2):
+                    # 🔍 أي فرق (ولو جلسة واحدة) بين عدد الكومبليت (خطوات Completed) وعدد مواعيد العلاج الطبيعي اللي حضرها — قرار أمجد 26/12
+                    #   مواعيد النهارده: الكومبليت ممكن يكون لسه ما اتعملش أو اتعمل → أي رقم بين الحضور قبل النهارده وبعد النهارده = مظبوط
+                    sd = ks[1]
+                    done_t = done + sum(1 for a in appts if a["start"].date() == today and _is_pt(a["type"]) and a["status"] in ATTENDED)
+                    if not (done <= sd <= done_t):
                         PKG_MISM[pid] = {"name": appts[0].get("name", ""), "branch": appts[0].get("branch", ""), "steps": sd, "size_s": ks[0],
                                          "att": done, "size": size, "inv": st.isoformat(), "last_step": ks[2]}
                 except Exception:

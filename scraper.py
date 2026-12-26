@@ -1648,9 +1648,13 @@ async def sync_steps(page, cookie_str, extra_headers, appointments, packages=Non
             match = (lambda x: _audN(x.get("name")) in names) if names else (lambda x: False)
             mine = [x for x in steps_of[p_] if match(x)]
             done_t = [x for x in mine if _step_kind(x.get("status"), has_done) == "done" and _cairo_date(x.get("end") or x.get("createdAt")) == d_to]
-            # «مالوش باقة» = مفيش ولا خطوة للخدمة دي قبل النهارده → المطلوب: تتفتحله باقة (خطوات اتعملت النهارده) أو يتحجزله إعادة تقييم
-            if not [x for x in mine if (_cairo_date(x.get("createdAt")) or d_to) < d_to] and kashf_day[d_to].get(p_, True):
-                new_ = [x for x in mine if _step_kind(x.get("status"), has_done) != "cancel"]
+            # «مالوش باقة» = مفيش جلسات فاضلة للخدمة دي من قبل النهارده (مفيش خطوة Planned، ولا خطوة قديمة اتقفلت النهارده)
+            #   — حتى لو كان عنده باقة قديمة وخلصت (قرار أمجد 26/12، حفيظة: الباقة خلصت الخميس وجت السبت من غير باقة)
+            #   → المطلوب: تتفتحله باقة (خطوات اتعملت النهارده) أو يتحجزله إعادة تقييم
+            pre_ = [x for x in mine if (_cairo_date(x.get("createdAt")) or d_to) < d_to]
+            left_ = [x for x in pre_ if _step_kind(x.get("status"), has_done) == "plan" or x in done_t]
+            if not left_ and kashf_day[d_to].get(p_, True):
+                new_ = [x for x in mine if x not in pre_ and _step_kind(x.get("status"), has_done) != "cancel"]
                 pkg = any(_step_kind(x.get("status"), has_done) == "plan" for x in new_) or len(new_) >= 2
                 ev = p_ in ev_today
                 unp = any(pay.get(x.get("id")) == "unpaid" for x in done_t)

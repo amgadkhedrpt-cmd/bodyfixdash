@@ -16,6 +16,20 @@ async def main():
         for i in range(12):
             await p.wait_for_timeout(5000)
             if await p.evaluate("()=>!!(typeof MC!=='undefined'&&MC.calls&&MC.calls.length)"): break
+        if CMD.get("mode") == "lines":   # 📊 تحليل عام لكل خط: أعداد بس (وارد/اترد/فايت/صادر) لكل يوم وساعة — الرد متشفّر
+            r = await p.evaluate("""(A)=>{ const S={}, seen={};
+              (MC.calls||[]).forEach(c=>{ const d=cfDay(c.t); if(d<A.from||d>A.to) return; const h=new Date(c.t).getUTCHours(), ln=c.ln||'?';
+                const L=S[ln]=S[ln]||{days:{},hrs:{},durIn:0,nIn:0,durOut:0,nOutA:0,ph:{}}, D=L.days[d]=L.days[d]||[0,0,0,0,0,0], H=L.hrs[h]=L.hrs[h]||[0,0,0,0];
+                const talk=(c.dur||0)>0;
+                if(c.ty==='out'){ D[3]++; H[2]++; if(talk){ D[4]++; L.durOut+=c.dur; L.nOutA++; } }
+                else { D[0]++; H[0]++; if(c.ty==='miss'||!talk){ D[2]++; H[1]++; } else { D[1]++; H[3]++; L.durIn+=c.dur; L.nIn++; }
+                  const k=ln+'|'+d+'|'+c.ph; if(!seen[k]){ seen[k]=1; D[5]++; } L.ph[c.ph]=(L.ph[c.ph]||0)+1; } });
+              Object.keys(S).forEach(ln=>{ const L=S[ln], P=Object.keys(L.ph); L.uniq=P.length; L.uniqPt=P.filter(p=>!!mcName(p)).length; delete L.ph; });
+              return {today:ALERTS_DATA.today, S, lines:MC.lines}; }""", {"from": CMD.get("from", ""), "to": CMD.get("to", "9999")})
+            await b.close()
+            print("RESULT: ok — lines")
+            print("REPLY:" + json.dumps(seal_to(CMD["reply"], r)))
+            return
         if CMD.get("mode") == "audit":   # 🔍 audit المكالمات الفايتة لفترة: كل مكالمة فايتة + رجعنالها إمتى ومين (الرد متشفّر)
             r = await p.evaluate("""(A)=>{ mcEp(); const out=[], iso=t=>t==null?null:new Date(t).toISOString().slice(0,16), td=ALERTS_DATA.today;
               const own=(ln,h,old)=>{ const L=(MC.lines||{})[ln]||{}, br=L.br||'BODYFIX Center'; let rk=''; try{ rk=CS.roleAt(L,br,h,old); }catch(e){} return [br, rk, planNormName((PLAN_ROLES[br]||{})[rk]||'')]; };

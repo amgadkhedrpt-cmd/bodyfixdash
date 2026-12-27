@@ -15075,7 +15075,69 @@ function mcTries(e,today){ var by={};
   var all=[]; Object.keys(tt).sort().forEach(function(d){ tt[d].forEach(function(t){ all.push([d,t]); }); });
   var nd=Object.keys(tt).length, d4=all.length>=MC_TOT&&nd>=2?all[MC_TOT-1][0]:'';
   var g3=full.length>=MC_DAYS?full[MC_DAYS-1]:'', fin=[g3,d4].filter(Boolean).sort()[0]||'';
-  return {cnt:cnt, full:full, tt:tt, n:all.length, nd:nd, today:cnt[today]||0, gone:!!fin&&fin<today, end:!!fin&&fin===today, by4:!!fin&&fin===d4&&fin!==g3}; }
+  return {cnt:cnt, full:full, tt:tt, n:all.length, nd:nd, today:cnt[today]||0, gone:!!fin&&fin<today, end:!!fin&&fin===today, by4:!!fin&&fin===d4&&fin!==g3, fin:fin}; }
+/* 📵 رأس مهمة المكالمات الفايتة + أقسامها (قرار أمجد 27/12) */
+var PLAN_MC_SEC={};
+function mcSecHead(A,openL,today){ var brs={}; A.forEach(function(t){ brs[t.br]=1; }); var BR=Object.keys(brs), L=MC.lines||{};
+  var lastUp=function(br){ var m=0; (MC.upl||[]).forEach(function(x){ if(((L[x.ln]||{}).br||'BODYFIX Center')===br){ var t=Date.parse(x.at)||0; if(t>m) m=t; } }); return m; };
+  var ft=function(t){ var d=new Date(t), dd=d.toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'}); return (dd===today?'النهارده ':alFmtDay(dd)+' ')+d.toLocaleTimeString('ar-EG',{timeZone:'Africa/Cairo',hour:'numeric',minute:'2-digit'}); };
+  var c={new:0,zero:0,part:0,ok:0}; openL.forEach(function(t){ c[t._sec||'new']=(c[t._sec||'new']||0)+1; });
+  var seg=function(n,bg,tx){ return n?'<div style="flex:'+n+';background:'+bg+';color:#fff;display:flex;align-items:center;justify-content:center;min-width:34px">'+tx+'</div>':''; };
+  var bar=(c.new+c.zero+c.part+c.ok)?'<div style="display:flex;height:22px;border-radius:7px;overflow:hidden;font-size:.6rem;font-weight:800;margin:6px 0">'+seg(c.new,'#3b82f6',c.new+' 🆕')+seg(c.zero,'#ef4444',c.zero+' ❌')+seg(c.part,'#f59e0b',c.part+' ناقص')+seg(c.ok,'#22c55e',c.ok+' ✅')+'</div>':'';
+  var box=function(l,v,col,sub){ return '<div style="flex:1;background:var(--bg);border-radius:8px;padding:5px;text-align:center;font-size:.56rem;color:var(--mute)">'+l+'<b style="display:block;font-size:.9rem;color:'+col+'">'+v+'</b>'+sub+'</div>'; };
+  var pc=function(a,b){ return b?Math.round(a/b*100):null; }, colP=function(p){ return p==null?'var(--mute)':p>=80?'var(--g)':p>=50?'var(--am)':'var(--r)'; };
+  var st=BR.map(function(br){ var C=mcCompl(br,today); if(!C) return ''; var p7=pc(C.d7ok,C.d7n), pm=pc(C.mok,C.mn);
+    return (BR.length>1?'<div style="font-size:.58rem;font-weight:700;margin-top:4px">'+(br==='FIX ZONE'?'الدقي':'الهرم')+'</div>':'')+'<div style="display:flex;gap:5px;margin-top:4px">'+
+      box('📊 آخر 7 أيام',C.d7n?C.d7ok+' من '+C.d7n:'—',colP(p7),'اتعمل صح'+(p7!=null?' ('+p7+'%)':''))+box('📅 الشهر ده',pm!=null?pm+'%':'—',colP(pm),'أيام اتعملت صح')+box('✅ اتقفلت',C.closed7,'var(--g)','آخر 7 أيام')+'</div>'; }).join('');
+  return '<div style="background:rgba(148,163,184,.06);border:1px solid var(--brd);border-radius:10px;padding:7px 9px;margin:4px 0 8px;font-size:.6rem;line-height:1.7">'+
+    BR.map(function(br){ var u=lastUp(br); return '📂 آخر رفع للسجل'+(BR.length>1?' ('+(br==='FIX ZONE'?'الدقي':'الهرم')+')':'')+': <b>'+(u?ft(u):'لسه')+'</b>'; }).join(' · ')+
+    ' <span style="color:var(--mute)">· التقسيم على <b>الأيام اللي فاتت</b> (محاولات النهارده بتبان بعد رفع الليل)</span><br>المطلوب النهارده: كل مكالمة مفتوحة = <b>محاولتين بينهم نص ساعة</b>'+bar+st+
+    '<div style="font-size:.54rem;color:var(--mute);margin-top:3px">اليوم «صح» = كل مكالمة كانت مفتوحة فيه اتعملها محاولتين أو اتقفلت · الجمعة ويوم السجل ما اترفعش فيه ما بيتحسبوش</div></div>'; }
+function mcSecBody(gk,open,snz){ var S=[['new','🆕 جديدة — ابدأي فيها النهارده','#3b82f6',1],['zero','🔴 ولا محاولة خالص','#ef4444',1],['part','🟠 اتحاول فيها بس ناقص','#f59e0b',1],['ok','🟢 ماشية صح — باقي النهارده بس','#22c55e',0]];
+  var by={}; open.concat(snz).forEach(function(t){ var k=t._sec||'new'; (by[k]=by[k]||[]).push(t); });
+  var h=S.map(function(x){ var L=by[x[0]]||[]; if(!L.length) return ''; var kk=gk+'|'+x[0], on=PLAN_MC_SEC[kk]==null?!!x[3]:PLAN_MC_SEC[kk];
+    return '<div style="border:1px solid var(--brd);border-inline-start:4px solid '+x[2]+';border-radius:10px;margin:6px 0;padding:2px 6px">'+
+      '<div onclick="PLAN_MC_SEC[\''+kk+'\']='+(on?'false':'true')+';planRender()" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;padding:5px 2px;font-size:.66rem;font-weight:800">'+
+      '<span>'+x[1]+'</span><span style="font-size:.6rem;background:var(--bg);border-radius:7px;padding:1px 8px">'+L.length+' '+(on?'▾':'▸')+'</span></div>'+
+      (x[0]==='ok'&&!on?'<div style="font-size:.58rem;color:var(--g);padding:0 2px 5px">كل الأيام اللي فاتت اتعمل فيها محاولتين وما ردش</div>':'')+(on?L.map(planRow).join(''):'')+'</div>'; }).join('');
+  return h||'<div style="font-size:.64rem;color:var(--g);padding:6px 2px">✅ خلصت كل الأسامي هنا</div>'; }
+/* 📵 تقسيم المكالمات الفايتة على الأيام اللي فاتت (قرار أمجد 27/12): محاولات النهارده بتبان بعد رفع الليل بس، فالقسم بيتحسب من الأيام اللي فاتت
+   🆕 جديدة (مالهاش أيام فاتت) · 🔴 ولا محاولة خالص · 🟠 اتحاول فيها بس ناقص · 🟢 ماشية صح (كل يوم محاولتين) — الجمعة ويوم السجل ما اترفعش فيه ما بيتحسبوش.
+   اللي فاتت بعد 7 بالليل (ندى بتمشي 7) مطلوبها بيبدأ تاني يوم الصبح (MC_EVE_H) — والنهارده نفسه ما بتتحسبش عليها (snz). */
+var MC_EVE_H=19;
+function mcNextWd(d){ var x=new Date(d+'T12:00:00Z'); do{ x.setUTCDate(x.getUTCDate()+1); }while(x.getUTCDay()===5); return x.toISOString().slice(0,10); }
+function mcStartDay(t0){ var d=cfDay(t0); return new Date(t0).getUTCHours()>=MC_EVE_H?mcNextWd(d):d; }
+function mcCovDays(br){ var L=MC.lines||{}, k=br+'|'+(MC.calls||[]).length; MC._cvd=MC._cvd||{}; if(MC._cvd[k]) return MC._cvd[k];
+  var o={}; (MC.calls||[]).forEach(function(c){ if(((L[c.ln]||{}).br||'BODYFIX Center')===br) o[cfDay(c.t)]=1; }); return MC._cvd[k]=o; }
+function mcPastDays(e,tr,today,CD){ var out=[], d=mcStartDay(e.t0), n=0;
+  while(d<today&&n++<400){ if(new Date(d+'T12:00:00Z').getUTCDay()!==5){ var c=(tr.cnt||{})[d]||0; out.push([d,!CD[d]?'up':c>=MC_PER_DAY?'ok':c===1?'one':'no']); } d=mcNextWd(d); }
+  return out; }
+function mcSecOf(days){ var p=days.filter(function(x){ return x[1]!=='up'; }); if(!p.length) return 'new';
+  if(p.every(function(x){ return x[1]==='no'; })) return 'zero'; if(p.every(function(x){ return x[1]==='ok'; })) return 'ok'; return 'part'; }
+function mcDaysHTML(days){ var ic={ok:'✅',one:'🟠',no:'❌',up:'📂'}, p=days.filter(function(x){ return x[1]!=='up'; }), okN=p.filter(function(x){ return x[1]==='ok'; }).length;
+  var sh=days.slice(-7), more=days.length-sh.length, fd=function(d){ return +d.slice(8)+'/'+(+d.slice(5,7)); };
+  return '<span style="font-size:.6rem;color:#cbd5e1">📅 '+(more>0?'… ':'')+sh.map(function(x){ return fd(x[0])+' '+ic[x[1]]; }).join(' · ')+
+    (p.length?' → <b style="color:#fbbf24">اتعمل صح '+(okN===0?'0':okN===1?'يوم':okN===2?'يومين':okN)+' من '+p.length+(p.length>2?' أيام':p.length===2?' (يومين)':' (يوم)')+'</b>':'')+
+    (days.some(function(x){ return x[1]==='up'; })?' <span style="color:var(--mute)">(📂 = السجل ما اترفعش اليوم ده)</span>':'')+'</span>'; }
+/* 📊 الالتزام بشرط «محاولتين كل يوم»: اليوم «صح» = كل مكالمة كانت مفتوحة فيه اتعملها محاولتين (أو اتقفلت فيه) */
+function mcCompl(br,today){ var k=br+'|'+today+'|'+(MC.calls||[]).length; MC._cpl=MC._cpl||{}; if(MC._cpl[k]) return MC._cpl[k]; mcEp(); if(!MC.ep) return null;
+  var L=MC.lines||{}, CD=mcCovDays(br), idx={}, frm=new Date(today+'T12:00:00Z'); frm.setUTCDate(frm.getUTCDate()-45); var F=frm.toISOString().slice(0,10);
+  (MC.calls||[]).forEach(function(c){ if(c.ty==='out') (idx[c.ph]=idx[c.ph]||[]).push(c.t); }); Object.keys(idx).forEach(function(p){ idx[p].sort(function(a,b){ return a-b; }); });
+  var EP=[]; MC.ep.forEach(function(e){ if(e.s!=='miss'||String(e.ph).length<9||((L[e.ln]||{}).br||'BODYFIX Center')!==br||cfDay(e.t0)<F) return;
+    var cnt={}, full=[], all=[], last={}; (idx[e.ph]||[]).forEach(function(t){ if(t<e.t0||(e.tC!=null&&t>=e.tC)) return; var d=cfDay(t); if(last[d]==null||t-last[d]>=MC_GAP){ cnt[d]=(cnt[d]||0)+1; last[d]=t; all.push(d); } });
+    Object.keys(cnt).sort().forEach(function(d){ if(cnt[d]>=MC_PER_DAY) full.push(d); });
+    var nd=Object.keys(cnt).length, d4=all.length>=MC_TOT&&nd>=2?all.sort()[MC_TOT-1]:'', g3=full.length>=MC_DAYS?full[MC_DAYS-1]:'', fin=[g3,d4].filter(Boolean).sort()[0]||'';
+    var bk=e.tC==null?mcBooked(e):null, cd=e.tC!=null?cfDay(e.tC):bk?bk.d:'';
+    EP.push({sd:mcStartDay(e.t0), d0:cfDay(e.t0), cd:cd, fin:fin, cnt:cnt}); });
+  var ms=today.slice(0,8)+'01', day={}, d=F;
+  while(d<today){ if(new Date(d+'T12:00:00Z').getUTCDay()!==5&&CD[d]){ var due=0, ok=0;
+      EP.forEach(function(x){ if(x.sd>d||(x.cd&&x.cd<d)||(x.fin&&x.fin<d)) return; if((Date.parse(d)-Date.parse(x.d0))/864e5>MC_OLD_D) return; due++; if(x.cd===d||(x.cnt[d]||0)>=MC_PER_DAY) ok++; });
+      if(due) day[d]={due:due, ok:ok, good:ok===due}; }
+    d=mcNextWd(d); }
+  var ds=Object.keys(day).sort(), d7=ds.slice(-7), mn=ds.filter(function(x){ return x>=ms; }), g=function(A){ return A.filter(function(x){ return day[x].good; }).length; };
+  var w7=new Date(today+'T12:00:00Z'); w7.setUTCDate(w7.getUTCDate()-7); var W=w7.toISOString().slice(0,10);
+  var cl=EP.filter(function(x){ var c=[x.cd,x.fin].filter(Boolean).sort()[0]; return c&&c>=W&&c<today; }).length;
+  return MC._cpl[k]={d7n:d7.length, d7ok:g(d7), mn:mn.length, mok:g(mn), closed7:cl, day:day}; }
 /* 🙅 ملحوظة «مش مريض» (رقم غلط / مندوب / شركة) على رقم مكالمة فايتة — ما بتقفلش حاجة: القفل من سجل المكالمات بس */
 function mcNotPt(ph,nm){
   if(!PLAN_ME){ alert('اختاري اسمك الأول من خانة «السكرتيرة المسئولة» فوق'); return; }
@@ -15163,6 +15225,7 @@ function mcTasks(today,act){
       mcMissFor(ln,today)
         .sort(function(a,b){ return b.t0-a.t0; }).forEach(function(e){   // الأحدث الأول
           var tr=mcTries(e,today); if(e.tC==null&&!e._came&&tr.gone) return;   // 3 أيام × 3 محاولات وما ردش → اتقفلت قبل كده
+          var mDays=mcPastDays(e,tr,today,mcCovDays(br)), mSec=mcSecOf(mDays), mSd=mcStartDay(e.t0);   // 📵 القسم من الأيام اللي فاتت (قرار أمجد 27/12)
           var ph=cfPh0(e.ph), nm=mcName(e.ph), np=PLAN_ST['mcnp|'+e.ph]; if(np&&!np.why) np=null;   // 🙅 «مش مريض» = ملحوظة بس — ما بتقفلش المهمة (القفل من السجل بس)
           var real=e.tC!=null||!!e._came||!!e._bk, done=real||tr.end||tr.today>=MC_PER_DAY, age=Math.round((Date.parse(today)-Date.parse(cfDay(e.t0)))/864e5);
           var mk='mcall|'+ln+'|'+e.ph+'|'+cfDay(e.t0), mst=PLAN_ST[mk]||{}, hm=function(t){ return new Date(t).toLocaleTimeString('ar-EG',{timeZone:'UTC',hour:'numeric',minute:'2-digit'}); };
@@ -15174,11 +15237,12 @@ function mcTasks(today,act){
             :e._came?'<span style="color:var(--g)">✅ جه العيادة</span>'
             :'<span style="color:var(--r)">❌ لسه ما ردش'+(tr.today?' — النهارده: '+tryL:'')+(tr.full.length?' · أيام اتعمل فيها محاولتين: '+tr.full.length+' من '+MC_DAYS:'')+'</span>';
           var oL=(MC.calls||[]).filter(function(c){ return c.ph===e.ph&&c.ty==='out'&&c.t>=e.t0&&(e.tC==null||c.t<=e.tC); }).sort(function(x,y){ return x.t-y.t; });
-          out.push({grp:['mcall'], _t0:e.t0, _age:age, _real:real, _nOut:oL.length, _fo:oL.length?(oL[0].t-e.t0)/864e5:null, _h:new Date(e.t0).getUTCHours(), _old:cfDay(e.t0)<today, key:'mcall|'+ln+'|'+e.ph+'|'+cfDay(e.t0), icon:'📵', kind:'اتصل وما اترد عليهوش — رجّعيله'+(nm?'':' · <b style="color:#f59e0b">رقم مش متسجل (ممكن مريض جديد)</b>'), name:nm||ph, phone:ph, br:br, line:ln,
+          out.push({grp:['mcall'], _days:mDays, _sec:mSec, _tmr:mSd>today, _t0:e.t0, _age:age, _real:real, _nOut:oL.length, _fo:oL.length?(oL[0].t-e.t0)/864e5:null, _h:new Date(e.t0).getUTCHours(), _old:cfDay(e.t0)<today, key:'mcall|'+ln+'|'+e.ph+'|'+cfDay(e.t0), icon:'📵', kind:'اتصل وما اترد عليهوش — رجّعيله'+(nm?'':' · <b style="color:#f59e0b">رقم مش متسجل (ممكن مريض جديد)</b>'), name:nm||ph, phone:ph, br:br, line:ln,
             sys:real?(e._bk?'اتحجزله ميعاد':e.tC==null?'جه العيادة':e.how==='we'?'رجعناله واتكلمنا':'هو اتصل تاني واتكلمنا'):tr.end?(tr.by4?'مش بيرد — '+tr.n+' محاولات في '+tr.nd+' أيام':'مش بيرد — '+MC_DAYS+' أيام × '+MC_PER_DAY+' محاولات'):done?'📞 '+MC_PER_DAY+' محاولات النهارده وما ردش — بترجع بكره':'',
             what:real?(e._bk?'📅 اتحجزله ميعاد '+alFmtDay(e._bk.st.slice(0,10))+' '+planT(e._bk.st):e.tC==null?'🏥 جه العيادة النهارده':(e.how==='we'?'📤 رجعناله ':'📥 اتصل تاني ')+cfFmt(e.tC)):tr.end?(tr.by4?'🔒 اتقفلت: '+tr.n+' محاولات في '+tr.nd+' أيام مختلفة وما ردش':'🔒 اتقفلت: '+tr.full.length+' أيام فيها '+MC_PER_DAY+' محاولات وما ردش'):done?('📞 حاولنا '+tr.today+' مرات النهارده (متباعدين) — محاولة يوم '+tr.full.length+' من '+MC_DAYS):'',
             lines:[(!real?(np?'<span style="font-size:.62rem">🙅 '+alEsc(np.by||'')+' كاتبة إنه مش مريض: <b>'+alEsc(np.why)+'</b> <span style="color:var(--mute)">('+alEsc(np.at||'')+') — ملحوظة بس، المهمة بتتقفل من سجل المكالمات</span> <button onclick="event.stopPropagation();mcNotPt(\''+e.ph+'\',\'\')" style="background:transparent;border:1px solid var(--brd);color:var(--mute);border-radius:6px;font-size:.56rem;cursor:pointer">✖️ امسح الملحوظة</button></span>'
                      :'<div onclick="event.stopPropagation()" style="margin:2px 0 4px"><button onclick="mcNotPt(\''+e.ph+'\',\''+alEsc(nm||ph).replace(/'/g,'')+'\')" style="background:rgba(16,185,129,.12);border:1px solid var(--brd);color:var(--txt);border-radius:7px;padding:4px 10px;font-family:Cairo,sans-serif;font-size:.6rem;font-weight:700;cursor:pointer">🙅 ملحوظة: مش مريض (رقم غلط / مندوب / شركة)</button></div>'):''),(badC?'<b style="color:var(--r)">⚠️ اتقفلت قبل كده «'+alEsc(mst.s==='ref'?'رفض':'اتعملت')+((mst.reason||mst.note)?': '+String(mst.reason||mst.note).slice(0,60):'')+'»'+(mst.by?' ('+alEsc(mst.by)+')':'')+' من غير ما يرد في سجل المكالمات — لسه محدش كلمه، رجّعيله</b>':''), logL, '📵 اتصل '+e.nI+' مرة · أول مرة '+cfFmt(e.t0)+(e.nI>1?' · آخر مرة '+cfFmt(e.last):'')+' · خط '+alEsc(ln)+(age>=1&&!done?' · <b style="color:'+(age>=3?'var(--r)':'#f59e0b')+'">من '+age+' يوم</b>':''),
+                   !real&&mDays.length?mcDaysHTML(mDays):'', !real&&mSd>today?'<span style="color:#93c5fd">🌙 فاتت بعد '+(MC_EVE_H-12)+' بالليل — مطلوبها بيبدأ بكره الصبح (مش محسوبة النهارده)</span>':'',
                    !done?'<span style="color:#f59e0b">📤 النهارده: <b>'+tr.today+' من '+MC_PER_DAY+'</b> محاولات (بين المحاولة والتانية نص ساعة على الأقل)</span>':'',
                    mcTimeline(e,tr,today,np,mst),
                    (function(){ if(e.pT==null||cfDay(e.pT)!==cfDay(e.t0)) return '';   /* اتكلمنا معاه في نفس اليوم قبل المكالمة الفايتة */ var pc=(MC.calls||[]).filter(function(c){ return c.ph===e.ph&&c.t===e.pT&&cfTalk(c); })[0]||{};
@@ -15733,7 +15797,7 @@ function planLaterFix(st){ if(!st) return st; Object.keys(st).forEach(function(k
 function planState(t){
   var st=PLAN_ST[t.key]||{}, today=(ALERTS_DATA&&ALERTS_DATA.today)||'';
   if(planVRefWait(t,st)) return 'open';   // 📋 رفض «مسافر / منقطع نهائي» في الزيارة: مستني «منقطع نهائي» على Medicolize
-  if((t.grp||[])[0]==='mcall'){ if(t.sys) return 'done'; return 'open'; }   // 📵 مكالمة فايتة: بتتقفل من سجل المكالمات / الحجز / الزيارة بس
+  if((t.grp||[])[0]==='mcall'){ if(t.sys) return 'done'; if(t._tmr) return 'snz'; return 'open'; }   // 🌙 فاتت بعد 7 بالليل = بتبدأ بكره (مش محسوبة النهارده)   // 📵 مكالمة فايتة: بتتقفل من سجل المكالمات / الحجز / الزيارة بس
   if(st.s!=='done'&&!t.sys&&planIsPosted(t)) return 'snz';
   if(t.daily&&(st.s==='done'||st.s==='nr')&&String(st.ts||'').slice(0,10)<today&&!t.sys) return 'open';   // بتتقفل النهارده بس وترجع تاني يوم
   if(st.s==='done'||(t.sys&&st.s!=='undo_sys')) return 'done';
@@ -16185,6 +16249,7 @@ function planRender(){
         var fk2=function(t){ return !PLAN_CALL_F||cf(t)===PLAN_CALL_F; };
         open=open.filter(fk2); done=done.filter(fk2); snz=snz.filter(fk2);
       }
+      var mcBody=null;
       if(g==='mcall'){   // 📵 فلتر بيوم المكالمة الفايتة: الأحدث الأول دايمًا (النهارده ← امبارح ← اللي قبله)
         var td0=(ALERTS_DATA&&ALERTS_DATA.today)||'', dOf=function(t){ return String(t.key||'').split('|')[3]||''; };
         var addD0=function(d,n){ var x=new Date(d+'T12:00:00Z'); x.setUTCDate(x.getUTCDate()+n); return x.toISOString().slice(0,10); };
@@ -16209,6 +16274,7 @@ function planRender(){
           MH.filter(function(m){ return mhC[m[0]]; }).map(function(m){ var on=PLAN_MC_H===m[0]; return '<span onclick="PLAN_MC_H=PLAN_MC_H===\''+m[0]+'\'?\'\':\''+m[0]+'\';PLAN_OPEN_DONE[\''+gk+'\']=!!PLAN_MC_H||PLAN_OPEN_DONE[\''+gk+'\'];planRender()" style="cursor:pointer;font-size:.6rem;font-weight:700;padding:3px 9px;border-radius:8px;color:'+m[2]+';border:1px solid '+(on?m[2]:'var(--brd)')+';background:'+(on?'rgba(255,255,255,.07)':'transparent')+'">'+m[1]+' <b>'+mhC[m[0]]+'</b></span>'; }).join('')+'</div>';
         if(PLAN_MC_H) done=done.filter(function(t){ return mh(t)===PLAN_MC_H; });
         open.sort(nw0);   // اللي اتصل أحدث فوق
+        try{ cfBar=mcSecHead(A,open.concat(snz),td0)+cfBar; mcBody=mcSecBody(gk,open,snz); snz=[]; }catch(e){ console.log('mcSec',e); }
       }
       if(g==='evoutold'){   // 🗂️ فلتر بيوم التقييم
         var eD=function(t){ return String(t.key||'').split('|')[0]; }, DS2={}; A.forEach(function(t){ DS2[eD(t)]=1; });
@@ -16228,11 +16294,12 @@ function planRender(){
         open=open.filter(fk); done=done.filter(fk); snz=snz.filter(fk);
       }
       var od=PLAN_OPEN_DONE[gk], hb=planHowBar(gk,A), hf=PLAN_HOW_F[gk]||'';
+      if(hf&&mcBody!=null) mcBody=null;
       if(hf){ var fh=function(t){ return planHow(t)===hf; }; open=open.filter(fh); done=done.filter(fh); snz=snz.filter(fh); if(done.length) od=true; }
       if(g==='evout'||g==='evoutc'||g==='evoutold'){ try{ cfBar=planRnPanel()+cfBar; }catch(e){ console.log('rnPanel',e); } }
       if(g==='debtph'||(g==='invrev'&&!(groups.debtph||[]).length)){ try{ cfBar=planDebtPanel()+cfBar; }catch(e){ console.log('debtPanel',e); } }   // 💸 نفس جدول «خدمات غير مدفوعة» — مين ماسك كل مريض   // 🔁 نفس مربعات التجديد اللي في الملخص
       return head+'<div style="padding:0 6px 8px 0;border-right:2px solid var(--brd);margin:0 8px 10px 0">'+planRuleHTML(g)+hb+cfBar+(g==='aud'?planAudAmgHTML():'')+
-        (open.length?open.map(planRow).join(''):(hf?'':'<div style="font-size:.64rem;color:var(--g);padding:6px 2px">✅ خلصت كل الأسامي هنا</div>'))+
+        (mcBody!=null?mcBody:open.length?open.map(planRow).join(''):(hf?'':'<div style="font-size:.64rem;color:var(--g);padding:6px 2px">✅ خلصت كل الأسامي هنا</div>'))+
         (done.length?'<div onclick="PLAN_OPEN_DONE[\''+gk+'\']=!PLAN_OPEN_DONE[\''+gk+'\'];planRender()" style="font-size:.62rem;color:var(--mute);cursor:pointer;padding:4px 2px">'+(od?'▾':'▸')+' اتعمل ('+done.length+')</div>'+(od?done.map(planRow).join(''):''):'')+
         (snz.length?'<div style="font-size:.58rem;color:var(--mute);padding:2px">⏭ '+snz.length+' متأجلين</div>':'')+'</div>';
     }).join('');
@@ -18136,6 +18203,11 @@ function mkRender0(){
         return '<div style="font-weight:800;font-size:.66rem;margin:6px 0 2px">'+b[1]+'</div><div style="font-size:.62rem;color:var(--r);font-weight:700">📵 محدش اتصل بيهم خالص ('+L.none.length+')</div>'+(L.none.map(ln).join('')||'<div style="color:var(--g);font-size:.62rem">مفيش ✅</div>')+
           '<div style="font-size:.62rem;color:#fbbf24;font-weight:700;margin-top:4px">1️⃣ اترجعلهم مرة واحدة بس ('+L.once.length+')</div>'+(L.once.map(ln).join('')||'<div style="color:var(--g);font-size:.62rem">مفيش ✅</div>'); }).join('')+
           '<div style="color:var(--mute);font-size:.58rem;margin-top:6px">متوسط أول رجوع = من المكالمة الفايتة لحد أول مرة اتصلنا بيه (على اللي فاتتنا آخر '+MC_OLD_D+' يوم)</div>'; }},
+    {k:'mccpl', l:'📊 الالتزام بـ«محاولتين كل يوم»<br><span style="color:var(--mute);font-size:.58rem">آخر 7 أيام شغل · الشهر ده — اليوم صح = كل مكالمة مفتوحة فيه اتعملها محاولتين أو اتقفلت</span>', cells:MK_BRS.map(function(b){ var C=null; try{ C=MC.calls?mcCompl(b[0],today):null; }catch(e){} if(!C||!C.d7n) return cell('…');
+        var p7=Math.round(C.d7ok/C.d7n*100), pm=C.mn?Math.round(C.mok/C.mn*100):null; return cell(C.d7ok+' من '+C.d7n, 'آخر 7 أيام ('+p7+'%)'+(pm!=null?' · الشهر '+pm+'%':''), p7>=80?'var(--g)':p7>=50?'#fbbf24':'var(--r)'); }),
+      det:function(){ var ic=function(x){ return x.good?'✅':'❌'; }; return MK_BRS.map(function(b){ var C=null; try{ C=MC.calls?mcCompl(b[0],today):null; }catch(e){} if(!C) return ''; var ds=Object.keys(C.day).sort().reverse().slice(0,14);
+        return '<div style="font-weight:800;font-size:.66rem;margin:6px 0 2px">'+b[1]+'</div>'+(ds.map(function(d){ var x=C.day[d]; return '<div style="padding:2px 0;border-top:1px solid var(--brd);font-size:.62rem">'+ic(x)+' '+alFmtDay(d)+' <span style="color:var(--mute)">— '+x.ok+' من '+x.due+' مكالمة مفتوحة اتعملها محاولتين أو اتقفلت</span></div>'; }).join('')||'<div style="color:var(--mute);font-size:.62rem">مفيش أيام فيها سجل</div>'); }).join('')+
+        '<div style="color:var(--mute);font-size:.58rem;margin-top:6px">الجمعة واليوم اللي السجل ما اترفعش فيه ما بيتحسبوش · المكالمة اللي فاتت بعد '+(MC_EVE_H-12)+' بالليل بتبدأ تاني يوم</div>'; }},
     {k:'calls', l:'☎️ مكالمات امبارح <span style="color:var(--mute);font-size:.58rem">('+CYL+')</span><br><span style="color:var(--mute);font-size:.58rem">من سجل الموبايل · وارد · اترد · فايتة · صادر</span>', cells:MK_BRS.map(function(b){ var z=callSt(b[0]); if(!z) return cell('…', MC&&MC.err?'⚠️ السجل ما اتحملش':''); if(!z.inn) return cell('—', 'صادر '+z.out);
         var p=Math.round(z.ok*100/z.inn); return cell(p+'% اترد', 'وارد '+z.inn+' · فايتة '+(z.inn-z.ok)+' · صادر '+z.out+(z.last?' · آخر مكالمة '+z.last:''), p>=85?'var(--g)':p>=70?'#f59e0b':'var(--r)'); }),
       det:function(){ return MK_BRS.map(function(b){ var z=callSt(b[0]); if(!z) return ''; return '<div style="font-weight:800;font-size:.66rem;margin:6px 0 2px">'+b[1]+'</div>'+Object.keys(z.ln).map(function(l){ var q=z.ln[l];

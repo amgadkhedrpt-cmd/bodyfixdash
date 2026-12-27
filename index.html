@@ -18080,6 +18080,20 @@ function mkRender0(){
       q.inn++; z.inn++; if(c.ty==='in'&&c.dur>0){ q.ok++; z.ok++; } else { var h=+new Date(c.t).toLocaleString('en-US',{hour:'numeric',hour12:false,timeZone:'Africa/Cairo'}); H[h]=(H[h]||0)+1; } });
     var lt=0; Object.keys(z.ln).forEach(function(l){ if((z.ln[l]._t||0)>lt){ lt=z.ln[l]._t; z.last=z.ln[l].last; } });
     z.hr=Object.keys(H).map(function(h){ return [+h,H[h]]; }).sort(function(a,b){ return b[1]-a[1]; }).slice(0,3); return z; };
+  // 📵 الفايتة لكل خط ليوم معيّن (قرار أمجد 26/12): نسبة الفايت من الوارد · اترجعلها نفس اليوم ولا لأ · التأخير في الرجوع — من غير أسامي
+  var mcqOut=function(){ if(MC._qo&&MC._qo.c===MC.calls) return MC._qo.m; var m={}; MC.calls.forEach(function(c){ if(c.ty==='out') (m[c.ph]=m[c.ph]||[]).push(c.t); }); Object.keys(m).forEach(function(k){ m[k].sort(function(a,b){ return a-b; }); }); MC._qo={c:MC.calls,m:m}; return m; };
+  var mcqSt=function(br,D){ if(typeof MC==='undefined'||!MC.calls) return null; mcEp(); var R={};
+    Object.keys(MC.lines||{}).forEach(function(l){ if(((MC.lines[l]||{}).br||'BODYFIX Center')===br) R[l]={inn:0, ok:0, ep:0, same:0, late:0, open:0, del:[]}; });
+    MC.calls.forEach(function(c){ var q=R[c.ln]; if(!q||c.ty==='out'||cfDay(c.t)!==D) return; q.inn++; if(c.ty==='in'&&c.dur>0) q.ok++; });
+    (MC.ep||[]).forEach(function(e){ var q=R[e.ln]; if(!q||e.s!=='miss'||String(e.ph).length<9||cfDay(e.t0)!==D) return; var hh=new Date(e.t0).getUTCHours(); if(hh<10||hh>=23) return; q.ep++;
+      var fo=null; (mcqOut()[e.ph]||[]).some(function(t){ if(t>=e.t0){ fo=t; return true; } });
+      var he=e.tC!=null&&e.how!=='we'?e.tC:null, f=fo!=null&&he!=null?Math.min(fo,he):(fo!=null?fo:he);
+      if(fo!=null) q.del.push((fo-e.t0)/6e4);
+      if(f==null) q.open++; else if(cfDay(f)===D) q.same++; else q.late++; });
+    Object.keys(R).forEach(function(l){ var q=R[l]; q.del.sort(function(a,b){ return a-b; }); q.med=q.del.length?Math.round(q.del[Math.floor(q.del.length/2)]):null; q.miss=q.inn-q.ok; });
+    return R; };
+  var mcqDays=(function(){ var o=[], d=new Date(CYD+'T12:00:00Z'); while(o.length<7){ if(d.getUTCDay()!==5) o.push(d.toISOString().slice(0,10)); d.setUTCDate(d.getUTCDate()-1); } return o; })();
+  var mcqFmt=function(m){ return m==null?'—':m<60?m+' د':m<1440?(m/60).toFixed(1)+' س':(m/1440).toFixed(1)+' يوم'; };
   var fmtH=function(h){ return (h%12||12)+(h>=12?'م':'ص'); };
   var fmtR=function(hs){ var out=[], i=0; while(i<hs.length){ var j=i; while(j+1<hs.length&&hs[j+1]===hs[j]+1) j++; out.push(i===j?fmtH(hs[i]):((hs[i]%12||12)+'–'+fmtH(hs[j]))); i=j+1; } return out.join('، '); };
   var freeCell=function(br,g){ var w=WC[br]; if(!w) return cell('…'); var L=w.free[g]; if(!L.length) return cell('—'); var H={}; L.forEach(function(x){ x.hs.forEach(function(h){ H[h]=1; }); }); var hs=Object.keys(H).map(Number).sort(function(a,b){return a-b;}); return cell(fmtR(hs), L.length+(g==='M'?' دكتور':' دكتورة'), 'var(--g)'); };
@@ -18127,6 +18141,15 @@ function mkRender0(){
       det:function(){ return MK_BRS.map(function(b){ var z=callSt(b[0]); if(!z) return ''; return '<div style="font-weight:800;font-size:.66rem;margin:6px 0 2px">'+b[1]+'</div>'+Object.keys(z.ln).map(function(l){ var q=z.ln[l];
           return '<div style="padding:3px 0;border-top:1px solid var(--brd);font-size:.64rem">📱 <b>'+alEsc(l)+'</b>: وارد '+q.inn+' · اترد '+q.ok+(q.inn?' ('+Math.round(q.ok*100/q.inn)+'%)':'')+' · فايتة '+(q.inn-q.ok)+' · صادر '+q.out+(q.last?' <span style="color:var(--mute)">· آخر مكالمة في السجل '+alEsc(q.last)+'</span>':'')+'</div>'; }).join('')+
           (z.hr.length?'<div style="font-size:.6rem;margin-top:3px">⏰ أكتر ساعات فيها فايتة: '+z.hr.map(function(h){ return (h[0]%12||12)+(h[0]>=12?'م':'ص')+' ('+h[1]+')'; }).join(' · ')+'</div>':''); }).join('')+'<div style="font-size:.56rem;color:var(--mute)">مكالمات يوم '+CYL+' كله (لو امبارح جمعة → الخميس) — من سجل الموبايل اللي اترفع</div>'; }},
+    {k:'mcq', l:'📵 الفايتة امبارح لكل خط <span style="color:var(--mute);font-size:.58rem">('+CYL+')</span><br><span style="color:var(--mute);font-size:.58rem">نسبة الفايت · اترجعلها نفس اليوم؟ · التأخير في الرجوع</span>', cells:MK_BRS.map(function(b){ var R=mcqSt(b[0],CYD); if(!R) return cell('…', MC&&MC.err?'⚠️ السجل ما اتحملش':'');
+        var L=Object.keys(R), inn=0, miss=0, bad=0, ep=0; L.forEach(function(l){ inn+=R[l].inn; miss+=R[l].miss; bad+=R[l].late+R[l].open; ep+=R[l].ep; }); if(!inn) return cell('—','مفيش وارد في السجل');
+        return cell(bad+' ما اترجعلهاش نفس اليوم', L.map(function(l){ var q=R[l]; return l+': فايت '+(q.inn?Math.round(q.miss*100/q.inn):0)+'% · '+(q.late+q.open)+' من '+q.ep+' اتأخرت · رجوع '+mcqFmt(q.med); }).join(' | '), bad?'var(--r)':Math.round(miss*100/inn)>=25?'#f59e0b':'var(--g)'); }),
+      det:function(){ var th='<tr style="color:var(--mute)"><td>اليوم</td><td>وارد</td><td>فايت</td><td>🟡 نفس اليوم</td><td>🔴 يوم تاني</td><td>⚫ لسه</td><td>أول رجوع</td></tr>';
+        return MK_BRS.map(function(b){ var R0=mcqSt(b[0],CYD); if(!R0) return ''; return '<div style="font-weight:800;font-size:.68rem;margin:8px 0 2px">'+b[1]+'</div>'+Object.keys(R0).map(function(l){
+          var rows=mcqDays.map(function(D){ var q=(mcqSt(b[0],D)||{})[l]; if(!q||!q.inn) return ''; var pm=Math.round(q.miss*100/q.inn);
+            return '<tr><td>'+alFmtDay(D)+'</td><td>'+q.inn+'</td><td style="color:'+(pm>=35?'var(--r)':pm>=25?'#f59e0b':'var(--g)')+'">'+pm+'%</td><td>'+q.same+'</td><td style="color:'+(q.late?'var(--r)':'')+'">'+q.late+'</td><td style="color:'+(q.open?'var(--r)':'')+'">'+q.open+'</td><td>'+mcqFmt(q.med)+'</td></tr>'; }).join('');
+          return '<div style="font-size:.64rem;font-weight:700;margin-top:4px">📱 خط '+alEsc(l)+'</div><table style="width:100%;font-size:.62rem;border-collapse:collapse;text-align:center">'+th+rows+'</table>'; }).join(''); }).join('')+
+          '<div style="font-size:.56rem;color:var(--mute);margin-top:6px">آخر 7 أيام شغل · «فايت» = من الوارد في السجل · الأعمدة الملونة = المكالمات الفايتة من 10 ص لـ 11 م بعد شيل التكرار: اترجعلها (احنا اتصلنا أو هو رجع واتكلمنا) نفس اليوم · يوم تاني · لسه ما اترجعلهاش · «أول رجوع» = المعتاد من الفايتة لحد أول مرة اتصلنا</div>'; }},
     {k:'conf', l:'✔️ تأكيد يوم الشغل الجاي', cells:MK_BRS.map(function(b){ return capCell(b[0],'conf',1); }), det:function(){ return capDet('conf'); }},
     {k:'team', one:1, l:'👥 الفريق النهارده <span style="color:var(--mute);font-size:.58rem">(من شيت الحضور)</span>', v:attOk?('غياب '+AT.abs.length+' · نص يوم '+AT.half.length+' · إذن '+AT.perm.length+' · أوفر '+AT.ot.length+' · تأخير '+AT.late.length):'…', c:AT.abs.length+AT.late.length?'#fbbf24':'',
       det:function(){ return [['غياب',AT.abs],['نص يوم',AT.half],['إذن',AT.perm],['أوفر تايم',AT.ot],['تأخير',AT.late]].map(function(z){ return '<div style="font-weight:800;font-size:.66rem;margin:6px 0 2px">'+z[0]+' ('+z[1].length+')</div>'+nameRows(z[1]); }).join('')+'<div style="color:var(--mute);font-size:.58rem;margin-top:6px">التأخير بالدقايق (أكتر من نص ساعة) مش في شيت الحضور — جاي في مرحلة تانية.</div>'; }}

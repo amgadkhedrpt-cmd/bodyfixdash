@@ -1466,6 +1466,25 @@ def build_alerts(appointments, now=None, packages=None):
         renew_next.append({"name": t_["name"], "phone": t_["phone"], "pid": t_["pid"], "doctor": t_["doctor"], "branch": t_["branch"],
                            "time": t_["start"].isoformat(), "session_no": sn_, "size": size_, "pkg_src": ps["src"],
                            "eval_booked": ev_[0]["start"].isoformat() if ev_ else ""})
+    # ── 🔄 إعادة تقييم بكره: جلسة يوم الشغل الجاي رقم 3/6/9/12 (مش آخر جلسة) → داليا تحجزها من النهارده (قرار أمجد 28/12) ──
+    reeval_next = []
+    for appts in patients.values():
+        nxt_ = sorted([a for a in appts if a["start"].date() == nwd and _is_pt(a["type"]) and a["status"] in LIVE_TODAY], key=lambda a: a["start"])
+        if not nxt_:
+            continue
+        ps = pkg_state(appts, upto_incl=True)
+        pend_ = any(a["start"].date() == today and _is_pt(a["type"]) and a["status"] in LIVE_TODAY and a["status"] not in ATTENDED for a in appts)
+        sn_ = ps["done"] + (1 if pend_ else 0) + 1
+        size_ = ps["size"] or CYCLE
+        if sn_ >= size_ or sn_ not in MILESTONES:
+            continue
+        ev_ = sorted([a for a in appts if a["start"].date() == nwd and re.search(r"تقي?يم|كشف", a["type"] or "")
+                      and a["status"] not in ("canceled", "cancelled", "no show", "noshow", "note", "waiting list")], key=lambda a: a["start"])
+        t_ = nxt_[0]
+        reeval_next.append({"name": t_["name"], "phone": t_["phone"], "pid": t_["pid"], "doctor": t_["doctor"], "branch": t_["branch"],
+                            "time": t_["start"].isoformat(), "session_no": sn_, "size": size_,
+                            "bad": any(a.get("bad") for a in appts),
+                            "eval_booked": ev_[0]["start"].isoformat() if ev_ else "", "eval_type": (ev_[0]["type"] or "").strip() if ev_ else ""})
     finished = []
     for appts in patients.values():
         ps = pkg_state(appts, upto_incl=True)
@@ -2522,6 +2541,7 @@ def build_alerts(appointments, now=None, packages=None):
                              and len(re.sub(r"\D", "", ph or "")) >= 10 and a["status"] not in ("canceled", "cancelled")}),
         "renew_today": renew_today,
         "renew_next": renew_next,
+        "reeval_next": reeval_next,
         "finished_packages": finished,
         "eval_renew": eval_renew,
         "eval_due": eval_due,

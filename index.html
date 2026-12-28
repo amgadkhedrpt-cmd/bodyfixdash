@@ -12047,7 +12047,7 @@ var AL_IMP_FE=/تقييم الجلس[هة] الأخير[هة]/, AL_IMP_RE=/^\s*[
 /* الأنواع: n6 (6+ جلسات من غير إعادة تقييم) · ko (كشف مع دكتور غير د. أمجد) · last (آخر جلسة في الباقة النهارده — renew_today)
    · fe (محجوزله «تقييم الجلسة الأخيرة» النهارده) · noeval = last ومالوش تقييم أخير ولا إعادة تقييم مع د. أمجد النهارده (بيطلع أول الساعة بالأحمر)
    المريض بيطلع مرة واحدة بكل علاماته. مواعيد النهارده: لحظي من waiting_live.json (بالبصمة) وإلا من summary.json (بالاسم) */
-function alImpRows(brs){
+function alImpRows(brs, reev){
   if(!ALERTS_DATA) return [];
   alImpHash();
   var td=ALERTS_DATA.today||'', act={}; (brs||alActiveBranches()).forEach(function(b){ act[b.key||b]=1; });
@@ -12067,6 +12067,12 @@ function alImpRows(brs){
     if(!(x.time&&String(x.time).slice(0,10)===td)) return;
     var k=keyOf(x.pid,x.name); if(!R[k]){ var kn='n:'+alPatNorm(x.name); if(R[kn]) k=kn; }
     var o=get(k,{name:x.name,pid:x.pid,branch:x.branch,_ref:x.time,_doc0:x.doctor}); o._t.last=1; o._size=x.size;
+  });
+  if(reev) (ALERTS_DATA.milestones||[]).forEach(function(x){   /* 🔄 إعادة تقييم 3/6/9/12 عليها علامة خطر → مرشحة لد. أمجد (لـ amgfPlan بس) */
+    if(!(x.time&&String(x.time).slice(0,10)===td&&PLAN_REEV_N.indexOf(+x.session_no)>=0)) return;
+    var W=planReevRisk(x); if(!W.length) return;
+    var k=keyOf(x.pid,x.name); if(!R[k]){ var kn='n:'+alPatNorm(x.name); if(R[kn]) k=kn; }
+    var o=get(k,{name:x.name,pid:x.pid,branch:x.branch,_ref:x.time,_doc0:x.doctor}); o._t.rv=1; o.rvN=x.session_no; o.rvW=W;
   });
   /* مواعيد النهارده لكل مريض */
   var hk={}; ord.forEach(function(k){ var o=R[k]; if(o.pid&&AL_IMP_H[String(o.pid)]) hk[AL_IMP_H[String(o.pid)]]=k; });
@@ -12159,11 +12165,11 @@ function amgfInfo(){
     R[b]={win:W[b], blk:blk[b], busy:busy[b], slots:sl}; });
   R.live=A.live; return R; }
 function planCairoDay(){ try{ return new Date().toLocaleString('en-CA',{timeZone:'Africa/Cairo'}).slice(0,10); }catch(e){ return ''; } }
-var AMGF_PRI=function(o){ return o._t.noeval?0:o._t.fe?1:o.bad?2:o._t.n6?3-(Math.min(o.n6||6,30)/100):o._t.ko?4:5; };
+var AMGF_PRI=function(o){ return o._t.noeval?0:o._t.fe?1:o.bad?2:o._t.n6?3-(Math.min(o.n6||6,30)/100):o._t.ko?4:o._t.rv?4.5:5; };
 /* المرشحين لكل فرع + الميعاد المقترح (أقرب ربع ساعة فاضية لآخر جلسته) */
 function amgfPlan(brs){
   var I=amgfInfo(); if(!I) return null;
-  var rows=alImpRows(brs), out={};
+  var rows=alImpRows(brs,1), out={};
   ['BODYFIX Center','FIX ZONE'].forEach(function(b){
     var inf=I[b]; if(!inf||!inf.win.length) return;
     var w0=inf.win[0][0], w1=inf.win[inf.win.length-1][1], used={}, L=[], early=[];
@@ -13961,6 +13967,16 @@ function planMoney(v){ return Number(v||0).toLocaleString('en-US',{maximumFracti
    ساعات دكاترة التقييم: من EV_HRS لو متحددة لليوم ده، وإلا من أول لآخر ميعاد ليه النهارده */
 /* 🔄 التقييمات المحجوزة النهارده لكل مريض (بالاسم، من مواعيد النهارده): أي «تقييم» أو «كشف» مش ملغي ولا ويتنج */
 var PLAN_REEV_N=[3,6,9,12];
+/* ⚠️ علامات خطر لإعادة التقييم (قرار أمجد 28/12) → ⭐ تروح لد. أمجد لو موجود وقت جلسته:
+   مش متحسن (على ملفه أو آخر متابعة «مش حاسس بتحسن») · قال هيوقف (stop_notes أو آخر متابعة) · بيغيب كتير (4+ غياب/إلغاء مفاجئ آخر 3 شهور) */
+var REEV_NOIMP=/(مش|ما|مفيش|مافيش|مافى|مفيش)\s*(حاس|حاسه|حاسة|حسيت|حس|حاسس|حاسسه|في|فى|شايف|شايفه)?\s*(اي|أي|أى)?\s*(تحسن|فرق|نتيجه|نتيجة)|ما\s*حس(ش|ت)/;
+var REEV_STOP=/(ه|ها|هي|هـ)\s*(ت)?(و)?(ق)?وقف|هيبطل|هتبطل|مش\s*(هي|هت)كمل|مش\s*عاي(ز|زه)\s*يكمل/;
+function planReevRisk(x){ var D=ALERTS_DATA||{}, P=D.plan||{}, W=[];
+  var fn=(P.fu_notes||{})[String(x.phone||'').replace(/\D/g,'').slice(-9)], nt=fn&&fn.note||'';
+  if(x.bad||REEV_NOIMP.test(nt)) W.push('مش حاسس بتحسن');
+  if((D.stop_notes||[]).some(function(z){ return z.pid===x.pid; })||REEV_STOP.test(nt)) W.push('قال هيوقف');
+  var t=(P.today||[]).filter(function(z){ return z.pid===x.pid; })[0]; if(t&&t.risk>=4) W.push('بيغيب كتير ('+t.risk+' مرات آخر 3 شهور)');
+  return W; }
 function planEvToday(today){ var M={}, S=(typeof MED_SUMMARY!=='undefined'&&MED_SUMMARY&&MED_SUMMARY.today_date===today)?(MED_SUMMARY.today_appointments||[]):[];
   S.forEach(function(a){ if(!a.patient||!/تقي?يم|كشف/.test(a.type||'')||/cancel|no ?show|wait|note/i.test(a.status||'')) return; (M[a.patient]=M[a.patient]||[]).push({t:a.start, type:a.type, doctor:a.doctor, st:a.status||''}); });
   Object.keys(M).forEach(function(k){ M[k].sort(function(a,b){ return a.t<b.t?-1:1; }); }); return M; }
@@ -14315,7 +14331,7 @@ function planTasks(useAll){
       add('rec',{grp:['reeval'], key:today+'|rec|reeval|'+x.pid, pid:x.pid, icon:'🔄', name:x.name, phone:x.phone, br:brOf(x), time:x.time,
         kind:'جلسة '+x.session_no+' من '+(x.size||12)+' · '+alEsc(planT(x.time))+' مع '+alEsc(doc(x.doctor)),
         sys:bk?'اتحجز تقييم':'', what:bk?bk.type+' '+planT(bk.t)+' مع '+doc(bk.doctor):'',
-        lines:[bk?'<span style="color:var(--g)">✅ اتحجزله '+alEsc(bk.type)+' '+alEsc(planT(bk.t))+' مع '+alEsc(doc(bk.doctor))+'</span>':'🔄 جلسة <b>'+x.session_no+'</b> في الباقة — <b>احجزي إعادة تقييم النهارده</b>']});
+        lines:[bk?'<span style="color:var(--g)">✅ اتحجزله '+alEsc(bk.type)+' '+alEsc(planT(bk.t))+' مع '+alEsc(doc(bk.doctor))+'</span>':'🔄 جلسة <b>'+x.session_no+'</b> في الباقة — <b>احجزي إعادة تقييم النهارده</b>'].concat((function(){ var W=planReevRisk(x); return W.length?['<b style="color:var(--r)">⚠️ '+alEsc(W.join(' · '))+'</b> — الأفضل مع د. أمجد لو موجود']:[]; })())});
     }); }catch(e){ console.warn('reeval',e); }
   // 📍 ساعات د. أمجد الفاضية النهارده (من «موعد محجوز» على اسمه) — مسئولة الصبح تحجز معاه اللي جلستهم في وقت وجوده
   //    آخر جلسة (التجديد) بياخد السطر جوه مهمة التجديد · الباقي مهمة لوحده وبتشيل مهمة «احجز تقييم» لنفس المريض (من غير تكرار)
@@ -14325,7 +14341,7 @@ function planTasks(useAll){
       var frT=inf.slots.length?inf.slots.slice(0,10).map(amgfT).join('، ')+(inf.slots.length>10?' …':''):'مفيش';
       var dlH=Math.max(10, Math.floor(z.w0/60-2.5));
       z.L.forEach(function(x){ var o=x.o, pid=o.pid||'';
-        var why=o._t.noeval?'<b style="color:var(--r)">آخر جلسة ومالوش تقييم</b>':o._t.fe?'تقييم الجلسة الأخيرة':o.bad?'<b style="color:var(--r)">مش متحسن</b>':o._t.n6?(o.n6+' جلسة من غير تقييم'):o._t.ko?'كشف مع دكتور تاني':'';
+        var why=o._t.noeval?'<b style="color:var(--r)">آخر جلسة ومالوش تقييم</b>':o._t.fe?'تقييم الجلسة الأخيرة':o.bad?'<b style="color:var(--r)">مش متحسن</b>':o._t.n6?(o.n6+' جلسة من غير تقييم'):o._t.ko?'كشف مع دكتور تاني':o._t.rv?'🔄 إعادة تقييم جلسة '+o.rvN+' — <b style="color:var(--r)">⚠️ '+alEsc((o.rvW||[]).join(' · '))+'</b>':'';
         var sess='جلسته '+amgfT(x.s)+'–'+amgfT(x.e)+' مع '+alEsc(doc(o._m.doctor))+' · <b>'+alEsc((AL_IMP_ST[o._m.status]||['',o._m.status])[1]||o._m.status)+'</b>';
         var how=x.booked?'<span style="color:var(--g)">✅ محجوز مع د. أمجد</span>':x.slot!=null?'📍 <b>احجزيه مع د. أمجد الساعة '+amgfT(x.slot)+'</b> (في '+bn+' '+wTxt+')':'<span style="color:var(--r)">❌ مفيش ربع ساعة فاضية مع د. أمجد في وقت جلسته (الفاضي: '+frT+') — بلّغي د. أمجد</span>';
         var rk=today+'|rec|renew|'+pid, rt=pid&&T.rec.filter(function(t){ return t.key===rk; })[0];
@@ -14333,7 +14349,7 @@ function planTasks(useAll){
         if(pid) T.rec=T.rec.filter(function(t){ return t.key!==today+'|rec|eval|'+pid&&t.key!==today+'|rec|reeval|'+pid; });
         add('rec',{grp:['amgfree'], awin:bn+' '+wTxt, afree:frT, pid:pid, key:today+'|amgfree|'+(pid||o._k), icon:'📍', dlH:dlH, br:b, name:o.name, phone:'',
           kind:'د. أمجد فاضي في '+bn+' وقت جلسته — '+why, sys:x.booked?'اتحجز مع د. أمجد':'', what:x.booked?'محجوز مع د. أمجد النهارده':'',
-          lines:[sess, how].concat(pid&&REEV[pid]?['🔄 كمان: <b>إعادة تقييم جلسة '+REEV[pid]+'</b>']:[])});
+          lines:[sess, how].concat(pid&&REEV[pid]&&!o._t.rv?['🔄 كمان: <b>إعادة تقييم جلسة '+REEV[pid]+'</b>']:[])});
       });
       if(z.sug){ var g=z.sug, fn=g.from==='FIX ZONE'?'الدقي':'الهرم';
         add('mgr',{grp:['mgr'], mgrOnly:1, pown:PLAN_MGR_NAME, key:'mgr|amgblock|'+today+'|'+b, icon:'⏰', br:b, name:'د. أمجد — '+bn,

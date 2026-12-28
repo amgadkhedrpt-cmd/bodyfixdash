@@ -1415,6 +1415,8 @@ def build_alerts(appointments, now=None, packages=None):
                       and a["status"] not in ("canceled", "cancelled", "no show", "noshow", "note")], key=lambda a: a["start"])
         if ev_:
             m["eval_booked"] = ev_[0]["start"].isoformat()
+        if any(a.get("bad") for a in appts):
+            m["bad"] = True   # «مش متحسن» على ملف المريض → علامة خطر لإعادة التقييم مع د. أمجد
         milestones_all.append(m)
     milestones_all.sort(key=lambda x: x["time"])
     milestones = [m for m in milestones_all if m["session_no"] in MILESTONES]

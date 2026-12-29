@@ -18355,6 +18355,10 @@ function mkRender0(){
       else if(!ev){ o.dd=dd(ed); if(o.dd>=1) z.need.push(o); } });
     ['think','renew','need'].forEach(function(k){ z[k].sort(function(a,b){ return b.dd-a.dd; }); });
     return (RSTK_C[br]=z); };
+  // 🚫 جلسات ضاعت (قرار أمجد 29/12): Cancel + No show + «الغاء مفاجئ» من جلسات العلاج الطبيعي — رقم واحد عشان التسجيل («مفاجئ» بدل cancel/no show) ما يبانش تحسن
+  var LSD=(ALERTS_DATA.lost_stats||{}), LSday=function(n){ return new Date(new Date(today+'T12:00:00Z').getTime()-n*864e5).toISOString().slice(0,10); };
+  var LSsum=function(br,a,b){ var t=[0,0,0,0]; Object.keys(LSD.days||{}).forEach(function(d){ if(d>=a&&d<=b){ var v=(LSD.days[d]||{})[br]; if(v) for(var i=0;i<4;i++) t[i]+=v[i]||0; } }); return t; };
+  var LSp=function(t){ var n=t[0]+t[1]+t[2]+t[3]; return n?{n:n, p:Math.round((n-t[0])*1000/n)/10, ca:Math.round(t[1]*100/n), ns:Math.round(t[2]*100/n), sd:Math.round(t[3]*100/n), lost:n-t[0]}:null; };
   secs.push({t:'📈 الاستمرار والتشغيل', rows:[
     {k:'evtd', l:'🩺 التقييمات النهارده<br><span style="color:var(--mute);font-size:.58rem">اتحجز من المحتاجين · اتعمل من المحجوز</span>', cells:MK_BRS.map(function(b){ var z=mkEvToday(b[0]); if(!z) return cell('…'); if(!z.n) return cell('—','مفيش حد محتاج تقييم النهارده');
         var pb=Math.round(z.bk*100/z.n); return cell('اتحجز '+pb+'%', z.bk+' من '+z.n+' · اتعمل '+z.done+' من '+z.bk+(z.bk?' ('+Math.round(z.done*100/z.bk)+'%)':'')+(z.miss?' · ❌ '+z.miss+' فاتوا من غير حجز':''), z.miss?'var(--r)':pb>=85?'var(--g)':'#f59e0b'); }),
@@ -18366,6 +18370,24 @@ function mkRender0(){
           var ln=function(r){ return '<div style="font-size:.6rem;padding:2px 0;border-top:1px solid var(--brd)">'+(r.dn?'✅':r.bk?'🟡':r.past?'❌':'⏳')+' '+planPtLink(r.x.name,r.x.pid)+' <span style="color:var(--mute)">— '+KL[r.k]+(r.k==='ms'?' ('+r.x.session_no+')':'')+' · جلسته '+alEsc(planT(r.t))+'</span>'+(r.ev?' · '+alEsc(r.ev.type)+' '+alEsc(planT(r.ev.t))+' مع '+alEsc((typeof alDocAr==='function'&&alDocAr(r.ev.doctor))||r.ev.doctor||''):r.bk?' · تقييم محجوز يوم تاني':'')+'</div>'; };
           return '<div style="font-weight:800;font-size:.68rem;margin:8px 0 2px">'+b[1]+'</div>'+tb+z.rows.map(ln).join(''); }).join('')+
           '<div style="font-size:.56rem;color:var(--mute);margin-top:6px">كل مريض بيتعد مرة واحدة بأهم سبب (آخر جلسة ← كشف مع دكتور تاني / 6+ جلسات ← جلسة 3/6/9/12) · اتحجز = أي تقييم أو كشف النهارده على Medicolize · اتعمل = Checked In / In Progress / Completed · ❌ = جلسته خلصت ومفيش حجز · ✅ اتعمل · 🟡 محجوز · ⏳ لسه</div>'; }},
+    {k:'lost', l:'🚫 جلسات ضاعت — آخر 7 أيام<br><span style="color:var(--mute);font-size:.58rem">Cancel + No show + إلغاء مفاجئ · من جلسات العلاج الطبيعي</span>', cells:MK_BRS.map(function(b){ if(!LSD.days) return cell('—','بيظهر بعد السحب');
+        var w=LSp(LSsum(b[0],LSday(7),LSday(1))), w0=LSp(LSsum(b[0],LSday(14),LSday(8))), y=LSp(LSsum(b[0],LSday(1),LSday(1))); if(!w) return cell('—','مفيش جلسات');
+        var df=w0?Math.round((w.p-w0.p)*10)/10:null, ar=df==null?'':df<=-1?' ⬇️ أحسن من الأسبوع اللي فات ('+w0.p+'%)':df>=1?' ⬆️ أوحش من الأسبوع اللي فات ('+w0.p+'%)':' ➖ زي الأسبوع اللي فات ('+w0.p+'%)';
+        return cell(w.p+'%', w.lost+' من '+w.n+' جلسة'+ar+' · cancel '+w.ca+'% · no show '+w.ns+'% · مفاجئ '+w.sd+'%'+(y?' · امبارح '+y.p+'%':''), df==null?'':df<=-1?'var(--g)':df>=1?'var(--r)':'#f59e0b'); }),
+      det:function(){ if(!LSD.days) return ''; var WD={5:'السبت',6:'الأحد',0:'الاتنين',1:'التلات',2:'الأربع',3:'الخميس'}, HR={a:'قبل 3 العصر',b:'الذروة 3–9م',c:'بعد 9م'};
+        var th='<tr style="color:var(--mute)"><td style="text-align:right"></td><td>جلسات</td><td>ضاعت</td><td>cancel</td><td>no show</td><td>مفاجئ</td></tr>';
+        var tr=function(lb,t){ var z=LSp(t); return z?'<tr><td style="text-align:right">'+lb+'</td><td>'+z.n+'</td><td style="font-weight:800">'+z.p+'%</td><td>'+z.ca+'%</td><td>'+z.ns+'%</td><td>'+z.sd+'%</td></tr>':''; };
+        var tb=function(h){ return '<table style="width:100%;font-size:.6rem;border-collapse:collapse;text-align:center;margin-bottom:4px">'+th+h+'</table>'; };
+        var sub=function(x){ return '<div style="font-size:.6rem;font-weight:700;margin-top:5px">'+x+'</div>'; };
+        return MK_BRS.map(function(b){ var br=b[0];
+          var wk=[4,3,2,1].map(function(i){ return tr(alEsc(alFmtDay(LSday(7*i)))+' ← '+alEsc(alFmtDay(LSday(7*i-6))),LSsum(br,LSday(7*i),LSday(7*i-6))); }).join('');
+          var D=(LSD.doc||{})[br]||{}, dl=Object.keys(D).filter(function(n){ var t=D[n]; return t[0]+t[1]+t[2]+t[3]>=20&&!/follow up/i.test(n); }).map(function(n){ return {n:n,t:D[n],p:LSp(D[n]).p}; }).sort(function(a,c){ return c.p-a.p; }).slice(0,6);
+          var H=(LSD.hr||{})[br]||{}, W=(LSD.wd||{})[br]||{};
+          return '<div style="font-weight:800;font-size:.68rem;margin:8px 0 2px">'+b[1]+'</div>'+sub('📅 كل أسبوع (آخر 4 أسابيع)')+tb(wk)+
+            sub('⏰ حسب الساعة (آخر 28 يوم)')+tb(['a','b','c'].map(function(k){ return H[k]?tr(HR[k],H[k]):''; }).join(''))+
+            sub('📆 حسب اليوم (آخر 28 يوم)')+tb([5,6,0,1,2,3].map(function(k){ return W[k]?tr(WD[k],W[k]):''; }).join(''))+
+            (dl.length?sub('👨‍⚕️ أكتر دكاترة مرضاهم بيضيعوا (آخر 28 يوم، 20 جلسة+)')+tb(dl.map(function(x){ return tr(alEsc((typeof alDocAr==='function'&&alDocAr(x.n))||x.n),x.t); }).join('')):''); }).join('')+
+          '<div style="font-size:.56rem;color:var(--mute);margin-top:6px">ضاعت = Cancel + No show + «الغاء مفاجئ» ÷ كل جلسات العلاج الطبيعي (اتعملت + الثلاثة) · من غير الجمعة والويتنج · الإلغاء المفاجئ بيتسجل موعد لوحده بدل الجلسة، فلازم يتحسب معاهم · Cancel فيه مواعيد اتنقلت ليوم تاني</div>'; }},
     {k:'rnev', l:'📋 تقييم الجلسة الأخيرة<br><span style="color:var(--mute);font-size:.58rem">الباقات اللي خلصت من أول الشهر · ❌ اللي ما اتقيموش خالص الأول</span>', cells:MK_BRS.map(function(b){ var z=EVM(b[0]); if(!z) return capM(b[0],'rnev'); if(!z.n) return cell('—');
         var bad=z.nob.length+z.nsh.length; return cell(bad?'❌ '+bad+' ما اتقيموش':'✅ كلهم اتقيموا', 'في وقته '+z.onT+' من '+z.n+' ('+Math.round(z.onT*100/z.n)+'%)'+(z.up.length?' · محجوز جاي '+z.up.length:'')+(z.nob.length?' · ما اتحجزش أصلاً '+z.nob.length:''), bad?'var(--r)':'var(--g)'); }),
       det:function(){ return MK_BRS.map(function(b){ var z=EVM(b[0]); if(!z) return ''; var ln=function(r,x){ var ago=Math.round((new Date(today+'T12:00:00Z')-new Date(r[3]+'T12:00:00Z'))/864e5);

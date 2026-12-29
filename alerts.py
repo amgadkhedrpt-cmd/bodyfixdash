@@ -396,6 +396,8 @@ def build_alerts(appointments, now=None, packages=None):
     day_counts = {today.isoformat(): defaultdict(lambda: defaultdict(int)),
                   last_week.isoformat(): defaultdict(lambda: defaultdict(int))}
 
+    LS_D0 = today - timedelta(days=35)
+    LS = {"days": {}, "doc": {}, "hr": {}, "wd": {}}
     for raw in appointments:
         if not isinstance(raw, dict):
             continue
@@ -405,6 +407,17 @@ def build_alerts(appointments, now=None, packages=None):
         d = a["start"].date()
         if d.isoformat() in day_counts and a["status"] not in NOT_COUNT:
             day_counts[d.isoformat()][a["doctor"] or "غير محدد"][a["branch"] or "غير محدد"] += 1
+        # 🚫 جلسات ضاعت (قرار أمجد 29/12): جلسات العلاج الطبيعي = اتعملت · Cancel · No show + «الغاء مفاجئ» (موعد لوحده) — آخر 35 يوم من غير الجمعة
+        if LS_D0 <= d < today and d.weekday() != 4 and a["doctor"].lower() not in SKIP_DOCS and a["doctor"].lower() not in CONF_SP_DOCS and a["branch"]:   # د. آلاء = تغذية مش علاج طبيعي
+            ls_i = (0 if a["status"] in ATTENDED else 1 if a["status"] in ("canceled", "cancelled") else 2 if a["status"] in ("no show", "noshow") else -1) \
+                if _is_pt(a["type"]) else (3 if (a["type"] or "").strip() in ("الغاء مفاجئ", "إلغاء مفاجئ") else -1)
+            if ls_i >= 0:
+                br_, ds_ = a["branch"], d.isoformat()
+                LS["days"].setdefault(ds_, {}).setdefault(br_, [0, 0, 0, 0])[ls_i] += 1
+                if d >= today - timedelta(days=28):
+                    hh_ = a["start"].hour
+                    for kk_, vv_ in (("doc", a["doctor"] or "غير محدد"), ("hr", "a" if hh_ < 15 else "b" if hh_ < 21 else "c"), ("wd", str(d.weekday()))):
+                        LS[kk_].setdefault(br_, {}).setdefault(vv_, [0, 0, 0, 0])[ls_i] += 1
         if not (a["name"] or a["phone"]):
             continue
         k = _pkey(a["name"], a["phone"], a["pid"])
@@ -2559,5 +2572,6 @@ def build_alerts(appointments, now=None, packages=None):
         "pt_sched": pt_sched_,
         "day_counts": {k: {doc: dict(br) for doc, br in v.items()} for k, v in day_counts.items()},
         "staff_kpi": staff_kpi,
+        "lost_stats": LS,
         "pkg_mism": sorted(PKG_MISM.values(), key=lambda x: (x["branch"], -abs(x["steps"] - x["att"]))),
     }

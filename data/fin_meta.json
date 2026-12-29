@@ -1,8 +1,15 @@
 {
- "at": "2026-12-26T22:55:54.766Z",
+ "at": "2026-12-29T12:39:56.493Z",
  "errors": [],
  "exp_types_from": "{me{company{expenseTypes}}}",
- "finance_links": [],
+ "finance_links": [
+  "/finances/expense-payments",
+  "/finances/expenses",
+  "/finances/incomes",
+  "/finances/invoices",
+  "/finances/payments",
+  "/treasury"
+ ],
  "pay_pages": {
   "/finances/payments": {
    "url": "https://my.medicolize.com/finances/payments",
@@ -93,32 +100,23 @@
  "rsn_field": "cancelReason",
  "ub_field": "updatedBy",
  "ph2_field": "phoneNumber2",
- "ph2_n": 53,
+ "ph2_n": 47,
  "conf_hist": {
   "from": "2026-10-25",
-  "events": 12163,
-  "added": 0,
-  "named": 6867
+  "events": 12665,
+  "added": 1,
+  "named": 7133
  },
  "conf": {
   "confirmed_now": 153,
-  "new": 0,
-  "cx_changed": 0
+  "new": 11,
+  "cx_changed": 2
  },
  "payroll": {
-  "pr_enc": 742,
+  "pr_enc": 790,
   "pr_asst": 167,
   "pr_notes": 10,
-  "pr_ops": 3997
- },
- "docerr": {
-  "overrides": 6,
-  "override_error": null,
-  "appts": 3047,
-  "steps": 3054,
-  "day": "2026-12-26",
-  "open_now": 11,
-  "added": 0
+  "pr_ops": 4240
  },
  "kinds": {
   "pay": {
@@ -141,7 +139,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 21816,
+    "rows": 21881,
     "cols": [
      "type",
      "amount",
@@ -181,7 +179,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 1195,
+    "rows": 1214,
     "cols": [
      "type",
      "amount",
@@ -222,7 +220,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 3139,
+    "rows": 3155,
     "cols": [
      "type",
      "amount",
@@ -256,7 +254,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 300,
+    "rows": 302,
     "cols": [
      "type",
      "amount",
@@ -279,7 +277,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 18552,
+    "rows": 18618,
     "cols": [
      "id",
      "referenceId",
@@ -300,7 +298,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 921,
+    "rows": 933,
     "cols": [
      "id",
      "referenceId",
@@ -336,7 +334,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 138747,
+    "rows": 139158,
     "cols": [
      "start",
      "status",
@@ -357,6 +355,7 @@
       "CANCELED",
       "COMPLETED",
       "CONFIRMED",
+      "INPROGRESS",
       "NOSHOW",
       "NOTE",
       "OPEN",
@@ -366,7 +365,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 7739,
+    "rows": 7831,
     "cols": [
      "start",
      "status",
@@ -413,7 +412,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 3134,
+    "rows": 3150,
     "cols": [
      "name",
      "type",
@@ -456,7 +455,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 294,
+    "rows": 296,
     "cols": [
      "name",
      "type",
@@ -480,7 +479,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 8550,
+    "rows": 8605,
     "cols": [
      "duration",
      "createdAt",
@@ -499,7 +498,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 1591,
+    "rows": 1609,
     "cols": [
      "duration",
      "createdAt",
@@ -532,7 +531,7 @@
     "months": 31,
     "first": "2024-06",
     "last": "2026-12",
-    "rows": 17431,
+    "rows": 17520,
     "cols": [
      "name",
      "end",
@@ -558,7 +557,7 @@
     "months": 3,
     "first": "2026-10",
     "last": "2026-12",
-    "rows": 8566,
+    "rows": 8951,
     "cols": [
      "aid",
      "start",
@@ -616,7 +615,7 @@
     "months": 2,
     "first": "2026-11",
     "last": "2026-12",
-    "rows": 1928,
+    "rows": 2096,
     "cols": [
      "aid",
      "start",
@@ -674,7 +673,7 @@
     "months": 3,
     "first": "2026-10",
     "last": "2026-12",
-    "rows": 612,
+    "rows": 643,
     "cols": [
      "التاريخ",
      "اسم المريض",
@@ -724,7 +723,7 @@
     "months": 5,
     "first": "2026-08",
     "last": "2026-12",
-    "rows": 1613,
+    "rows": 1648,
     "cols": [
      "createdAt",
      "doctor",
@@ -766,7 +765,7 @@
     "months": 5,
     "first": "2026-08",
     "last": "2026-12",
-    "rows": 457,
+    "rows": 470,
     "cols": [
      "createdAt",
      "doctor",
@@ -940,7 +939,7 @@
     "months": 8,
     "first": "2026-05",
     "last": "2026-12",
-    "rows": 18090,
+    "rows": 18335,
     "cols": [
      "name",
      "end",
@@ -985,51 +984,51 @@
   "unclassified": [
    [
     "تيارات 1",
-    115
+    116
    ],
    [
     "تيارات 4",
-    115
+    116
    ],
    [
     "تيارات 3",
-    115
+    116
    ],
    [
     "تيارات 6",
-    115
+    116
    ],
    [
     "تيارات 2",
-    115
+    116
    ],
    [
     "تيارات 5",
-    115
+    116
    ],
    [
     "تيارات 9",
-    30
+    31
    ],
    [
     "تيارات 8",
-    30
+    31
    ],
    [
     "تيارات 10",
-    30
+    31
    ],
    [
     "تيارات 12",
-    30
+    31
    ],
    [
     "تيارات 11",
-    30
+    31
    ],
    [
     "تيارات 7",
-    30
+    31
    ],
    [
     "ج ش و 1",
@@ -1163,10 +1162,10 @@
     "prod": 1
    },
    "2026-12": {
-    "fu": 168,
-    "dev": 46,
-    "inj": 75,
-    "physio": 69,
+    "fu": 178,
+    "dev": 54,
+    "inj": 77,
+    "physio": 78,
     "exam": 23,
     "mezo": 5
    }
@@ -1193,24 +1192,11 @@
   ]
  },
  "hash": {
-  "data/fin.enc": "7201fce497097193",
-  "data/fin_c.enc": "9a17bf7f5fdfeebf"
+  "data/fin.enc": "93b6e7b835ec7044",
+  "data/fin_c.enc": "e7c684e39ec2e32a"
  },
  "written": [
   "data/fin_c.enc"
  ],
- "secs": 224,
- "skipped_at": "2026-12-27T01:32:39.278Z",
- "today_hash": "8f407d8950af8a3f",
- "today_at": "2026-12-27T01:32:39.278Z",
- "today_n": {
-  "pay": {
-   "haram": 0,
-   "dokki": 0
-  },
-  "apt": {
-   "haram": 186,
-   "dokki": 37
-  }
- }
+ "secs": 203
 }

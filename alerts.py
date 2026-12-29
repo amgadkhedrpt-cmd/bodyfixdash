@@ -146,7 +146,10 @@ def _note_times(note):
 class _SD(date):
     """يوم جلسة + رقمها في اليوم — جلستين في يوم = مفتاحين (قرار أمجد 26/12: العد بالجلسات مش بالأيام).
     بيتقارن زي التاريخ العادي مع أي date، وبين بعض بالتاريخ ثم الترتيب."""
-    def __new__(cls, d, k=0):
+    def __new__(cls, d, k=0, *rest):
+        # date بيعمل نسخ من النوع نفسه بـ (سنة, شهر, يوم) في العمليات (replace / + timedelta …) → نقبل الشكلين
+        if isinstance(d, int):
+            o = date.__new__(cls, d, k, rest[0] if rest else 1); o.k = 0; return o
         o = date.__new__(cls, d.year, d.month, d.day); o.k = k; return o
     def _t(self): return (self.toordinal(), self.k)
     def __hash__(self): return hash(self._t())
@@ -1415,6 +1418,8 @@ def build_alerts(appointments, now=None, packages=None):
                       and a["status"] not in ("canceled", "cancelled", "no show", "noshow", "note")], key=lambda a: a["start"])
         if ev_:
             m["eval_booked"] = ev_[0]["start"].isoformat()
+        if any(a.get("bad") for a in appts):
+            m["bad"] = True   # «مش متحسن» على ملف المريض → علامة خطر لإعادة التقييم مع د. أمجد
         milestones_all.append(m)
     milestones_all.sort(key=lambda x: x["time"])
     milestones = [m for m in milestones_all if m["session_no"] in MILESTONES]
@@ -1464,6 +1469,25 @@ def build_alerts(appointments, now=None, packages=None):
         renew_next.append({"name": t_["name"], "phone": t_["phone"], "pid": t_["pid"], "doctor": t_["doctor"], "branch": t_["branch"],
                            "time": t_["start"].isoformat(), "session_no": sn_, "size": size_, "pkg_src": ps["src"],
                            "eval_booked": ev_[0]["start"].isoformat() if ev_ else ""})
+    # ── 🔄 إعادة تقييم بكره: جلسة يوم الشغل الجاي رقم 3/6/9/12 (مش آخر جلسة) → داليا تحجزها من النهارده (قرار أمجد 28/12) ──
+    reeval_next = []
+    for appts in patients.values():
+        nxt_ = sorted([a for a in appts if a["start"].date() == nwd and _is_pt(a["type"]) and a["status"] in LIVE_TODAY], key=lambda a: a["start"])
+        if not nxt_:
+            continue
+        ps = pkg_state(appts, upto_incl=True)
+        pend_ = any(a["start"].date() == today and _is_pt(a["type"]) and a["status"] in LIVE_TODAY and a["status"] not in ATTENDED for a in appts)
+        sn_ = ps["done"] + (1 if pend_ else 0) + 1
+        size_ = ps["size"] or CYCLE
+        if sn_ >= size_ or sn_ not in MILESTONES:
+            continue
+        ev_ = sorted([a for a in appts if a["start"].date() == nwd and re.search(r"تقي?يم|كشف", a["type"] or "")
+                      and a["status"] not in ("canceled", "cancelled", "no show", "noshow", "note", "waiting list")], key=lambda a: a["start"])
+        t_ = nxt_[0]
+        reeval_next.append({"name": t_["name"], "phone": t_["phone"], "pid": t_["pid"], "doctor": t_["doctor"], "branch": t_["branch"],
+                            "time": t_["start"].isoformat(), "session_no": sn_, "size": size_,
+                            "bad": any(a.get("bad") for a in appts),
+                            "eval_booked": ev_[0]["start"].isoformat() if ev_ else "", "eval_type": (ev_[0]["type"] or "").strip() if ev_ else ""})
     finished = []
     for appts in patients.values():
         ps = pkg_state(appts, upto_incl=True)
@@ -2520,6 +2544,7 @@ def build_alerts(appointments, now=None, packages=None):
                              and len(re.sub(r"\D", "", ph or "")) >= 10 and a["status"] not in ("canceled", "cancelled")}),
         "renew_today": renew_today,
         "renew_next": renew_next,
+        "reeval_next": reeval_next,
         "finished_packages": finished,
         "eval_renew": eval_renew,
         "eval_due": eval_due,

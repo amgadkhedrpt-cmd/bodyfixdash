@@ -416,7 +416,11 @@ padding:7px 11px;font-family:'Cairo',sans-serif;font-size:.74rem;color:var(--txt
       <p style="color:var(--mute);font-size:.68rem">جاري التحميل...</p>
     </div>
   </div>
-  <div id="att-summary-row" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:18px">
+  <div class="ov-card-link" style="background:var(--card);border:1px solid var(--brd);border-radius:12px;padding:13px;margin-bottom:18px">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b style="font-size:.78rem">📅 الحضور — مين مش موجود</b><button onclick="swTab('attendance')" style="margin-right:auto;background:transparent;border:1px solid var(--brd);border-radius:7px;color:var(--txt);font-family:Cairo,sans-serif;font-size:.6rem;padding:3px 9px;cursor:pointer">👥 افتح الحضور</button></div>
+    <div id="att-away-ov"><p style="color:var(--mute);font-size:.64rem">⏳ بيحمّل الحضور…</p></div>
+  </div>
+  <div id="att-summary-row" style="display:none">
     <div id="att-summary-today" class="ov-card-link" onclick="swTab('attendance')" style="background:var(--card);border:1px solid var(--brd);border-radius:10px;padding:13px;position:relative;overflow:hidden">
       <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--acc),var(--acc2))"></div>
       <div style="font-size:.72rem;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:6px">
@@ -2763,6 +2767,18 @@ var ATT_CODES = {
 var ATT_QUARTER = 1;
 var ATT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz1IT5SQheUyc1OHYJW-MyA5ALGukul3guWqYSsNOcwjhZhVOFPng1fdfkkCE_yZYoy/exec';
 try{var _attInit=localStorage.getItem('attScriptUrl');if(_attInit)ATT_SCRIPT_URL=_attInit;}catch(e){}
+/* 📅 شيت حضور لكل سنة (ملف «متابعة الموظفين <سنة>») — 2026 = ATT_SCRIPT_URL. قرار أمجد 29/12 */
+var ATT_URLS = {2027:''};
+var ATT_YEAR = new Date().getFullYear();
+function attUrlFor(y){ y=+String(y||ATT_YEAR).slice(0,4); if(y<=2026) return ATT_SCRIPT_URL; var u=''; try{ u=localStorage.getItem('attUrl_'+y)||''; }catch(e){} return u||ATT_URLS[y]||''; }
+function attNoUrlMsg(y){ return '⚠️ شيت حضور '+y+' لسه مش مربوط بالداشبورد (محتاج لينك السكريبت بتاع ملف «متابعة الموظفين '+y+'»)'; }
+/* دمج ربع من سنة معيّنة في ATT_DATA[q] من غير ما يمسح أيام السنة التانية (مفاتيح الأيام فيها السنة) */
+function attMerge(q, y, obj){
+  var cur=ATT_DATA[q]||(ATT_DATA[q]={}), pre=y+'-';
+  Object.keys(cur).forEach(function(emp){ var e=cur[emp]; Object.keys(e).forEach(function(d){ if(d.indexOf(pre)===0) delete e[d]; }); });
+  Object.keys(obj||{}).forEach(function(emp){ var e=cur[emp]||(cur[emp]={}), n=obj[emp]||{}; Object.keys(n).forEach(function(d){ e[d]=n[d]; }); });
+}
+var ATT_LOADED = {};   /* 'سنة|ربع' اتحمّل */
 var ATT_QUARTERS = {
   1: {months:[1,2,3], label:'Q1 (يناير - مارس)', sheet:'Quarter1'},
   2: {months:[4,5,6], label:'Q2 (أبريل - يونيو)', sheet:'Quarter2'},
@@ -2790,10 +2806,10 @@ function selectAttQuarter(q, btn){
   ATT_QUARTER = q;
   document.querySelectorAll('[data-attq]').forEach(function(b){b.classList.remove('on');});
   if(btn) btn.classList.add('on');
-  if(ATT_DATA[q] && Object.keys(ATT_DATA[q]).length>0){
+  if(ATT_LOADED[ATT_YEAR+'|'+q]){
     renderAttView();
   } else {
-    fetchAttData(q);
+    fetchAttData(q, ATT_YEAR);
   }
 }
 function initAttTab(){
@@ -2861,10 +2877,12 @@ function buildAttLegend(){
       '<span style="color:var(--mute)">'+code+' = '+c.label+'</span></div>';
   });
 }
-function fetchAttData(quarterOnly){
+function fetchAttData(quarterOnly, yearOnly){
   var el=document.getElementById('att-loading');
   var status=document.getElementById('att-sync-status');
-  if(!ATT_SCRIPT_URL){
+  var FY=+(yearOnly||new Date().getFullYear()), FURL=attUrlFor(FY);
+  if(!FURL){ if(status)status.textContent=attNoUrlMsg(FY); try{ attAwayRenderAll(); attMonthRender(); }catch(e){} return; }
+  if(!FURL){
     if(el)el.style.display='none';
     if(status)status.textContent='⚠️ احفظ الرابط أولاً';
     renderAttView();
@@ -2872,14 +2890,14 @@ function fetchAttData(quarterOnly){
   }
   var now=new Date();
   var currentQ=Math.ceil((now.getMonth()+1)/3);
-  var qToLoad = (quarterOnly!==undefined) ? quarterOnly : currentQ;
+  var qToLoad = (quarterOnly!==undefined&&quarterOnly!==null) ? quarterOnly : (FY===now.getFullYear()?currentQ:null);
   if(el)el.style.display='block';
   if(status)status.textContent='جاري التحميل...';
   function doFetch(q, isBackground, isRetry){
     var cb='_att_'+Date.now()+'_'+(q||'all');
     var sc=document.createElement('script');
     var done=false;
-    var url=ATT_SCRIPT_URL+'?action=getAttendance'+(q?'&quarter='+q:'')+'&callback='+cb;
+    var url=FURL+'?action=getAttendance'+(q?'&quarter='+q:'')+'&callback='+cb;
     var t=setTimeout(function(){
       if(done)return;done=true;
       try{document.head.removeChild(sc);}catch(e){}
@@ -2897,7 +2915,7 @@ function fetchAttData(quarterOnly){
       try{document.head.removeChild(sc);}catch(e){}
       delete window[cb];
       if(data&&data.ok&&data.attendance){
-        Object.keys(data.attendance).forEach(function(k){ ATT_DATA[k]=data.attendance[k]; });
+        Object.keys(data.attendance).forEach(function(k){ attMerge(k, FY, data.attendance[k]); ATT_LOADED[FY+'|'+k]=1; });
         if(data.notes) Object.assign(ATT_NOTES, data.notes);
         setTimeout(function(){ try{ var tp=document.getElementById('tab-plan'); if(tp&&tp.classList.contains('active')) planRender(); }catch(e){} try{ var ap=document.getElementById('alerts-panel'); if(ap&&ap.offsetParent!==null) alertsRender(); }catch(e){} },300);
         /* قايمة كل الأسامي في كل ربع (حتى اللي مالهمش تسجيلات) — لو السكريبت بيبعتها */
@@ -2934,16 +2952,21 @@ function fetchAttData(quarterOnly){
           renderAttAnnual();
           buildCharts();
           buildAttSummary();
+          try{ attAwayRenderAll(); attMonthRender(); }catch(e){}
           /* أعد بناء كارت المواعيد الفاضية بعد ما بيانات الحضور تتحمل */
           setTimeout(function(){ buildFreeSlotsBanner(); updateOverviewPTWaiting(); updateApptStatusCard(); }, 200);
           if(quarterOnly===undefined){
             setTimeout(function(){ doFetch(null, true); }, 1000);
+            /* آخر السنة: «الأسبوع الجاي» ممكن يدخل في السنة الجاية → نحمّل Q1 بتاعها لو مربوطة */
+            var _ny=new Date(Date.now()+16*864e5).getFullYear();
+            if(!yearOnly && _ny>FY && attUrlFor(_ny)) setTimeout(function(){ fetchAttData(1,_ny); }, 2500);
           }
         } else {
           if(status)status.textContent='✅ '+new Date().toLocaleTimeString('ar');
           renderAttAnnual();
           buildCharts();
           buildAttSummary();
+          try{ attAwayRenderAll(); attMonthRender(); }catch(e){}
           /* background refresh — أعد البناء كمان */
           setTimeout(function(){ buildFreeSlotsBanner(); updateOverviewPTWaiting(); updateApptStatusCard(); }, 200);
         }
@@ -2969,7 +2992,7 @@ function renderAttView(){
   var emps=selEmp?[selEmp]:ATT_EMPLOYEES;
   var months=ATT_QUARTERS[ATT_QUARTER].months;
   var dates=[];
-  var year=2026;
+  var year=ATT_YEAR;
   months.forEach(function(m){
     var days=new Date(year,m,0).getDate();
     for(var d=1;d<=days;d++){
@@ -3097,7 +3120,7 @@ function attDelLoadMonth(){
   if(!emp||!mVal){if(listEl)listEl.style.display='none';if(emptyEl)emptyEl.style.display='none';return;}
   var m=parseInt(mVal);
   var q=Math.ceil(m/3);
-  var year=2026;
+  var year=ATT_YEAR;
   /* بحث بـ fuzzy match على الاسم */
   var empData={};
   var qData=ATT_DATA[q]||{};
@@ -3198,8 +3221,9 @@ function submitDeleteAtt(){
   _attDelSelected=null;
   attDelHideConfirm();
   attDelLoadMonth(); 
-  if(!ATT_SCRIPT_URL){
-    msg.innerHTML='<span style="color:var(--am)">⚠️ تم الحذف محلياً — لا يوجد ربط بالشيت</span>';
+  var _DURL=attUrlFor(date);
+  if(!_DURL){
+    msg.innerHTML='<span style="color:var(--am)">'+attNoUrlMsg(String(date).slice(0,4))+' — اتشال من الجهاز ده بس</span>';
     setTimeout(function(){if(msg)msg.innerHTML='';},4000);
     return;
   }
@@ -3222,7 +3246,7 @@ function submitDeleteAtt(){
     }
     setTimeout(function(){if(msg)msg.innerHTML='';},5000);
   };
-  sc.src=ATT_SCRIPT_URL+'?action=deleteAttendance&callback='+cb+
+  sc.src=_DURL+'?action=deleteAttendance&callback='+cb+
     '&employee='+encodeURIComponent(emp)+'&date='+encodeURIComponent(date);
   document.head.appendChild(sc);
 }
@@ -3332,8 +3356,9 @@ function submitAttEntry(){
   if(!ATT_DATA[q][emp])ATT_DATA[q][emp]={};
   ATT_DATA[q][emp][date]=code;
   if(notes){ ATT_NOTES[emp+'|'+date]=notes; saveAttNotes(); }
-  if(!ATT_SCRIPT_URL){
-    msg.innerHTML='<span style="color:var(--am)">⚠️ لم يتم الربط — تم الحفظ محلياً فقط</span>';
+  var _AURL=attUrlFor(date);
+  if(!_AURL){
+    msg.innerHTML='<span style="color:var(--am)">'+attNoUrlMsg(String(date).slice(0,4))+' — ما اتحفظش في الشيت</span>';
     renderAttView();
     return;
   }
@@ -3357,7 +3382,7 @@ function submitAttEntry(){
       msg.innerHTML='<span style="color:var(--r)">❌ '+(res&&res.error?res.error:'خطأ')+'</span>';
     }
   };
-  sc.src=ATT_SCRIPT_URL+'?action=addAttendance&callback='+cb+
+  sc.src=_AURL+'?action=addAttendance&callback='+cb+
     '&employee='+encodeURIComponent(emp)+
     '&code='+encodeURIComponent(code)+
     '&date='+encodeURIComponent(date)+
@@ -4819,9 +4844,18 @@ window.addEventListener('load',function(){
 </div>
 
 <div class="tc" id="tab-attendance">
-  <div class="sec">👥 حضور وانصراف الموظفين</div>
+  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+    <div class="sec" style="margin:0">👥 الحضور</div>
+    <button onclick="attFormToggle()" style="margin-right:auto;background:var(--g);color:#fff;border:0;border-radius:10px;padding:8px 14px;font-family:Cairo,sans-serif;font-size:.74rem;font-weight:800;cursor:pointer">➕ سجّل غياب / إذن / أوفر تايم</button>
+    <button id="att-roles-btn" onclick="attRolesOpen()" class="fbtn" style="display:none;font-size:.66rem">⚙️ تصنيف الموظفين</button>
+  </div>
+  <div id="att-form" style="display:none;background:var(--card);border:1px solid var(--brd);border-radius:12px;padding:14px;margin-bottom:12px;max-width:560px"><div style="display:flex;justify-content:space-between;margin-bottom:8px"><b style="font-size:.74rem">➕ سجّل</b><button onclick="attFormToggle(false)" class="fbtn" style="font-size:.6rem">✕ قفل</button></div><div id="att-form-in"></div></div>
+  <div id="att-roles" style="display:none;background:var(--card);border:1px solid var(--brd);border-radius:12px;padding:14px;margin-bottom:12px"></div>
+  <div style="background:var(--card);border:1px solid var(--brd);border-radius:12px;padding:13px;margin-bottom:12px"><b style="font-size:.76rem;display:block;margin-bottom:8px">📅 مين مش موجود</b><div id="att-away-tab"></div></div>
+  <div id="att-month" style="background:var(--card);border:1px solid var(--brd);border-radius:12px;padding:13px;margin-bottom:12px"></div>
 
-  <div style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap">
+  <details id="att-old" style="margin-top:6px"><summary style="cursor:pointer;font-size:.7rem;color:var(--mute);padding:6px 0">📂 الجدول الكامل · إضافة/حذف بالطريقة القديمة · الملخص السنوي</summary>
+  <div style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;margin-top:8px">
     <button class="fbtn on" id="att-tab-view"   onclick="showAttTab('view',this)">📊 عرض البيانات</button>
     <button class="fbtn"    id="att-tab-add"    onclick="showAttTab('add',this)">➕ إضافة قيد</button>
     <button class="fbtn"    id="att-tab-delete" onclick="showAttTab('delete',this)">🗑️ حذف قيد</button>
@@ -4954,6 +4988,7 @@ window.addEventListener('load',function(){
   <div id="att-annual" style="display:none">
     <div id="att-annual-content"><p style="color:var(--mute);font-size:.74rem">اتصل بالشيت لعرض الملخص السنوي</p></div>
   </div>
+  </details>
 
   <div id="att-loading" style="display:none;text-align:center;padding:28px;color:var(--acc)">⏳ جاري التحميل...</div>
   <div id="att-sync-status" style="font-size:.64rem;color:var(--mute);margin-top:8px;text-align:center"></div>
@@ -5497,12 +5532,12 @@ function reqAttSubmit(){
   reqAttCancel();
   renderAttView();buildAttSummary();
   reqToast('✅ تم تسجيل '+days.length+' يوم لـ '+emp,'var(--g)');
-  if(!ATT_SCRIPT_URL)return;
-  days.forEach(function(date){
-    var cb='_attauto_'+Date.now();
+  days.forEach(function(date,i){
+    var _u=attUrlFor(date); if(!_u){ reqToast(attNoUrlMsg(String(date).slice(0,4)),'var(--am)'); return; }
+    var cb='_attauto_'+Date.now()+'_'+i;
     var sc=document.createElement('script');
     window[cb]=function(){delete window[cb];try{document.head.removeChild(sc);}catch(e){}};
-    sc.src=ATT_SCRIPT_URL+'?action=addAttendance&callback='+cb+'&employee='+encodeURIComponent(emp)+'&code='+encodeURIComponent(code)+'&date='+encodeURIComponent(date)+'&notes='+encodeURIComponent('تلقائي من طلب إجازة');
+    sc.src=_u+'?action=addAttendance&callback='+cb+'&employee='+encodeURIComponent(emp)+'&code='+encodeURIComponent(code)+'&date='+encodeURIComponent(date)+'&notes='+encodeURIComponent('تلقائي من طلب إجازة');
     document.head.appendChild(sc);
   });
 }
@@ -18675,6 +18710,7 @@ function ptWhy(w){ w=String(w||''); return /404/.test(w)?'الملف المتش�
 setTimeout(function(){ ptLinkNote(); ptBeat(); ptDevLoad(); setInterval(function(){ ptBeat(); ptDevLoad(); },30*60000); },45000);
 document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible'&&PT_BEAT_AT&&Date.now()-PT_BEAT_AT>10*60000) ptBeat(); });   // ولما السكرتيرة ترجع للتابة (مرة كل 10 دقايق بالكتير)
 </script>
+<script>document.write('<script src="att_ui.js?v='+Math.floor(Date.now()/6e5)+'"><\/script>');</script>
 <script src="self_upd.js"></script>
 </body>
 </html>

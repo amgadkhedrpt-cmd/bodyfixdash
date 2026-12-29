@@ -36,6 +36,21 @@ background:transparent;color:var(--mute);transition:all .15s}
 .tab:hover{background:var(--card);color:var(--txt)}
 .tab.active{background:var(--card);color:var(--acc);border-color:var(--brd)}
 .tab.tdanger.active{color:var(--r)}
+.tgbar{display:flex;gap:4px;align-items:flex-end;padding:10px 20px 0;overflow-x:auto;scrollbar-width:none;position:relative;z-index:2}
+.tgbar::-webkit-scrollbar{display:none}
+.tg{padding:8px 14px;border-radius:10px 10px 0 0;border:1px solid transparent;border-bottom:none;background:transparent;color:var(--mute);font-family:'Cairo',sans-serif;font-size:.78rem;font-weight:800;cursor:pointer;white-space:nowrap}
+.tg:hover{color:var(--txt)}
+.tg.on{background:var(--card);color:var(--txt);border-color:var(--brd)}
+.tg b{display:inline-block;background:var(--r);color:#fff;border-radius:9px;font-size:.55rem;padding:0 6px;margin-right:3px;vertical-align:middle}
+.tgside{margin-right:auto;display:flex;gap:6px;align-items:center;padding-bottom:5px}
+.tgside .tab{border-radius:9px;border:1px solid var(--brd);padding:5px 11px;font-weight:800}
+.tgside .tab.active{background:var(--card);color:var(--acc)}
+.tgbar+.tabs{background:var(--card);border-top:1px solid var(--brd);padding:8px 20px;gap:6px}
+.tgbar+.tabs .tab{border-radius:20px;border:1px solid var(--brd);padding:5px 12px}
+.tgbar+.tabs .tab.active{background:rgba(56,189,248,.12);border-color:#38bdf8;color:#38bdf8}
+.tabs > .tab.tg-hide{display:none!important}
+.tabs .tab span:empty{display:none!important}
+@media(max-width:580px){.tgbar{padding:8px 10px 0}.tg{padding:7px 10px;font-size:.7rem}.tgbar+.tabs{padding:7px 10px}}
 .main{padding:16px 20px;position:relative;z-index:1}
 .tc{display:none}.tc.active{display:block}
 .kgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:18px}
@@ -345,6 +360,7 @@ padding:7px 11px;font-family:'Cairo',sans-serif;font-size:.74rem;color:var(--txt
   <button class="tab" onclick="sw('collect',this)" style="color:#f472b6">💰 التحصيل</button>
 </div>
 
+<script>document.write('<script src="tabs_grp.js?v='+Math.floor(Date.now()/6e5)+'"><\/script>');</script>
 <div class="main">
 
 <!-- ══ تحليل وتوصيات ══ -->

@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-29T12:07:06.304608+00:00",
+  "last_updated": "2026-12-29T12:35:57.133772+00:00",
   "total": 23000,
   "appointments": [
     {
@@ -10083,6 +10083,30 @@
       }
     },
     {
+      "id": "16bd2796-7378-42e0-9d62-f9e68ec4dd8f",
+      "start": "2027-01-05T15:00:00.000Z",
+      "end": "2027-01-05T15:15:00.000Z",
+      "status": "Open",
+      "status_en": "OPEN",
+      "type": "متابعة تغذيه",
+      "createdAt": "2026-12-09T10:25:16.589Z",
+      "room": "Office 2",
+      "doctor": {
+        "name": "Dr. Alaa Harfoush",
+        "color": "#ff04a3"
+      },
+      "branch": {
+        "name": "BODYFIX Center"
+      },
+      "patient": {
+        "id": "ea3d93ba-f864-4f97-b09e-23ff4a20f44b",
+        "firstName": "تريزة بشاي جرجس",
+        "lastName": "لقي",
+        "phoneNumber": "+20_1224799510",
+        "phoneNumber2": ""
+      }
+    },
+    {
       "id": "77481a96-5e0f-46b5-b829-385794da3543",
       "start": "2027-01-05T14:45:00.000Z",
       "end": "2027-01-05T15:00:00.000Z",
@@ -11977,36 +12001,12 @@
         "phoneNumber": "+20_1270023040",
         "phoneNumber2": "+2_01132914723"
       }
-    },
-    {
-      "id": "894fc3a4-90c1-44e0-b4f3-04211fbb8b2b",
-      "start": "2027-01-04T12:00:00.000Z",
-      "end": "2027-01-04T13:30:00.000Z",
-      "status": "Open",
-      "status_en": "OPEN",
-      "type": "جلسة علاج طبيعي",
-      "createdAt": "2026-12-26T15:12:36.516Z",
-      "room": "F1",
-      "doctor": {
-        "name": "Rawan Yasser",
-        "color": "#7ed321"
-      },
-      "branch": {
-        "name": "BODYFIX Center"
-      },
-      "patient": {
-        "id": "3768b11a-5a56-459b-88a0-0147a7585afe",
-        "firstName": "نشيه",
-        "lastName": "احمد محمد المسيكي",
-        "phoneNumber": "+2_01215188960",
-        "phoneNumber2": ""
-      }
     }
   ],
   "analysis": {
     "by_doctor": {
       "Abeer": {
-        "total": 661,
+        "total": 660,
         "appointments": [
           {
             "id": "b88a954e-769d-4d1b-8073-ec284565ec40",
@@ -12444,7 +12444,7 @@
             "id": "783b6a2c-8e14-4ee7-bc55-36daf01054ca",
             "start": "2026-12-29T12:00:00.000Z",
             "end": "2026-12-29T13:30:00.000Z",
-            "status": "Delayed",
+            "status": "Checked In",
             "type": "جلسة علاج طبيعي",
             "doctor": "Abeer",
             "branch": "FIX ZONE",
@@ -15331,7 +15331,7 @@
         ]
       },
       "Ahmad Abdelazim": {
-        "total": 365,
+        "total": 369,
         "appointments": [
           {
             "id": "9995e5f5-41bd-4235-93f2-67e4bfeeb06b",
@@ -15398,6 +15398,51 @@
             "branch": "BODYFIX Center",
             "patient": "عبد الله راجح سعد القدمى",
             "phone": "+2_01043932500"
+          },
+          {
+            "id": "6d0297f5-5b3c-45a9-bc81-7eebed12ef5a",
+            "start": "2026-12-30T18:00:00.000Z",
+            "end": "2026-12-30T19:00:00.000Z",
+            "status": "Open",
+            "type": "جلسة علاج طبيعي",
+            "doctor": "Ahmad Abdelazim",
+            "branch": "BODYFIX Center",
+            "patient": "ريان احمد حزام احمد",
+            "phone": "+2_01093034669"
+          },
+          {
+            "id": "bf7475c9-cc9c-424b-ab3a-780501330772",
+            "start": "2026-12-30T17:00:00.000Z",
+            "end": "2026-12-30T18:00:00.000Z",
+            "status": "Open",
+            "type": "جلسة علاج طبيعي",
+            "doctor": "Ahmad Abdelazim",
+            "branch": "BODYFIX Center",
+            "patient": "محمد محسن حسين المجوحي",
+            "phone": "+967_734592470"
+          },
+          {
+            "id": "f5e9d233-28df-4f8c-9733-b3438b395925",
+            "start": "2026-12-30T14:00:00.000Z",
+            "end": "2026-12-30T15:00:00.000Z",
+            "status": "Open",
+            "type": "جلسة علاج طبيعي",
+            "doctor": "Ahmad Abdelazim",
+            "branch": "BODYFIX Center",
+            "patient": "انس اشرف زكي مرسي",
+            "phone": "+2_01142141168",
+            "note": "بريد صوتي 2:30"
+          },
+          {
+            "id": "9cc810e6-5ef7-4796-a496-672c71026bc6",
+            "start": "2026-12-30T12:00:00.000Z",
+            "end": "2026-12-30T13:00:00.000Z",
+            "status": "Confirmed",
+            "type": "جلسة علاج طبيعي",
+            "doctor": "Ahmad Abdelazim",
+            "branch": "BODYFIX Center",
+            "patient": "علي صالح عبد الرحمن عبد الصمد",
+            "phone": "+967_774642625"
           },
           {
             "id": "60532539-44d2-47d2-b22c-d0f5b85045b2",
@@ -18593,50 +18638,6 @@
             "branch": "BODYFIX Center",
             "patient": "احمد عباد ضيف الله الاسد",
             "phone": "+967_711378855"
-          },
-          {
-            "id": "f7d09923-3dbc-4a87-8a8e-d0d33cb91111",
-            "start": "2026-09-30T13:00:00.000Z",
-            "end": "2026-09-30T14:00:00.000Z",
-            "status": "Canceled",
-            "type": "جلسة علاج طبيعي",
-            "doctor": "Ahmad Abdelazim",
-            "branch": "BODYFIX Center",
-            "patient": "كمال عبد الله محمد طه",
-            "phone": "+2_01507710219"
-          },
-          {
-            "id": "650e2d07-bc87-4a51-acbc-b2db521a545d",
-            "start": "2026-09-30T13:00:00.000Z",
-            "end": "2026-09-30T14:00:00.000Z",
-            "status": "Completed",
-            "type": "جلسة علاج طبيعي",
-            "doctor": "Ahmad Abdelazim",
-            "branch": "BODYFIX Center",
-            "patient": "سعيد عبد القادر سلمان سعيد",
-            "phone": "+2_01042928145"
-          },
-          {
-            "id": "1b666c0c-d76e-4115-b0d9-e12784e34820",
-            "start": "2026-09-30T12:00:00.000Z",
-            "end": "2026-09-30T13:30:00.000Z",
-            "status": "Completed",
-            "type": "جلسة علاج طبيعي",
-            "doctor": "Ahmad Abdelazim",
-            "branch": "BODYFIX Center",
-            "patient": "مهاب محمد عزت محمد",
-            "phone": "+2_01123732007"
-          },
-          {
-            "id": "b3bae512-342e-4a93-a82a-d9f1c152f9f0",
-            "start": "2026-09-30T11:00:00.000Z",
-            "end": "2026-09-30T12:00:00.000Z",
-            "status": "Completed",
-            "type": "جلسة علاج طبيعي",
-            "doctor": "Ahmad Abdelazim",
-            "branch": "BODYFIX Center",
-            "patient": "مختار فرج  اسماعيل غليسي",
-            "phone": "+2_01280746505"
           }
         ]
       },
@@ -24430,7 +24431,7 @@
         ]
       },
       "Anas Abdelwahab": {
-        "total": 255,
+        "total": 254,
         "appointments": [
           {
             "id": "0a9792bd-e7e2-477d-b8b5-775e77fbe242",
@@ -27225,22 +27226,11 @@
             "branch": "BODYFIX Center",
             "patient": "ريان احمد حزام احمد",
             "phone": "+2_01093034669"
-          },
-          {
-            "id": "1e961cc3-4364-42f3-94d3-0f316a9b91f6",
-            "start": "2026-09-13T14:00:00.000Z",
-            "end": "2026-09-13T15:00:00.000Z",
-            "status": "Canceled",
-            "type": "جلسة علاج طبيعي",
-            "doctor": "Anas Abdelwahab",
-            "branch": "BODYFIX Center",
-            "patient": "علي زكريا احمد يوسف",
-            "phone": "+2_01013308686"
           }
         ]
       },
       "Anwar Essam": {
-        "total": 98,
+        "total": 97,
         "appointments": [
           {
             "id": "246e5d2b-bf4b-44bf-8c2f-c41564faa274",
@@ -28308,17 +28298,6 @@
             "branch": "BODYFIX Center",
             "patient": "علي احمد حسن الانسي",
             "phone": "+2_01004459815"
-          },
-          {
-            "id": "7358790f-19a6-48e9-a230-eb298cb1e793",
-            "start": "2026-09-13T13:30:00.000Z",
-            "end": "2026-09-13T15:00:00.000Z",
-            "status": "Canceled",
-            "type": "جلسة علاج طبيعي",
-            "doctor": "Anwar Essam",
-            "branch": "BODYFIX Center",
-            "patient": "ياسر ربيع محمود عبد المعبود",
-            "phone": "+2_01147657250"
           }
         ]
       },
@@ -36276,7 +36255,7 @@
         ]
       },
       "Dr Amgad Khedr": {
-        "total": 2080,
+        "total": 2078,
         "appointments": [
           {
             "id": "2bbbbde0-f7f2-4c3b-b988-5e8a77aedb68",
@@ -36289,6 +36268,17 @@
             "patient": "سيناء عبد الظاهر عبدالمقصود",
             "phone": "+20_1015477489",
             "note": "كانت موقفه فتره ورايحه لدكتور العظام وعايزه التقييم يكون قبلها"
+          },
+          {
+            "id": "513be3e6-6a4f-47c8-8969-5894b974e517",
+            "start": "2026-12-31T17:00:00.000Z",
+            "end": "2026-12-31T17:15:00.000Z",
+            "status": "Open",
+            "type": "تقييم الجلسه الأخيره",
+            "doctor": "Dr Amgad Khedr",
+            "branch": "BODYFIX Center",
+            "patient": "رغد هاشم جبار الموسوى",
+            "phone": "+2_01062706723"
           },
           {
             "id": "3207dc78-8468-4bcf-9544-9b76979ee791",
@@ -36439,6 +36429,17 @@
             "note": "الجلسه ال9"
           },
           {
+            "id": "6fbba460-16c1-475b-925e-27a6b692c291",
+            "start": "2026-12-29T17:00:00.000Z",
+            "end": "2026-12-29T17:15:00.000Z",
+            "status": "Confirmed",
+            "type": "تقييم الجلسه الأخيره",
+            "doctor": "Dr Amgad Khedr",
+            "branch": "BODYFIX Center",
+            "patient": "الواثق بالله احمد محمد",
+            "phone": "+20_1515230148"
+          },
+          {
             "id": "29a2059d-d8b9-4291-8080-a5a32812bebf",
             "start": "2026-12-29T17:00:00.000Z",
             "end": "2026-12-29T17:15:00.000Z",
@@ -36470,6 +36471,17 @@
             "branch": "BODYFIX Center",
             "patient": "فتحيه عبد الحكيم محمد ابراهيم",
             "phone": "+2_01096526262"
+          },
+          {
+            "id": "f78f02fe-676d-4a77-9c76-5f27003094bf",
+            "start": "2026-12-29T16:00:00.000Z",
+            "end": "2026-12-29T16:15:00.000Z",
+            "status": "Confirmed",
+            "type": "تقييم الجلسه الأخيره",
+            "doctor": "Dr Amgad Khedr",
+            "branch": "BODYFIX Center",
+            "patient": "وفاء احمد مصلح العصار",
+            "phone": "+2_01037444283"
           },
           {
             "id": "ae5b2e60-94eb-4a49-9a46-d3a5d18f5bd5",
@@ -39639,44 +39651,11 @@
             "branch": "BODYFIX Center",
             "patient": "تقى احمد عبد العظيم محمد",
             "phone": "+2_01116015724"
-          },
-          {
-            "id": "7d74e8d7-7de2-4ffa-86f1-e2c218e27393",
-            "start": "2026-12-19T16:45:00.000Z",
-            "end": "2026-12-19T17:00:00.000Z",
-            "status": "Completed",
-            "type": "اعادة تقييم",
-            "doctor": "Dr Amgad Khedr",
-            "branch": "BODYFIX Center",
-            "patient": "لبني عبد العزيز علي محمد",
-            "phone": "+20_1019270224"
-          },
-          {
-            "id": "02eebd39-0f5a-4467-93b2-b311a70d086f",
-            "start": "2026-12-19T16:45:00.000Z",
-            "end": "2026-12-19T17:00:00.000Z",
-            "status": "Completed",
-            "type": "تقييم الجلسه الأخيره",
-            "doctor": "Dr Amgad Khedr",
-            "branch": "BODYFIX Center",
-            "patient": "نجلاء عبد العزيز عبد الغني الشال",
-            "phone": "+2_01114250132"
-          },
-          {
-            "id": "ca87a922-5e43-40cc-a2bf-50819ca0c5f3",
-            "start": "2026-12-19T16:15:00.000Z",
-            "end": "2026-12-19T16:45:00.000Z",
-            "status": "Completed",
-            "type": "كشف علاج طبيعي",
-            "doctor": "Dr Amgad Khedr",
-            "branch": "BODYFIX Center",
-            "patient": "حسام صالح حسين محمد",
-            "phone": "_01282072777"
           }
         ]
       },
       "Dr. Adel Ashraf": {
-        "total": 498,
+        "total": 499,
         "appointments": [
           {
             "id": "3fafa3f3-e47c-4763-8c26-a9b20dba8dd4",
@@ -39732,6 +39711,18 @@
             "branch": "BODYFIX Center",
             "patient": "رامي ميلاد نجيب ء",
             "phone": "+2_01286182225"
+          },
+          {
+            "id": "094bf8d5-60c4-43b9-9d46-1b49a6126ae0",
+            "start": "2026-12-30T13:00:00.000Z",
+            "end": "2026-12-30T14:00:00.000Z",
+            "status": "Open",
+            "type": "جلسة علاج طبيعي",
+            "doctor": "Dr. Adel Ashraf",
+            "branch": "BODYFIX Center",
+            "patient": "احمد صلاح طه فتح الباب",
+            "phone": "+2_01009633333",
+            "note": "دكتور عادل قال يكون معه جلسه"
           },
           {
             "id": "9a7cafa1-df09-4a93-8064-0395c1b57acf",
@@ -42975,22 +42966,11 @@
             "branch": "BODYFIX Center",
             "patient": "عمار احمد محمد رمضان",
             "phone": "+2_01069727222"
-          },
-          {
-            "id": "3ca93b29-1e90-4e18-855b-bb357fdb47c4",
-            "start": "2026-11-07T12:45:00.000Z",
-            "end": "2026-11-07T13:00:00.000Z",
-            "status": "Completed",
-            "type": "اعادة تقييم",
-            "doctor": "Dr. Adel Ashraf",
-            "branch": "BODYFIX Center",
-            "patient": "خالد احمد علي الخولاني",
-            "phone": "+2_01092328663"
           }
         ]
       },
       "Dr. Ahmad Ibrahim": {
-        "total": 385,
+        "total": 383,
         "appointments": [
           {
             "id": "4c6b0568-c4a4-437e-b6c4-58a80fa31907",
@@ -46299,7 +46279,7 @@
         ]
       },
       "Dr. Ahmad Mokhtar": {
-        "total": 413,
+        "total": 415,
         "appointments": [
           {
             "id": "4813f3b4-7492-4019-9add-5437ef33f3fc",
@@ -46335,6 +46315,17 @@
             "phone": "+2_01150283070"
           },
           {
+            "id": "b6eaea14-f732-4675-bce0-21d7096b28cb",
+            "start": "2026-12-30T19:00:00.000Z",
+            "end": "2026-12-30T20:00:00.000Z",
+            "status": "Open",
+            "type": "جلسة علاج طبيعي",
+            "doctor": "Dr. Ahmad Mokhtar",
+            "branch": "BODYFIX Center",
+            "patient": "كيرولس عزمي داوود جرجس",
+            "phone": "+2_01289976731"
+          },
+          {
             "id": "352cc15f-67c2-4603-84cc-887c5b3e1be6",
             "start": "2026-12-30T18:00:00.000Z",
             "end": "2026-12-30T19:00:00.000Z",
@@ -46346,6 +46337,17 @@
             "phone": "+2_01142259483"
           },
           {
+            "id": "8ae58f04-1ff4-4202-b36f-a17184fed9c3",
+            "start": "2026-12-30T16:00:00.000Z",
+            "end": "2026-12-30T17:00:00.000Z",
+            "status": "Confirmed",
+            "type": "جلسة علاج طبيعي",
+            "doctor": "Dr. Ahmad Mokhtar",
+            "branch": "BODYFIX Center",
+            "patient": "احمد عيسي عبده ابراهيم",
+            "phone": "+2_01014499565"
+          },
+          {
             "id": "710f5b4d-1d40-4004-aecc-0f6ae11fa9d0",
             "start": "2026-12-30T14:00:00.000Z",
             "end": "2026-12-30T15:00:00.000Z",
@@ -46354,7 +46356,8 @@
             "doctor": "Dr. Ahmad Mokhtar",
             "branch": "BODYFIX Center",
             "patient": "محمد ايمن محمد موسي",
-            "phone": "+2_01110805181"
+            "phone": "+2_01110805181",
+            "note": "مش بيرد2:33"
           },
           {
             "id": "3840ab90-aa57-4262-bd21-50bcbafd0e4a",
@@ -49588,33 +49591,11 @@
             "branch": "BODYFIX Center",
             "patient": "انور مرشد احمد المساح",
             "phone": "+20_1043094355"
-          },
-          {
-            "id": "e32f7733-b525-469c-a7f4-df6f0f33128e",
-            "start": "2026-10-10T15:00:00.000Z",
-            "end": "2026-10-10T16:30:00.000Z",
-            "status": "Completed",
-            "type": "جلسة علاج طبيعي",
-            "doctor": "Dr. Ahmad Mokhtar",
-            "branch": "BODYFIX Center",
-            "patient": "كريم اسامه محمد مختار",
-            "phone": "+20_1111742826"
-          },
-          {
-            "id": "d25e681d-4a3d-43f5-86d7-43a4b5de8066",
-            "start": "2026-10-10T14:00:00.000Z",
-            "end": "2026-10-10T15:00:00.000Z",
-            "status": "Completed",
-            "type": "جلسة علاج طبيعي",
-            "doctor": "Dr. Ahmad Mokhtar",
-            "branch": "BODYFIX Center",
-            "patient": "عصام محمد محمد محمد",
-            "phone": "+2_01226996218"
           }
         ]
       },
       "Dr. Ahmed Ashraf": {
-        "total": 544,
+        "total": 546,
         "appointments": [
           {
             "id": "6eeb3855-8653-44fb-9b3e-bb724221b68d",
@@ -49860,6 +49841,17 @@
             "phone": "+967_736488052"
           },
           {
+            "id": "7f36ff14-6ed9-4338-9fc7-a5dab21f0445",
+            "start": "2026-12-30T15:00:00.000Z",
+            "end": "2026-12-30T16:00:00.000Z",
+            "status": "Open",
+            "type": "جلسة علاج طبيعي",
+            "doctor": "Dr. Ahmed Ashraf",
+            "branch": "BODYFIX Center",
+            "patient": "إسماعيل عبده محمد قايد",
+            "phone": "+20_1132711659"
+          },
+          {
             "id": "b447f29f-18f4-4ea4-a00f-0a4e14b2b389",
             "start": "2026-12-30T14:00:00.000Z",
             "end": "2026-12-30T15:00:00.000Z",
@@ -49882,10 +49874,21 @@
             "phone": "+967_771611781"
           },
           {
+            "id": "38502a1e-e35c-4b17-810e-b557853b23c7",
+            "start": "2026-12-30T12:00:00.000Z",
+            "end": "2026-12-30T13:00:00.000Z",
+            "status": "Open",
+            "type": "جلسة علاج طبيعي",
+            "doctor": "Dr. Ahmed Ashraf",
+            "branch": "BODYFIX Center",
+            "patient": "كرم جميل حسن علي",
+            "phone": "+2_01055604796"
+          },
+          {
             "id": "16b2ff01-c04e-4618-aa5c-d7a803c07728",
             "start": "2026-12-30T11:00:00.000Z",
             "end": "2026-12-30T12:30:00.000Z",
-            "status": "Open",
+            "status": "Confirmed",
             "type": "جلسة علاج طبيعي",
             "doctor": "Dr. Ahmed Ashraf",
             "branch": "BODYFIX Center",
@@ -49964,7 +49967,7 @@
             "id": "f10a924e-26fb-49ad-9f02-55b973d8e04a",
             "start": "2026-12-29T12:00:00.000Z",
             "end": "2026-12-29T13:00:00.000Z",
-            "status": "Confirmed",
+            "status": "In Progress",
             "type": "جلسة علاج طبيعي",
             "doctor": "Dr. Ahmed Ashraf",
             "branch": "BODYFIX Center",
@@ -52913,28 +52916,6 @@
             "branch": "BODYFIX Center",
             "patient": "احمد صلاح طه فتح الباب",
             "phone": "+2_01009633333"
-          },
-          {
-            "id": "12686808-c0af-40c4-a964-d1109bfb0881",
-            "start": "2026-10-21T13:00:00.000Z",
-            "end": "2026-10-21T14:00:00.000Z",
-            "status": "Completed",
-            "type": "جلسة علاج طبيعي",
-            "doctor": "Dr. Ahmed Ashraf",
-            "branch": "BODYFIX Center",
-            "patient": "سيف حمد شعبان طه",
-            "phone": "+2_01092868715"
-          },
-          {
-            "id": "23c685f6-c83b-4c8d-817c-b869a10e390a",
-            "start": "2026-10-21T12:00:00.000Z",
-            "end": "2026-10-21T13:00:00.000Z",
-            "status": "Completed",
-            "type": "جلسة علاج طبيعي",
-            "doctor": "Dr. Ahmed Ashraf",
-            "branch": "BODYFIX Center",
-            "patient": "ايهاب عبد الخالق حسين حافظ",
-            "phone": "+2_01091909276"
           }
         ]
       },
@@ -53369,6 +53350,17 @@
             "branch": "BODYFIX Center",
             "patient": "رؤى محمود شعبان جابر",
             "phone": "+2_01020302332"
+          },
+          {
+            "id": "16bd2796-7378-42e0-9d62-f9e68ec4dd8f",
+            "start": "2027-01-05T15:00:00.000Z",
+            "end": "2027-01-05T15:15:00.000Z",
+            "status": "Open",
+            "type": "متابعة تغذيه",
+            "doctor": "Dr. Alaa Harfoush",
+            "branch": "BODYFIX Center",
+            "patient": "تريزة بشاي جرجس لقي",
+            "phone": "+20_1224799510"
           },
           {
             "id": "77481a96-5e0f-46b5-b829-385794da3543",
@@ -54356,6 +54348,17 @@
             "phone": "+2_01141788958"
           },
           {
+            "id": "f6bc918d-24be-4c2b-8858-1f40ae4f81df",
+            "start": "2026-12-30T12:45:00.000Z",
+            "end": "2026-12-30T13:00:00.000Z",
+            "status": "Open",
+            "type": "متابعة تغذيه",
+            "doctor": "Dr. Alaa Harfoush",
+            "branch": "BODYFIX Center",
+            "patient": "فايزه حسن حسن منصور",
+            "phone": "+2_01129749324"
+          },
+          {
             "id": "e9b17924-dc91-4d6c-94de-a475945b2c6b",
             "start": "2026-12-30T12:45:00.000Z",
             "end": "2026-12-30T13:00:00.000Z",
@@ -54389,6 +54392,17 @@
             "phone": "+2_01129749324"
           },
           {
+            "id": "56f37bf1-5867-4086-83ec-9043f2d75725",
+            "start": "2026-12-30T12:00:00.000Z",
+            "end": "2026-12-30T12:15:00.000Z",
+            "status": "Open",
+            "type": "متابعة تغذيه",
+            "doctor": "Dr. Alaa Harfoush",
+            "branch": "BODYFIX Center",
+            "patient": "داليا مجدي فؤاد عيد",
+            "phone": "+2_01092391321"
+          },
+          {
             "id": "31d4090d-0065-4179-981a-8cc37ae3bb56",
             "start": "2026-12-30T12:00:00.000Z",
             "end": "2026-12-30T12:15:00.000Z",
@@ -54400,20 +54414,9 @@
             "phone": "+2_01021221995"
           },
           {
-            "id": "56f37bf1-5867-4086-83ec-9043f2d75725",
-            "start": "2026-12-30T11:30:00.000Z",
-            "end": "2026-12-30T11:45:00.000Z",
-            "status": "Open",
-            "type": "متابعة تغذيه",
-            "doctor": "Dr. Alaa Harfoush",
-            "branch": "BODYFIX Center",
-            "patient": "داليا مجدي فؤاد عيد",
-            "phone": "+2_01092391321"
-          },
-          {
             "id": "51b5f896-b051-4e8c-a297-0730f23802f1",
-            "start": "2026-12-30T11:30:00.000Z",
-            "end": "2026-12-30T11:45:00.000Z",
+            "start": "2026-12-30T11:45:00.000Z",
+            "end": "2026-12-30T12:00:00.000Z",
             "status": "Open",
             "type": "حقن مونجارو",
             "doctor": "Dr. Alaa Harfoush",
@@ -54423,8 +54426,8 @@
           },
           {
             "id": "46373854-dbb3-4110-b3c7-40acec643e8f",
-            "start": "2026-12-30T11:15:00.000Z",
-            "end": "2026-12-30T11:30:00.000Z",
+            "start": "2026-12-30T11:30:00.000Z",
+            "end": "2026-12-30T11:45:00.000Z",
             "status": "Waiting List",
             "type": "متابعة تغذيه",
             "doctor": "Dr. Alaa Harfoush",
@@ -54434,7 +54437,7 @@
           },
           {
             "id": "b52e06f8-b161-4305-a5d9-56476ad9accf",
-            "start": "2026-12-30T11:00:00.000Z",
+            "start": "2026-12-30T11:15:00.000Z",
             "end": "2026-12-30T11:30:00.000Z",
             "status": "Open",
             "type": "حقن مونجارو",
@@ -54458,7 +54461,7 @@
             "id": "c6b482d6-bb35-47d2-9065-47fdc5637339",
             "start": "2026-12-30T10:45:00.000Z",
             "end": "2026-12-30T11:00:00.000Z",
-            "status": "Open",
+            "status": "Confirmed",
             "type": "متابعة تغذيه",
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
@@ -54469,7 +54472,7 @@
             "id": "bf87e393-8f3c-4536-ae3a-6dfd5ffe4b72",
             "start": "2026-12-30T10:30:00.000Z",
             "end": "2026-12-30T10:45:00.000Z",
-            "status": "Open",
+            "status": "Confirmed",
             "type": "متابعة تغذيه",
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
@@ -54480,7 +54483,7 @@
             "id": "fa1683b0-020e-474c-bba4-294f315e2eb9",
             "start": "2026-12-30T10:15:00.000Z",
             "end": "2026-12-30T10:30:00.000Z",
-            "status": "Open",
+            "status": "Confirmed",
             "type": "متابعة تغذيه",
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
@@ -54489,25 +54492,14 @@
           },
           {
             "id": "40b10a89-6cc5-4657-964e-6f69a4f8e02a",
-            "start": "2026-12-30T10:15:00.000Z",
-            "end": "2026-12-30T10:30:00.000Z",
-            "status": "Open",
+            "start": "2026-12-30T10:00:00.000Z",
+            "end": "2026-12-30T10:15:00.000Z",
+            "status": "Confirmed",
             "type": "متابعة تغذيه",
             "doctor": "Dr. Alaa Harfoush",
             "branch": "BODYFIX Center",
             "patient": "رضوي محمود محمد عماره",
             "phone": "+2_01113231985"
-          },
-          {
-            "id": "16bd2796-7378-42e0-9d62-f9e68ec4dd8f",
-            "start": "2026-12-30T10:00:00.000Z",
-            "end": "2026-12-30T10:15:00.000Z",
-            "status": "Open",
-            "type": "متابعة تغذيه",
-            "doctor": "Dr. Alaa Harfoush",
-            "branch": "BODYFIX Center",
-            "patient": "تريزة بشاي جرجس لقي",
-            "phone": "+20_1224799510"
           },
           {
             "id": "978b03d7-3b75-4102-9b97-cbdb2495e7b9",
@@ -56298,17 +56290,6 @@
             "patient": "دينا وائل عبدالنبى حماد",
             "phone": "+2_01140179272",
             "note": "تلت ساعه"
-          },
-          {
-            "id": "e7b480d2-a371-4b41-ba0c-cfebf07774a6",
-            "start": "2026-12-22T16:45:00.000Z",
-            "end": "2026-12-22T17:00:00.000Z",
-            "status": "Canceled",
-            "type": "متابعة تغذيه",
-            "doctor": "Dr. Alaa Harfoush",
-            "branch": "BODYFIX Center",
-            "patient": "امنه عثمان حاج ادريس",
-            "phone": "+2_01210408824"
           }
         ]
       },
@@ -59624,7 +59605,7 @@
         ]
       },
       "Dr. Sara Hussein": {
-        "total": 741,
+        "total": 740,
         "appointments": [
           {
             "id": "751498db-bdf3-49bc-a0ff-da5c47a0779a",
@@ -77935,7 +77916,7 @@
         ]
       },
       "Follow up": {
-        "total": 4179,
+        "total": 4177,
         "appointments": [
           {
             "id": "b6ecb335-73a9-44ae-bc84-5f1d51abff83",
@@ -81407,8 +81388,8 @@
           {
             "id": "f065e0f8-3feb-4dff-bb93-a9b17a44f0e5",
             "start": "2026-12-30T19:00:00.000Z",
-            "end": "2026-12-30T19:30:00.000Z",
-            "status": "Waiting List",
+            "end": "2026-12-30T20:00:00.000Z",
+            "status": "Open",
             "type": "جلسة علاج طبيعي",
             "doctor": "Gomaa Mohammad",
             "branch": "BODYFIX Center",
@@ -84642,7 +84623,7 @@
         ]
       },
       "Hazem Ibrahim": {
-        "total": 366,
+        "total": 365,
         "appointments": [
           {
             "id": "18e0e285-b226-40a0-8c08-a065a2770cd3",
@@ -84700,26 +84681,15 @@
             "phone": "+2_01552998035"
           },
           {
-            "id": "f5e9d233-28df-4f8c-9733-b3438b395925",
-            "start": "2026-12-30T17:00:00.000Z",
-            "end": "2026-12-30T18:30:00.000Z",
+            "id": "e2fb945c-6778-4ae3-9df7-3a355a220e71",
+            "start": "2026-12-30T16:00:00.000Z",
+            "end": "2026-12-30T17:00:00.000Z",
             "status": "Open",
             "type": "جلسة علاج طبيعي",
             "doctor": "Hazem Ibrahim",
             "branch": "BODYFIX Center",
-            "patient": "انس اشرف زكي مرسي",
-            "phone": "+2_01142141168"
-          },
-          {
-            "id": "094bf8d5-60c4-43b9-9d46-1b49a6126ae0",
-            "start": "2026-12-30T13:00:00.000Z",
-            "end": "2026-12-30T14:00:00.000Z",
-            "status": "Open",
-            "type": "جلسة علاج طبيعي",
-            "doctor": "Hazem Ibrahim",
-            "branch": "BODYFIX Center",
-            "patient": "احمد صلاح طه فتح الباب",
-            "phone": "+2_01009633333"
+            "patient": "عبد الرحيم ابراهيم محمد غالب",
+            "phone": "+2_01132912967"
           },
           {
             "id": "0b57b285-f1f9-46ff-9fec-ef63f639879c",
@@ -87947,11 +87917,22 @@
             "branch": "BODYFIX Center",
             "patient": "سعيد عبد القادر سلمان سعيد",
             "phone": "+2_01042928145"
+          },
+          {
+            "id": "889bd42c-6ddd-4ede-a18e-eaef8533a65b",
+            "start": "2026-09-28T16:00:00.000Z",
+            "end": "2026-09-28T17:00:00.000Z",
+            "status": "Completed",
+            "type": "جلسة علاج طبيعي",
+            "doctor": "Hazem Ibrahim",
+            "branch": "BODYFIX Center",
+            "patient": "مبارك صالح محمد صالح",
+            "phone": "+2_01015889068"
           }
         ]
       },
       "Hisham": {
-        "total": 322,
+        "total": 320,
         "appointments": [
           {
             "id": "87e4c326-f999-4218-9bdb-436d804076a2",
@@ -91743,7 +91724,7 @@
             "id": "b94d1def-82c9-41c0-8645-4a1c5aabca4b",
             "start": "2026-12-29T12:00:00.000Z",
             "end": "2026-12-29T13:30:00.000Z",
-            "status": "Confirmed",
+            "status": "Checked In",
             "type": "جلسة علاج طبيعي",
             "doctor": "Ibrahim",
             "branch": "BODYFIX Center",
@@ -94589,7 +94570,7 @@
         ]
       },
       "Mahmoud El Kashef": {
-        "total": 955,
+        "total": 958,
         "appointments": [
           {
             "id": "5666857f-5219-41a3-8c50-0a9f05caf7b8",
@@ -95076,6 +95057,28 @@
             "phone": "+2_01152523128"
           },
           {
+            "id": "810fa23c-a38f-4f80-be97-1cae0e180364",
+            "start": "2026-12-30T15:00:00.000Z",
+            "end": "2026-12-30T15:15:00.000Z",
+            "status": "Open",
+            "type": "تقييم الجلسه الأخيره",
+            "doctor": "Mahmoud El Kashef",
+            "branch": "FIX ZONE",
+            "patient": "عارف انور نور محمد",
+            "phone": "+2_01038762871"
+          },
+          {
+            "id": "be9b181d-ca99-4822-8cb7-a88df7d9540f",
+            "start": "2026-12-30T14:30:00.000Z",
+            "end": "2026-12-30T14:45:00.000Z",
+            "status": "Open",
+            "type": "تقييم الجلسه الأخيره",
+            "doctor": "Mahmoud El Kashef",
+            "branch": "FIX ZONE",
+            "patient": "مدين عادل شاعر العبسي",
+            "phone": "+60_186655713"
+          },
+          {
             "id": "4cd5d0ac-0ad2-4f7d-831d-ec5abf832eac",
             "start": "2026-12-30T14:30:00.000Z",
             "end": "2026-12-30T14:45:00.000Z",
@@ -95096,6 +95099,17 @@
             "branch": "FIX ZONE",
             "patient": "احمد عيسي عبده ابراهيم",
             "phone": "+2_01014499565"
+          },
+          {
+            "id": "9b10c271-5ff4-4f69-b6de-b5efa0cfeee9",
+            "start": "2026-12-30T13:30:00.000Z",
+            "end": "2026-12-30T15:00:00.000Z",
+            "status": "Open",
+            "type": "جلسة علاج طبيعي",
+            "doctor": "Mahmoud El Kashef",
+            "branch": "FIX ZONE",
+            "patient": "عارف انور نور محمد",
+            "phone": "+2_01038762871"
           },
           {
             "id": "73bd611b-30a1-4128-a4ef-c8954fc728cd",
@@ -97884,44 +97898,11 @@
             "branch": "FIX ZONE",
             "patient": "طلال محمد مصلح على",
             "phone": "+967_772068596"
-          },
-          {
-            "id": "4516fee7-40a2-4185-9071-00a4e13aece8",
-            "start": "2026-12-02T19:15:00.000Z",
-            "end": "2026-12-02T19:30:00.000Z",
-            "status": "Canceled",
-            "type": "تقييم الجلسه الأخيره",
-            "doctor": "Mahmoud El Kashef",
-            "branch": "FIX ZONE",
-            "patient": "محمد عز الدين محمد محمد",
-            "phone": "+2_  01119873530"
-          },
-          {
-            "id": "b8031c38-e582-4163-addc-5b82736a4d04",
-            "start": "2026-12-02T19:00:00.000Z",
-            "end": "2026-12-02T20:00:00.000Z",
-            "status": "Canceled",
-            "type": "جلسة علاج طبيعي",
-            "doctor": "Mahmoud El Kashef",
-            "branch": "FIX ZONE",
-            "patient": "محمد ممدوح محمود الاجهوري",
-            "phone": "+2_01220435384"
-          },
-          {
-            "id": "8d504089-b4de-4fc0-9ce4-adfea6f8cd9b",
-            "start": "2026-12-02T19:00:00.000Z",
-            "end": "2026-12-02T19:15:00.000Z",
-            "status": "Completed",
-            "type": "اعادة تقييم",
-            "doctor": "Mahmoud El Kashef",
-            "branch": "FIX ZONE",
-            "patient": "سميره راشد محمد ثابت",
-            "phone": "+967_733826643"
           }
         ]
       },
       "Malak Ashour": {
-        "total": 606,
+        "total": 604,
         "appointments": [
           {
             "id": "0e6d3ea8-0dd5-456d-a0db-03ea7fa0dd28",
@@ -102991,7 +102972,7 @@
             "id": "f6d94982-9763-46f1-85f4-7dd55ea9c4e0",
             "start": "2026-12-29T12:00:00.000Z",
             "end": "2026-12-29T13:00:00.000Z",
-            "status": "Checked In",
+            "status": "In Progress",
             "type": "جلسة علاج طبيعي",
             "doctor": "Mohamed Lashin",
             "branch": "BODYFIX Center",
@@ -106131,7 +106112,7 @@
             "id": "6123a587-aa48-4ef3-96f7-b1446ef9ebd9",
             "start": "2026-12-29T12:00:00.000Z",
             "end": "2026-12-29T13:00:00.000Z",
-            "status": "Checked In",
+            "status": "In Progress",
             "type": "جلسة علاج طبيعي",
             "doctor": "Mohammad Alaa",
             "branch": "BODYFIX Center",
@@ -109225,7 +109206,7 @@
             "id": "696a0497-785a-40b8-94cd-acc80d4aff3e",
             "start": "2026-12-29T12:00:00.000Z",
             "end": "2026-12-29T13:30:00.000Z",
-            "status": "Checked In",
+            "status": "In Progress",
             "type": "جلسة علاج طبيعي",
             "doctor": "Mohammad Osama",
             "branch": "FIX ZONE",
@@ -119088,7 +119069,7 @@
             "id": "e3d6d1da-f61f-4aba-84b0-217109829f24",
             "start": "2026-12-29T12:00:00.000Z",
             "end": "2026-12-29T13:00:00.000Z",
-            "status": "Checked In",
+            "status": "In Progress",
             "type": "جلسة علاج طبيعي",
             "doctor": "Rawan Yasser",
             "branch": "BODYFIX Center",
@@ -119100,7 +119081,7 @@
             "id": "6b20e8ee-3ac6-43e9-8083-4ecb7d76d3a6",
             "start": "2026-12-29T11:00:00.000Z",
             "end": "2026-12-29T12:30:00.000Z",
-            "status": "In Progress",
+            "status": "Completed",
             "type": "جلسة علاج طبيعي",
             "doctor": "Rawan Yasser",
             "branch": "BODYFIX Center",
@@ -122133,6 +122114,18 @@
             "phone": "+2_01099741825"
           },
           {
+            "id": "c14be0da-321a-4035-91cc-3d762e8582e3",
+            "start": "2027-01-03T17:00:00.000Z",
+            "end": "2027-01-03T18:00:00.000Z",
+            "status": "Waiting List",
+            "type": "ج ريكفري",
+            "doctor": "Roba",
+            "branch": "BODYFIX Center",
+            "patient": "امنية عاطف عبد الحميد حسن",
+            "phone": "+2_01154774439",
+            "note": "عايزه موعد ريكفري مع روبي"
+          },
+          {
             "id": "3caae1bd-6454-49fb-a6b4-8ced2c61a60d",
             "start": "2027-01-03T16:00:00.000Z",
             "end": "2027-01-03T17:00:00.000Z",
@@ -122224,7 +122217,7 @@
             "id": "4f8542e2-4509-4f41-8b89-49f87e93afa3",
             "start": "2026-12-29T17:00:00.000Z",
             "end": "2026-12-29T18:00:00.000Z",
-            "status": "Confirmed",
+            "status": "Canceled",
             "type": "ج ريكفري",
             "doctor": "Roba",
             "branch": "BODYFIX Center",
@@ -122280,7 +122273,7 @@
             "id": "cad7d7a7-74f2-4e72-b864-749e1d3a5aef",
             "start": "2026-12-29T12:00:00.000Z",
             "end": "2026-12-29T13:00:00.000Z",
-            "status": "Checked In",
+            "status": "In Progress",
             "type": "جلسة علاج طبيعي",
             "doctor": "Roba",
             "branch": "BODYFIX Center",
@@ -125318,22 +125311,11 @@
             "branch": "BODYFIX Center",
             "patient": "ماجده صلاح مصطفى مرعي",
             "phone": "+2_01099460115"
-          },
-          {
-            "id": "1adff5c8-c9af-4d01-9a0d-1c85577ce34c",
-            "start": "2026-10-13T14:00:00.000Z",
-            "end": "2026-10-13T15:00:00.000Z",
-            "status": "Completed",
-            "type": "جلسة علاج طبيعي",
-            "doctor": "Roba",
-            "branch": "BODYFIX Center",
-            "patient": "فتحيه عبد الحكيم محمد ابراهيم",
-            "phone": "+2_01096526262"
           }
         ]
       },
       "Sarah Ahmad": {
-        "total": 388,
+        "total": 387,
         "appointments": [
           {
             "id": "27db3c62-d585-465d-9498-0fa4bf4de78a",
@@ -130733,7 +130715,7 @@
         ]
       },
       "Sayed Galal": {
-        "total": 399,
+        "total": 403,
         "appointments": [
           {
             "id": "33fd050f-c4a1-4b32-a858-c9b5f107a9f8",
@@ -130879,6 +130861,17 @@
             "phone": "+966_544968062"
           },
           {
+            "id": "5b46e251-af59-409c-a30b-462e0037d640",
+            "start": "2026-12-30T18:00:00.000Z",
+            "end": "2026-12-30T19:00:00.000Z",
+            "status": "Open",
+            "type": "جلسة علاج طبيعي",
+            "doctor": "Sayed Galal",
+            "branch": "BODYFIX Center",
+            "patient": "خالد صالح علي العزب",
+            "phone": "+2_01037444283"
+          },
+          {
             "id": "24b3f82f-521f-4cb0-92f9-2b04205dc300",
             "start": "2026-12-30T17:00:00.000Z",
             "end": "2026-12-30T18:30:00.000Z",
@@ -130888,6 +130881,17 @@
             "branch": "BODYFIX Center",
             "patient": "عايش قاسم عبد الله يافعي",
             "phone": "+1_7082628530"
+          },
+          {
+            "id": "9efd15e4-58aa-494b-ab3e-7acadfeba9cb",
+            "start": "2026-12-30T16:00:00.000Z",
+            "end": "2026-12-30T17:00:00.000Z",
+            "status": "Open",
+            "type": "جلسة علاج طبيعي",
+            "doctor": "Sayed Galal",
+            "branch": "BODYFIX Center",
+            "patient": "ايمن فؤاد محمد توفيق",
+            "phone": "+2_01007722225"
           },
           {
             "id": "23f04b7c-6d7f-44bf-ad75-10a990bc3d2a",
@@ -130910,6 +130914,28 @@
             "branch": "BODYFIX Center",
             "patient": "فضل عدوي محمد احمد",
             "phone": "+966_544968062"
+          },
+          {
+            "id": "2c3db435-a904-4e6b-ba98-93444e286f2f",
+            "start": "2026-12-30T13:00:00.000Z",
+            "end": "2026-12-30T14:00:00.000Z",
+            "status": "Open",
+            "type": "جلسة علاج طبيعي",
+            "doctor": "Sayed Galal",
+            "branch": "BODYFIX Center",
+            "patient": "يحى محمد عبد الرب يحى",
+            "phone": "+2_01008647807"
+          },
+          {
+            "id": "b7840a2a-1d85-4635-a1c0-e72b581484de",
+            "start": "2026-12-30T12:00:00.000Z",
+            "end": "2026-12-30T13:00:00.000Z",
+            "status": "Open",
+            "type": "جلسة علاج طبيعي",
+            "doctor": "Sayed Galal",
+            "branch": "BODYFIX Center",
+            "patient": "محضار صالح عوض عبيد",
+            "phone": "+20_1044767348"
           },
           {
             "id": "edb503e9-1d5d-4f26-975e-24bcf905a525",
@@ -134001,50 +134027,6 @@
             "branch": "BODYFIX Center",
             "patient": "محمد عدنان فاضل احمد",
             "phone": "+967_778272379"
-          },
-          {
-            "id": "97893483-3fe3-4b20-b311-f68e51a8c79d",
-            "start": "2026-10-12T14:00:00.000Z",
-            "end": "2026-10-12T15:30:00.000Z",
-            "status": "Completed",
-            "type": "جلسة علاج طبيعي",
-            "doctor": "Sayed Galal",
-            "branch": "BODYFIX Center",
-            "patient": "قائد حيدره قاسم شيخ",
-            "phone": "+967_782897423"
-          },
-          {
-            "id": "6f84372f-98e0-4de2-8521-f1705abd4eb0",
-            "start": "2026-10-12T13:00:00.000Z",
-            "end": "2026-10-12T14:00:00.000Z",
-            "status": "Completed",
-            "type": "جلسة علاج طبيعي",
-            "doctor": "Sayed Galal",
-            "branch": "BODYFIX Center",
-            "patient": "علي احمد حسن الانسي",
-            "phone": "+2_01004459815"
-          },
-          {
-            "id": "1fbd3d48-ef05-41c8-acd6-0a1ff5842422",
-            "start": "2026-10-12T12:00:00.000Z",
-            "end": "2026-10-12T13:00:00.000Z",
-            "status": "Waiting List",
-            "type": "ج ريكفري",
-            "doctor": "Sayed Galal",
-            "branch": "BODYFIX Center",
-            "patient": "فؤاد نادر فؤاد فايد",
-            "phone": "+2_01017717161"
-          },
-          {
-            "id": "0db5990a-af21-413f-aa1b-bf049b575962",
-            "start": "2026-10-10T15:00:00.000Z",
-            "end": "2026-10-10T16:30:00.000Z",
-            "status": "Waiting List",
-            "type": "جلسة علاج طبيعي",
-            "doctor": "Sayed Galal",
-            "branch": "BODYFIX Center",
-            "patient": "عمار ياسر محمد احمد",
-            "phone": "+967_778904176"
           }
         ]
       },
@@ -136016,7 +135998,7 @@
     },
     "by_branch": {
       "BODYFIX Center": {
-        "total": 19621,
+        "total": 19623,
         "appointments": [
           {
             "id": "b6ecb335-73a9-44ae-bc84-5f1d51abff83",
@@ -139334,7 +139316,7 @@
         ]
       },
       "FIX ZONE": {
-        "total": 3379,
+        "total": 3377,
         "appointments": [
           {
             "id": "b2199645-fdf4-49da-ba03-982241683e55",
@@ -141034,6 +141016,17 @@
             "phone": "+2_01152523128"
           },
           {
+            "id": "810fa23c-a38f-4f80-be97-1cae0e180364",
+            "start": "2026-12-30T15:00:00.000Z",
+            "end": "2026-12-30T15:15:00.000Z",
+            "status": "Open",
+            "type": "تقييم الجلسه الأخيره",
+            "doctor": "Mahmoud El Kashef",
+            "branch": "FIX ZONE",
+            "patient": "عارف انور نور محمد",
+            "phone": "+2_01038762871"
+          },
+          {
             "id": "5928717e-8e2d-4596-bb51-d83fba8f9c20",
             "start": "2026-12-30T15:00:00.000Z",
             "end": "2026-12-30T16:30:00.000Z",
@@ -141054,6 +141047,17 @@
             "branch": "FIX ZONE",
             "patient": "رحمة محسن سعد العرقبان",
             "phone": "+2_01508774741"
+          },
+          {
+            "id": "be9b181d-ca99-4822-8cb7-a88df7d9540f",
+            "start": "2026-12-30T14:30:00.000Z",
+            "end": "2026-12-30T14:45:00.000Z",
+            "status": "Open",
+            "type": "تقييم الجلسه الأخيره",
+            "doctor": "Mahmoud El Kashef",
+            "branch": "FIX ZONE",
+            "patient": "مدين عادل شاعر العبسي",
+            "phone": "+60_186655713"
           },
           {
             "id": "4cd5d0ac-0ad2-4f7d-831d-ec5abf832eac",
@@ -141098,6 +141102,17 @@
             "branch": "FIX ZONE",
             "patient": "احمد عيسي عبده ابراهيم",
             "phone": "+2_01014499565"
+          },
+          {
+            "id": "9b10c271-5ff4-4f69-b6de-b5efa0cfeee9",
+            "start": "2026-12-30T13:30:00.000Z",
+            "end": "2026-12-30T15:00:00.000Z",
+            "status": "Open",
+            "type": "جلسة علاج طبيعي",
+            "doctor": "Mahmoud El Kashef",
+            "branch": "FIX ZONE",
+            "patient": "عارف انور نور محمد",
+            "phone": "+2_01038762871"
           },
           {
             "id": "d1948351-95e1-4b5d-a075-36f03f4bae4e",
@@ -141641,7 +141656,7 @@
             "id": "783b6a2c-8e14-4ee7-bc55-36daf01054ca",
             "start": "2026-12-29T12:00:00.000Z",
             "end": "2026-12-29T13:30:00.000Z",
-            "status": "Delayed",
+            "status": "Checked In",
             "type": "جلسة علاج طبيعي",
             "doctor": "Abeer",
             "branch": "FIX ZONE",
@@ -141653,7 +141668,7 @@
             "id": "696a0497-785a-40b8-94cd-acc80d4aff3e",
             "start": "2026-12-29T12:00:00.000Z",
             "end": "2026-12-29T13:30:00.000Z",
-            "status": "Checked In",
+            "status": "In Progress",
             "type": "جلسة علاج طبيعي",
             "doctor": "Mohammad Osama",
             "branch": "FIX ZONE",
@@ -142666,42 +142681,6 @@
             "branch": "FIX ZONE",
             "patient": "انيسة عبده محمد غانم",
             "phone": "+2_01038491757"
-          },
-          {
-            "id": "87a2caba-c5ff-439a-8e44-8d073764ddaa",
-            "start": "2026-12-27T14:00:00.000Z",
-            "end": "2026-12-27T14:30:00.000Z",
-            "status": "Completed",
-            "type": "منقطع نهائي",
-            "doctor": "Follow up",
-            "branch": "FIX ZONE",
-            "patient": "خالد علاد الدين سيد",
-            "phone": "+2_01271822010",
-            "note": "10:17am مبيردش\n12:35قال انه مش محتاج جلسات"
-          },
-          {
-            "id": "29f3d00b-8a1c-4c8b-a1c0-731d74e53e0c",
-            "start": "2026-12-27T14:00:00.000Z",
-            "end": "2026-12-27T14:30:00.000Z",
-            "status": "Completed",
-            "type": "متابعه",
-            "doctor": "Follow up",
-            "branch": "FIX ZONE",
-            "patient": "محمود عبد المجيد عبد المجيد علي",
-            "phone": "+2_01122214804",
-            "note": "10:16am  مبيردش\n12:34 مبيردش//3:12 مبيردش//قال انه عنده مشكلة الايام دي ولما يخلص يبقي يكلمنا"
-          },
-          {
-            "id": "fa78c28d-f51b-4eec-8e85-001a322c2bec",
-            "start": "2026-12-27T13:30:00.000Z",
-            "end": "2026-12-27T15:00:00.000Z",
-            "status": "Completed",
-            "type": "جلسة علاج طبيعي",
-            "doctor": "Mohammad Osama",
-            "branch": "FIX ZONE",
-            "patient": "عمر عبده ابراهيم حسين",
-            "phone": "+967_784336920",
-            "note": "عمر عايز ميعاد بدري عشان رايح المطار الساعة 7"
           }
         ]
       }
@@ -143131,11 +143110,11 @@
         }
       },
       "2027-01-05": {
-        "total": 70,
+        "total": 71,
         "doctors": {
           "Follow up": 13,
           "Mohamed Lashin": 3,
-          "Dr. Alaa Harfoush": 24,
+          "Dr. Alaa Harfoush": 25,
           "Dr. Mohammad Reda": 3,
           "Nourhan Shaker": 3,
           "Mahmoud El Kashef": 2,
@@ -143183,7 +143162,7 @@
         }
       },
       "2027-01-03": {
-        "total": 81,
+        "total": 82,
         "doctors": {
           "Follow up": 8,
           "Dr. Alaa Harfoush": 24,
@@ -143195,10 +143174,10 @@
           "Hisham": 2,
           "Nourhan Shaker": 3,
           "Mahmoud El Kashef": 4,
+          "Roba": 4,
           "Amal Hussein": 1,
           "Dr. Ahmad Ibrahim": 1,
           "Abeer": 4,
-          "Roba": 3,
           "Mohammad Osama": 3,
           "Sarah Ahmad": 3,
           "Rawan Yasser": 3,
@@ -143242,7 +143221,7 @@
         }
       },
       "2026-12-31": {
-        "total": 120,
+        "total": 121,
         "doctors": {
           "Follow up": 22,
           "Mohamed Lashin": 5,
@@ -143255,6 +143234,7 @@
           "Hisham": 2,
           "Ibrahim": 5,
           "Sarah Ahmad": 4,
+          "Dr Amgad Khedr": 1,
           "Dr. Sara Hussein": 5,
           "Mohammad Osama": 4,
           "Amal Hussein": 2,
@@ -143266,29 +143246,29 @@
         }
       },
       "2026-12-30": {
-        "total": 181,
+        "total": 196,
         "doctors": {
           "Follow up": 57,
           "Rawan Wessam": 4,
           "Gomaa Mohammad": 6,
-          "Ahmad Abdelazim": 1,
+          "Dr. Ahmad Mokhtar": 5,
+          "Ahmad Abdelazim": 5,
           "Fatma Mahmoud": 6,
           "Dina Ahmad": 4,
           "Fares": 8,
           "Youssef Mohammad": 3,
-          "Mahmoud El Kashef": 11,
+          "Mahmoud El Kashef": 14,
           "Dr. Yasmin Sakr": 5,
           "Rawan Yasser": 5,
-          "Dr. Ahmad Mokhtar": 3,
+          "Sayed Galal": 7,
           "Mohamed Lashin": 1,
           "Sarah Nady": 3,
           "Dr. Alaa Harfoush": 28,
-          "Hazem Ibrahim": 3,
           "Dr. Yasmin Mohamad": 3,
           "Doaa Tarek": 7,
-          "Sayed Galal": 3,
-          "Dr. Adel Ashraf": 4,
-          "Dr. Ahmed Ashraf": 5,
+          "Hazem Ibrahim": 2,
+          "Dr. Adel Ashraf": 5,
+          "Dr. Ahmed Ashraf": 7,
           "Abeer": 3,
           "Dr. Sara Hussein": 4,
           "Malak Ashour": 1,
@@ -143297,12 +143277,12 @@
         }
       },
       "2026-12-29": {
-        "total": 233,
+        "total": 235,
         "doctors": {
           "Follow up": 55,
           "Dr. Alaa Harfoush": 29,
           "Mohamed Lashin": 8,
-          "Dr Amgad Khedr": 30,
+          "Dr Amgad Khedr": 32,
           "Mahmoud El Kashef": 19,
           "Hisham": 5,
           "Dr. Mohammad Reda": 7,
@@ -144341,29 +144321,29 @@
       }
     },
     "by_type": {
-      "جلسة علاج طبيعي": 10833,
-      "متابعه": 2207,
-      "متابعة تغذيه": 1860,
-      "اعادة تقييم": 1245,
-      "متابعه انقطاع": 1204,
-      "تقييم الجلسه الأخيره": 896,
+      "جلسة علاج طبيعي": 10838,
+      "متابعه": 2206,
+      "متابعة تغذيه": 1861,
+      "اعادة تقييم": 1244,
+      "متابعه انقطاع": 1203,
+      "تقييم الجلسه الأخيره": 900,
       "منقطع نهائي": 748,
-      "كشف علاج طبيعي": 727,
+      "كشف علاج طبيعي": 723,
       "الغاء مفاجئ": 657,
-      "حقن مونجارو": 447,
+      "حقن مونجارو": 446,
       "موعد محجوز": 420,
       "جلسه منزليه": 227,
       "كشف تغذيه": 190,
-      "ج ريكفري": 143,
+      "ج ريكفري": 144,
       "ليزر": 114,
       "شوك ويف منطقه واحده": 113,
       "Cavitation": 113,
       "ماجنتك": 112,
       "متابعة تغذيه اونلاين": 110,
-      "RF": 88,
-      "أجهزه": 80,
+      "RF": 87,
+      "أجهزه": 79,
       "تقرير بالحاله": 70,
-      "استرداد": 65,
+      "استرداد": 64,
       "Cryo-blade": 64,
       "تيكار": 55,
       "حقن ميزوثيرابي": 52,
@@ -144379,16 +144359,16 @@
       "تصوير": 1
     },
     "by_status": {
-      "Completed": 15150,
-      "Canceled": 3946,
-      "No Show": 1620,
-      "Waiting List": 884,
-      "Open": 747,
+      "Completed": 15138,
+      "Canceled": 3942,
+      "No Show": 1619,
+      "Waiting List": 883,
+      "Open": 758,
       "Note": 439,
-      "Confirmed": 198,
-      "Checked In": 10,
-      "In Progress": 4,
-      "Delayed": 2
+      "Confirmed": 204,
+      "In Progress": 9,
+      "Checked In": 7,
+      "Delayed": 1
     },
     "today_date": "2026-12-29",
     "today_appointments": [
@@ -145468,6 +145448,17 @@
         "note": "عايز يعمل جلسات بعد شهر"
       },
       {
+        "id": "6fbba460-16c1-475b-925e-27a6b692c291",
+        "start": "2026-12-29T17:00:00.000Z",
+        "end": "2026-12-29T17:15:00.000Z",
+        "status": "Confirmed",
+        "type": "تقييم الجلسه الأخيره",
+        "doctor": "Dr Amgad Khedr",
+        "branch": "BODYFIX Center",
+        "patient": "الواثق بالله احمد محمد",
+        "phone": "+20_1515230148"
+      },
+      {
         "id": "661b9d23-f606-4314-b113-4d8796f8a67b",
         "start": "2026-12-29T17:00:00.000Z",
         "end": "2026-12-29T17:30:00.000Z",
@@ -145482,7 +145473,7 @@
         "id": "4f8542e2-4509-4f41-8b89-49f87e93afa3",
         "start": "2026-12-29T17:00:00.000Z",
         "end": "2026-12-29T18:00:00.000Z",
-        "status": "Confirmed",
+        "status": "Canceled",
         "type": "ج ريكفري",
         "doctor": "Roba",
         "branch": "BODYFIX Center",
@@ -145633,6 +145624,17 @@
         "branch": "BODYFIX Center",
         "patient": "عبد الرحيم ابراهيم محمد غالب",
         "phone": "+2_01132912967"
+      },
+      {
+        "id": "f78f02fe-676d-4a77-9c76-5f27003094bf",
+        "start": "2026-12-29T16:00:00.000Z",
+        "end": "2026-12-29T16:15:00.000Z",
+        "status": "Confirmed",
+        "type": "تقييم الجلسه الأخيره",
+        "doctor": "Dr Amgad Khedr",
+        "branch": "BODYFIX Center",
+        "patient": "وفاء احمد مصلح العصار",
+        "phone": "+2_01037444283"
       },
       {
         "id": "eaca3ecf-54f3-4f0d-9b2e-0ab2b378660f",
@@ -146744,7 +146746,7 @@
         "id": "f6d94982-9763-46f1-85f4-7dd55ea9c4e0",
         "start": "2026-12-29T12:00:00.000Z",
         "end": "2026-12-29T13:00:00.000Z",
-        "status": "Checked In",
+        "status": "In Progress",
         "type": "جلسة علاج طبيعي",
         "doctor": "Mohamed Lashin",
         "branch": "BODYFIX Center",
@@ -146756,7 +146758,7 @@
         "id": "f10a924e-26fb-49ad-9f02-55b973d8e04a",
         "start": "2026-12-29T12:00:00.000Z",
         "end": "2026-12-29T13:00:00.000Z",
-        "status": "Confirmed",
+        "status": "In Progress",
         "type": "جلسة علاج طبيعي",
         "doctor": "Dr. Ahmed Ashraf",
         "branch": "BODYFIX Center",
@@ -146780,7 +146782,7 @@
         "id": "e3d6d1da-f61f-4aba-84b0-217109829f24",
         "start": "2026-12-29T12:00:00.000Z",
         "end": "2026-12-29T13:00:00.000Z",
-        "status": "Checked In",
+        "status": "In Progress",
         "type": "جلسة علاج طبيعي",
         "doctor": "Rawan Yasser",
         "branch": "BODYFIX Center",
@@ -146826,7 +146828,7 @@
         "id": "cad7d7a7-74f2-4e72-b864-749e1d3a5aef",
         "start": "2026-12-29T12:00:00.000Z",
         "end": "2026-12-29T13:00:00.000Z",
-        "status": "Checked In",
+        "status": "In Progress",
         "type": "جلسة علاج طبيعي",
         "doctor": "Roba",
         "branch": "BODYFIX Center",
@@ -146837,7 +146839,7 @@
         "id": "b94d1def-82c9-41c0-8645-4a1c5aabca4b",
         "start": "2026-12-29T12:00:00.000Z",
         "end": "2026-12-29T13:30:00.000Z",
-        "status": "Confirmed",
+        "status": "Checked In",
         "type": "جلسة علاج طبيعي",
         "doctor": "Ibrahim",
         "branch": "BODYFIX Center",
@@ -146848,7 +146850,7 @@
         "id": "783b6a2c-8e14-4ee7-bc55-36daf01054ca",
         "start": "2026-12-29T12:00:00.000Z",
         "end": "2026-12-29T13:30:00.000Z",
-        "status": "Delayed",
+        "status": "Checked In",
         "type": "جلسة علاج طبيعي",
         "doctor": "Abeer",
         "branch": "FIX ZONE",
@@ -146871,7 +146873,7 @@
         "id": "696a0497-785a-40b8-94cd-acc80d4aff3e",
         "start": "2026-12-29T12:00:00.000Z",
         "end": "2026-12-29T13:30:00.000Z",
-        "status": "Checked In",
+        "status": "In Progress",
         "type": "جلسة علاج طبيعي",
         "doctor": "Mohammad Osama",
         "branch": "FIX ZONE",
@@ -146882,7 +146884,7 @@
         "id": "6123a587-aa48-4ef3-96f7-b1446ef9ebd9",
         "start": "2026-12-29T12:00:00.000Z",
         "end": "2026-12-29T13:00:00.000Z",
-        "status": "Checked In",
+        "status": "In Progress",
         "type": "جلسة علاج طبيعي",
         "doctor": "Mohammad Alaa",
         "branch": "BODYFIX Center",
@@ -146915,7 +146917,7 @@
         "id": "6b20e8ee-3ac6-43e9-8083-4ecb7d76d3a6",
         "start": "2026-12-29T11:00:00.000Z",
         "end": "2026-12-29T12:30:00.000Z",
-        "status": "In Progress",
+        "status": "Completed",
         "type": "جلسة علاج طبيعي",
         "doctor": "Rawan Yasser",
         "branch": "BODYFIX Center",

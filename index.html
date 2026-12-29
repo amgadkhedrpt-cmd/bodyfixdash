@@ -2768,7 +2768,7 @@ var ATT_QUARTER = 1;
 var ATT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz1IT5SQheUyc1OHYJW-MyA5ALGukul3guWqYSsNOcwjhZhVOFPng1fdfkkCE_yZYoy/exec';
 try{var _attInit=localStorage.getItem('attScriptUrl');if(_attInit)ATT_SCRIPT_URL=_attInit;}catch(e){}
 /* 📅 شيت حضور لكل سنة (ملف «متابعة الموظفين <سنة>») — 2026 = ATT_SCRIPT_URL. قرار أمجد 29/12 */
-var ATT_URLS = {2027:''};
+var ATT_URLS = {2027:'https://script.google.com/macros/s/AKfycbyQYv-hACKxIiNagnSdRa3ClgURHmgrkZHJdifR2zOFFtE-FevccYzhRurn7L3wZCCXKg/exec'};
 var ATT_YEAR = new Date().getFullYear();
 function attUrlFor(y){ y=+String(y||ATT_YEAR).slice(0,4); if(y<=2026) return ATT_SCRIPT_URL; var u=''; try{ u=localStorage.getItem('attUrl_'+y)||''; }catch(e){} return u||ATT_URLS[y]||''; }
 function attNoUrlMsg(y){ return '⚠️ شيت حضور '+y+' لسه مش مربوط بالداشبورد (محتاج لينك السكريبت بتاع ملف «متابعة الموظفين '+y+'»)'; }
@@ -2776,7 +2776,16 @@ function attNoUrlMsg(y){ return '⚠️ شيت حضور '+y+' لسه مش مرب
 function attMerge(q, y, obj){
   var cur=ATT_DATA[q]||(ATT_DATA[q]={}), pre=y+'-';
   Object.keys(cur).forEach(function(emp){ var e=cur[emp]; Object.keys(e).forEach(function(d){ if(d.indexOf(pre)===0) delete e[d]; }); });
-  Object.keys(obj||{}).forEach(function(emp){ var e=cur[emp]||(cur[emp]={}), n=obj[emp]||{}; Object.keys(n).forEach(function(d){ e[d]=n[d]; }); });
+  /* السكريبت بيدّي الأيام سنة «النهارده» مش سنة الملف (ملف 2027 رجّع 2026-01-02) → كل ملف = سنة واحدة، فالسنة = سنة الملف */
+  Object.keys(obj||{}).forEach(function(emp){ var e=cur[emp]||(cur[emp]={}), n=obj[emp]||{}; Object.keys(n).forEach(function(d){ e[/^\d{4}-/.test(d)?(y+d.slice(4)):d]=n[d]; }); });
+}
+/* الملحوظات جاية من الشيت بمفتاح «اسم|Sat Jan 02 2027 07:00:00 GMT…» → «اسم|2027-01-02» (عشان ساعات الإذن/الأوفر تايم تتقري) */
+function attNotesNorm(N){
+  var out={};
+  Object.keys(N||{}).forEach(function(k){ var i=k.lastIndexOf('|'), d=k.slice(i+1), key=k;
+    if(i>0 && !/^\d{4}-\d{2}-\d{2}$/.test(d)){ var t=new Date(d); if(!isNaN(t)) key=k.slice(0,i)+'|'+t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2); }
+    out[key]=N[k]; });
+  return out;
 }
 var ATT_LOADED = {};   /* 'سنة|ربع' اتحمّل */
 var ATT_QUARTERS = {
@@ -2916,7 +2925,7 @@ function fetchAttData(quarterOnly, yearOnly){
       delete window[cb];
       if(data&&data.ok&&data.attendance){
         Object.keys(data.attendance).forEach(function(k){ attMerge(k, FY, data.attendance[k]); ATT_LOADED[FY+'|'+k]=1; });
-        if(data.notes) Object.assign(ATT_NOTES, data.notes);
+        if(data.notes) Object.assign(ATT_NOTES, attNotesNorm(data.notes));
         setTimeout(function(){ try{ var tp=document.getElementById('tab-plan'); if(tp&&tp.classList.contains('active')) planRender(); }catch(e){} try{ var ap=document.getElementById('alerts-panel'); if(ap&&ap.offsetParent!==null) alertsRender(); }catch(e){} },300);
         /* قايمة كل الأسامي في كل ربع (حتى اللي مالهمش تسجيلات) — لو السكريبت بيبعتها */
         window.ATT_SCRIPT_REPLIED=true; window.ATT_SCRIPT_HAS_EMPS=!!data.employees; if(!data.employees){ try{ attLinksRender(); }catch(e){} }

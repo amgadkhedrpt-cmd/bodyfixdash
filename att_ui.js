@@ -42,7 +42,7 @@ function hrs(note){
 }
 function reason(note){
   return String(note||'').replace(/⏱\s*[\d.]+\s*س/g,'').replace(/\(?\s*(?:[–-]\s*)?(?:موافقة|بتعليمات|بقرار|من الداشبورد)[^)]*\)?/g,'')
-    .replace(/[–—-]\s*$/,'').replace(/\s+/g,' ').trim().slice(0,40);
+    .replace(/[–—-]\s*$/,'').replace(/^\s*[أإا]جاز[ةه]\s*[–—-]?\s*/,'').replace(/\s+/g,' ').trim().slice(0,40);
 }
 /* نوع القيد */
 function kind(c){ return c==='غ ط'?'abs':c==='غ ئ'?'sud':c==='غ ن'?'half':c==='ن'?'perm':/^ض/.test(c)?'ot':c==='ت'?'late':c==='خ'?'err':c?'unk':''; }

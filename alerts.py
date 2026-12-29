@@ -146,7 +146,10 @@ def _note_times(note):
 class _SD(date):
     """يوم جلسة + رقمها في اليوم — جلستين في يوم = مفتاحين (قرار أمجد 26/12: العد بالجلسات مش بالأيام).
     بيتقارن زي التاريخ العادي مع أي date، وبين بعض بالتاريخ ثم الترتيب."""
-    def __new__(cls, d, k=0):
+    def __new__(cls, d, k=0, *rest):
+        # date بيعمل نسخ من النوع نفسه بـ (سنة, شهر, يوم) في العمليات (replace / + timedelta …) → نقبل الشكلين
+        if isinstance(d, int):
+            o = date.__new__(cls, d, k, rest[0] if rest else 1); o.k = 0; return o
         o = date.__new__(cls, d.year, d.month, d.day); o.k = k; return o
     def _t(self): return (self.toordinal(), self.k)
     def __hash__(self): return hash(self._t())

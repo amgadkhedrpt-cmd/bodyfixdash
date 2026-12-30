@@ -14175,7 +14175,7 @@ function planTasks(useAll){
   /* الهرم: Dalia · الدقي: Georgina (المسائي) — واللي ما اتقفلش بيترحّل لتاني يوم: Dalia / Bassant (الصباحي بتراجع ورا جورجينا) */
   var PEm={}; (D.pkg_end||[]).forEach(function(r){ if(!PEm[r[0]]||PEm[r[0]][3]<r[3]) PEm[r[0]]=r; });   // آخر باقة خلصت لكل مريض (نفس اللي الملخص بيشوف بيه «جدد»)
   (D.eval_out||[]).filter(inb).forEach(function(x){ var ed=x.d||today, k=ed+'|evout|'+x.pid, st0=PLAN_ST[k]||{}, ch=st0.ev||'', qk=k.replace(/'/g,''), cy=ed!==today;
-    if((x.y||0)>=8&&ch!=='renew') return;   // الأيام الزيادة (لحد 3 أسابيع) = بس متابعة «قال هيجدد»
+    if((x.y||0)>=8&&ch!=='renew'&&!(ch==='stop'&&!st0.evr)) return;   // الأيام الزيادة (لحد 3 أسابيع) = بس متابعة «قال هيجدد» — و«هيوقف» من غير سبب يفضل ظاهر لحد ما السبب يتختار (كان بيختفي قبل خانة السبب، داليا 30/12)
     var pr=PEm[x.pid], prd=pr&&pr[8]?String(pr[8]).slice(0,10):'';
     var bkD=x.bk?String(x.bk).slice(0,10):'', paid=x.pkg?'اتفتحتله باقة ودفع':(x.att?'كمّل — حضر جلسة '+alFmtDay(x.att)+' بعد التقييم':(prd?(pr[11]?'اتفتحتله باقة ودفع '+alFmtDay(prd):'جه أول جلسة بعد الباقة '+alFmtDay(prd)):''));
     var ret=ch==='renew'&&!paid&&!bkD&&!!x.ms&&x.ms>=(String(st0.ts||'').slice(0,10)||ed);   // ⏪ قال هيجدد واتحجزله وما جاش → الكارت رجع

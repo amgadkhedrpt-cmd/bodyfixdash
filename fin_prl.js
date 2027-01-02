@@ -257,7 +257,7 @@ function prlAddBonus(ym,emp,o){const M=PRL.mons[ym];if(!M||M.status==='closed')r
   let txt;if(o.days){I.bonusDays=Math.round(((+I.bonusDays||0)+o.days)*100)/100;txt=(PRL_TPL[o.kind]||PRL_TPL.quick).replace('{d}',prlDays(o.days))}
   else if(o.amt){I.bonusCash=Math.round(((+I.bonusCash||0)+o.amt)*100)/100;txt=(PRL_TPL[o.kind]||PRL_TPL.quick).replace('{d}',fm(o.amt)+' ج').replace('بونص تشجيعي','مكافأة تشجيعية').replace('بونص تميّز','مكافأة تميّز')}
   if(o.note!=null)txt=o.note;I.bonusNote=I.bonusNote?I.bonusNote+'\n'+txt:txt;
-  const ent={id:'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),emp,days:o.days||0,amt:o.amt||0,kind:o.kind||'quick',note:txt,at:new Date().toISOString()};if(o.sug)ent.sug=o.sug;
+  const ent={id:'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),emp,days:o.days||0,amt:o.amt||0,kind:o.kind||'quick',note:txt,at:new Date().toISOString()};if(o.sug)ent.sug=o.sug;if(o.src)ent.src=o.src;
   (M.bonusLog=M.bonusLog||[]).push(ent);PRL.stale=true;PRL.P=null;PRL.dirty=true;return ent}
 // undo exactly one approved bonus: take back its days/amount and its line in the payslip note; anything else typed by hand stays
 function prlUndoBonus(ym,id){const M=PRL.mons[ym];if(!M||M.status==='closed')return false;const L=M.bonusLog||[],i=L.findIndex(b=>b.id===id);if(i<0)return false;const b=L[i],I=(M.inputs||{})[b.emp];
@@ -277,11 +277,12 @@ function prlSnapOf(P){const sn=PP.snapshot(P,P.perf);const next={};
 const PRL_PROF=['basic','annual','shifts','shiftHours','job','senior','branch','extraHoursDaily','extraAddition'];
 function prlRadar(ym,P){const ps=prlPrevSnap(ym);if(!ps)return {rows:[],prev:null};const prev=PP.preLoan(ps),cur=PP.preLoan(PP.snapshot(P,P.perf));
   const pM=PRL.mons[prlAddM(ym,-1)]||{},pEmp=Object.fromEntries(((pM.cfgUsed||{}).employees||[]).map(e=>[e.name,e])),nEmp=Object.fromEntries((P.cfg.employees||[]).map(e=>[e.name,e]));
-  const rows=[];
-  for(const [n,c] of Object.entries(cur.emps)){const p=prev.emps[n];if(!p)continue;const x=P.emps.find(e=>e.name===n);const why=[];let drop=p.grand>0?(p.grand-c.grand)/p.grand:0;
+  const rows=[],Mo=PRL.mons[ym]||{},hide=new Set(Mo.radarHide||[]),BL=(Mo.bonusLog||[]).filter(b=>b.src==='radar'),kept=new Set(BL.map(b=>b.emp));
+  for(const [n,c] of Object.entries(cur.emps)){const p=prev.emps[n];if(!p||hide.has(n))continue;const x=P.emps.find(e=>e.name===n);const why=[];let drop=p.grand>0?(p.grand-c.grand)/p.grand:0;
     const lost=Object.entries(p.flags||{}).filter(([k,f])=>f.on&&!(c.flags[k]&&c.flags[k].on)&&k!=='bonusDays'&&k!=='ot').map(([k,f])=>({k,label:f.label,amount:f.amount}));
     const pe=pEmp[n],ne=nEmp[n],chg=[];if(pe&&ne){for(const f of PRL_PROF)if(String(pe[f]??'')!==String(ne[f]??''))chg.push(f);if(JSON.stringify(pe.sched||{})!==JSON.stringify(ne.sched||{}))chg.push('sched')}
-    if(drop<=0.10&&!lost.length&&!chg.length)continue;
+    // a row stays after a bonus is added from here (Amgad 2/1) — it leaves only when he removes it (✕)
+    if(drop<=0.10&&!lost.length&&!chg.length&&!kept.has(n))continue;
     // reasons: biggest drops by part + session counts by branch + absence
     const dp=Object.keys(Object.assign({},p.parts,c.parts)).map(k=>[k,(c.parts[k]||0)-(p.parts[k]||0)]).filter(([,v])=>v<-1).sort((a,b)=>a[1]-b[1]);
     const sc=o=>Object.values(o.sessions||{}).reduce((s,v)=>s+(+v||0),0);const s0=sc(p),s1=sc(c);
@@ -290,7 +291,7 @@ function prlRadar(ym,P){const ps=prlPrevSnap(ym);if(!ps)return {rows:[],prev:nul
     for(const [k,v] of dp.slice(0,2)){if(k==='sessions'&&why.length&&/الجلسات/.test(why[0]))continue;if(k==='absence'&&why.some(w=>/غياب/.test(w)))continue;why.push(`${PP.PART_AR[k]||k} ${fm(v)}`)}
     if(lost.length)why.push('ضاع: '+lost.map(l=>l.label).join('، '));
     if(chg.length)why.push('اتغيّر في بروفايله: '+chg.map(f=>({basic:'الأساسي',annual:'الزيادة',shifts:'عدد الشيفتات',shiftHours:'ساعات الشيفت',job:'الوظيفة',senior:'Senior',branch:'الفرع',extraHoursDaily:'الساعات الإضافية',extraAddition:'إضافة ثابتة',sched:'الجدول'})[f]||f).join('، '));
-    if(ne&&ne.leftDate&&ne.leftDate.slice(0,7)===ym)why.unshift('ساب الشغل '+ne.leftDate);rows.push({n,job:c.job,prev:p.grand,cur:c.grand,drop,lost,chg,why,x})}
+    if(ne&&ne.leftDate&&ne.leftDate.slice(0,7)===ym)why.unshift('ساب الشغل '+ne.leftDate);const add=BL.filter(b=>b.emp===n);rows.push({n,job:c.job,prev:p.grand,cur:c.grand,drop,lost,chg,why,x,addD:add.reduce((s,b)=>s+(+b.days||0),0),addA:add.reduce((s,b)=>s+(+b.amt||0),0)})}
   rows.sort((a,b)=>(b.drop>0.10)-(a.drop>0.10)||b.drop-a.drop||b.lost.length-a.lost.length);return {rows,prev}}
 
 // ---------------- smart bonus suggestions (with a historical cap) ----------------
@@ -370,8 +371,9 @@ function vPrlRadar(ym,M,P){const closed=M.status==='closed';const R=prlRadar(ym,
     h+='</div>';PRL._sg=SG}
   h+=`<div class="card" style="margin-top:10px"><h3>🎯 رادار المراجعة السريعة<small>${R.prev?'مقارنة بـ '+ml(prlAddM(ym,-1))+' (قبل السلف)':'محتاج الشهر اللي فات يكون مقفول هنا'}</small></h3>`;
   if(!R.rows.length)h+=`<div class="note">${R.prev?'مفيش حد محتاج قرار: محدش قل مرتبه أكتر من 10% ولا ضاع منه بونص ولا اتغيّر بروفايله.':'—'}</div>`;
-  else h+=tableHTML(['الموظف',{t:'الشهر اللي فات',n:1},{t:'دلوقتي',n:1},{t:'الفرق',n:1},'السبب',''],R.rows.map(r=>[`<a href="#" data-slip="${esc(r.n)}">${esc(r.n)}</a>`,r.prev,r.cur,r.drop>0?`<b style="color:${r.drop>0.1?'var(--r)':'inherit'}">−${Math.round(r.drop*100)}%</b>`:'+'+Math.round(-r.drop*100)+'%',esc(r.why.join(' · ')),
-    closed?'':`<span style="white-space:nowrap">${[0.25,0.5,1].map(d=>`<button data-qb="${esc(r.n)}" data-d="${d}" title="${prlDays(d)}">+${d===0.25?'¼':d===0.5?'½':'1'}</button>`).join('')}<button data-qa="${esc(r.n)}">+ج</button></span>`]),{h:420});
+  else h+=tableHTML(['الموظف',{t:'الشهر اللي فات',n:1},{t:'دلوقتي',n:1},{t:'الفرق',n:1},'السبب',''],R.rows.map(r=>[`<a href="#" data-slip="${esc(r.n)}">${esc(r.n)}</a>`,r.prev,r.cur,r.drop>0?`<b style="color:${r.drop>0.1?'var(--r)':'inherit'}">−${Math.round(r.drop*100)}%</b>`:'+'+Math.round(-r.drop*100)+'%',esc(r.why.join(' · '))+(r.addD||r.addA?`<div class="sub" style="color:var(--g)">✓ اتضاف من هنا: ${[r.addD?prlDays(Math.round(r.addD*100)/100):'',r.addA?fm(r.addA,0)+' ج':''].filter(Boolean).join(' + ')}</div>`:''),
+    closed?'':`<span style="white-space:nowrap">${[0.25,0.5,1].map(d=>`<button data-qb="${esc(r.n)}" data-d="${d}" title="${prlDays(d)}">+${d===0.25?'¼':d===0.5?'½':'1'}</button>`).join('')}<button data-qdn="${esc(r.n)}" title="اكتب عدد الأيام">+أيام…</button><button data-qa="${esc(r.n)}">+ج</button><button data-rhide="${esc(r.n)}" title="شيله من الرادار">✕</button></span>`]),{h:420});
+  {const hd=(PRL.mons[ym]||{}).radarHide||[];if(hd.length&&!closed)h+=`<div class="sub" style="margin-top:6px">مخفيين من الرادار: ${hd.map(esc).join('، ')} <button data-rshow="1">↩️ رجّعهم</button></div>`}
   return h+'</div>'+prlSlipHTML(ym,P)}
 function vPrlInputs(ym,M,P){const closed=M.status==='closed';const I=P.dataInfo||{};const n=k=>((M[k]||{}).rows||[]).length;
   const dfiles=(M.docerr&&M.docerr.files)||[];
@@ -485,8 +487,11 @@ function cPrl(){const s=$('#prM');if(s)s.onchange=async()=>{const v=s.value;awai
   const pp=$('#prPrint');if(pp)pp.onclick=()=>{const el=$('#prSlip');const w=window.open('','_blank');if(!w)return;w.document.write(`<html dir="rtl"><head><meta charset="utf-8"><title>${esc(PRL.emp)}</title><style>body{font-family:system-ui,Arial;padding:16px}table{border-collapse:collapse;width:100%;margin:6px 0}td,th{border:1px solid #ccc;padding:4px 6px;font-size:13px}button,input,textarea,select{display:none}.kpi{display:inline-block;margin:4px 12px}</style></head><body>${el.innerHTML}<script>print()<\/script></body></html>`);w.document.close()};
   const so=$('#prSlipOk');if(so)so.onclick=()=>{const I=(M.inputs=M.inputs||{})[PRL.emp]=M.inputs[PRL.emp]||{};const bd=$('#prBD').value,bc=$('#prBC').value;I.bonusNote=$('#prNote').value;
     if(bd==='')delete I.bonusDays;else I.bonusDays=+bd;if(bc==='')delete I.bonusCash;else I.bonusCash=+bc;PRL.stale=true;PRL.dirty=true;render()};
-  document.querySelectorAll('[data-qb]').forEach(b=>b.onclick=()=>{prlAddBonus(ym,b.dataset.qb,{days:+b.dataset.d,kind:'quick'});PRL.emp=b.dataset.qb;prlAutoSave(ym)});
-  document.querySelectorAll('[data-qa]').forEach(b=>b.onclick=()=>{const v=prompt('مبلغ المكافأة بالجنيه');if(!v||!(+v>0))return;prlAddBonus(ym,b.dataset.qa,{amt:+v,kind:'quick'});PRL.emp=b.dataset.qa;prlAutoSave(ym)});
+  document.querySelectorAll('[data-qb]').forEach(b=>b.onclick=()=>{prlAddBonus(ym,b.dataset.qb,{days:+b.dataset.d,kind:'quick',src:'radar'});PRL.emp=b.dataset.qb;prlAutoSave(ym)});
+  document.querySelectorAll('[data-qa]').forEach(b=>b.onclick=()=>{const v=prompt('مبلغ المكافأة بالجنيه');if(!v||!(+v>0))return;prlAddBonus(ym,b.dataset.qa,{amt:+v,kind:'quick',src:'radar'});PRL.emp=b.dataset.qa;prlAutoSave(ym)});
+  document.querySelectorAll('[data-qdn]').forEach(b=>b.onclick=()=>{const v=prompt('عدد الأيام (مثلاً 1.5 أو 2 أو 3)');if(v==null)return;const d=Math.round(parseFloat(String(v).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[٫،,]/,'.'))*100)/100;if(!(d>0)||d>31){alert('اكتب رقم أيام صحيح');return}prlAddBonus(ym,b.dataset.qdn,{days:d,kind:'quick',src:'radar'});PRL.emp=b.dataset.qdn;prlAutoSave(ym)});
+  document.querySelectorAll('[data-rhide]').forEach(b=>b.onclick=()=>{const M2=PRL.mons[ym];if(!M2||M2.status==='closed')return;M2.radarHide=[...new Set([...(M2.radarHide||[]),b.dataset.rhide])];PRL.dirty=true;render()});
+  document.querySelectorAll('[data-rshow]').forEach(b=>b.onclick=()=>{const M2=PRL.mons[ym];if(!M2)return;delete M2.radarHide;PRL.dirty=true;render()});
   document.querySelectorAll('[data-pk]').forEach(c=>c.onchange=()=>{PRL.pend[c.dataset.pk].on=c.checked;render()});
   document.querySelectorAll('[data-pd]').forEach(sl=>sl.onchange=()=>{const pd=PRL.pend[sl.dataset.pd];if(!pd)return;if(sl.value==='amt'){const v=prompt('مبلغ المكافأة بالجنيه',pd.amt||'');if(v&&+v>0){pd.amt=+v}}else{pd.amt=null;pd.d=+sl.value}render()});
   document.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{const s=(PRL._sg||[])[+b.dataset.ok];if(!s)return;const k=s.emp+'|'+s.kind,pd=PRL.pend[k]||{d:s.days};

@@ -563,6 +563,8 @@ function computePayroll(cfg, data, month) {
   const inputs = month.inputs || {}, warnings = [];
   const unknown = { attendance: att.unknown, doctors: ses.unknownDoc, notes: notes.unknown, loans: loans.unknown, docerr: docs.unknown, tracker: [...trkUnknown] };
   const emps = [];
+  // was there a workshop this month? = at least one PT marked as attending it (or month.wsHeld set by hand) — no workshop → nobody gets a workshop warning (Amgad 2/1)
+  const wsHeld = month.wsHeld != null ? !!month.wsHeld : (cfg.employees || []).some(e => e.job === 'Physical therapist' && WS_OK.test(String(((inputs[e.name] || {}).workshop) || e.workshop || '').toUpperCase()));
   for (const e of cfg.employees) {
     if (e.active === false && !(e.leftDate && e.leftDate.slice(0, 7) >= ym)) continue;
     const I = { ...(inputs[e.name] || {}) }; const v = (k, d) => I[k] != null && I[k] !== '' ? I[k] : (e[k] != null && e[k] !== '' ? e[k] : d);
@@ -601,7 +603,7 @@ function computePayroll(cfg, data, month) {
     const pens = notes.list.filter(p => p.emp === e.name).map(p => { const ed = (month.penaltyEdits || {})[p.id]; return ed ? { ...p, ...ed } : p });
     const penDaysNotes = noPen ? 0 : pens.filter(p => !p.off).reduce((s, p) => s + num(p.days), 0); let penCash = noPen ? 0 : pens.filter(p => !p.off).reduce((s, p) => s + num(p.cash), 0);
     // workshop (PTs, from Nov 2026): missed → warning; missed two months in a row (from Dec 2026) → half a day, unless you cancel it (wsDedOff)
-    const wsMiss = job === 'Physical therapist' && ym >= '2026-11' && attDays > 0 && !/YES|INSTRUCTOR|ASSISTANT|TRAINING/.test(str(v('workshop', '')).toUpperCase());
+    const wsMiss = job === 'Physical therapist' && ym >= '2026-11' && wsHeld && attDays > 0 && !/YES|INSTRUCTOR|ASSISTANT|TRAINING/.test(str(v('workshop', '')).toUpperCase());
     const wsRep = wsMiss && ym >= '2026-12' && !!(month.prevWs || {})[e.name], wsOff = wsRep && !!I.wsDedOff, wsDays = wsRep && !wsOff ? 0.5 : 0;
     const penDays = ov('penDays', num(v('penDays', 0)) + penDaysNotes + docDays + wsDays);
     // when the total was overridden below the automatic deductions, the slip says warning only (no deduction) for complete errors
@@ -834,7 +836,7 @@ function computePayroll(cfg, data, month) {
   }
   const total = emps.reduce((s, x) => s + x.grand, 0);
   const byJob = {}; for (const j of JOBS) byJob[j] = emps.filter(x => x.job === j).reduce((s, x) => s + x.grand, 0);
-  return { ym, emps, total, byJob, att, unknown, ses, comp, docs, notes, loans, ach, unknownTypes: ses.unknownType, warnings };
+  return { wsHeld,  ym, emps, total, byJob, att, unknown, ses, comp, docs, notes, loans, ach, unknownTypes: ses.unknownType, warnings };
 }
 
 
@@ -884,7 +886,7 @@ const TGT_AR = { H1: 'كشف التغذية', H2: 'متابعة التغذية',
 function snapshot(P, perf) {
   const emps = {};
   for (const x of P.emps) emps[x.name] = { job: x.job, grand: r2(x.grand), parts: Object.fromEntries(Object.entries(breakdown(x)).map(([k, v]) => [k, r2(v)])), flags: Object.fromEntries(Object.entries(bonusFlags(x)).map(([k, v]) => [k, { label: v.label, on: v.on, amount: r2(v.amount) }])), attDays: x.attDays, wsMiss: !!x.wsMiss, ut: x.ut, delays: x.delays, lateDays: r2(x.lateDays || 0), bonusD: x.bonusDays || 0, bonusNote: (x.notes && x.notes.bonus) || '', sessions: Object.fromEntries(Object.entries(x.D.sessions || {}).map(([k, v]) => [k, v.n])), sessB: Object.fromEntries(Object.entries(x.D.sessions || {}).map(([k, v]) => [k, r2(v.bonus || 0)])), fileReq: x.fileReq, fileDone: x.fileDone, docErr: x.docErrors.length, loanPrev: x.loanPrev, loanNew: x.loanNew, loanDed: x.loan, loanLeft: x.loanLeft, loanInst: x.loanInst, score: perf && perf[x.name] ? perf[x.name].score : null };
-  return { ym: P.ym, total: r2(P.total), byJob: Object.fromEntries(Object.entries(P.byJob).map(([k, v]) => [k, r2(v)])), emps };
+  return { ym: P.ym, wsNone: P.wsHeld === false ? true : undefined, total: r2(P.total), byJob: Object.fromEntries(Object.entries(P.byJob).map(([k, v]) => [k, r2(v)])), emps };
 }
 // comparisons always use pay before loan deductions, so a loan never looks like a pay cut
 function preLoan(sn) {
@@ -1005,9 +1007,10 @@ function performance(P, ret, rules, pat) {
 const pct = x => x == null || !isFinite(x) ? '—' : Math.round(x * 100) + '%';
 
 // who missed the workshop in month pym: from its snapshot when closed, else from its inputs (PTs only, counted from Nov 2026)
+const WS_OK = /YES|INSTRUCTOR|ASSISTANT|TRAINING/;
 function prevWsMiss(pym, snap, inputs, employees) {
   const o = {}; if (!pym || pym < '2026-11') return o;
-  const ok = w => /YES|INSTRUCTOR|ASSISTANT|TRAINING/.test(String(w || '').toUpperCase());
+  const ok = w => WS_OK.test(String(w || '').toUpperCase());
   const se = (snap && snap.emps) || {};
   for (const e of employees || []) { if (e.job !== 'Physical therapist') continue; const s0 = se[e.name];
     if (s0 && s0.wsMiss != null) { if (s0.wsMiss) o[e.name] = true; continue }
@@ -1015,7 +1018,19 @@ function prevWsMiss(pym, snap, inputs, employees) {
     if (!ok(((inputs || {})[e.name] || {}).workshop)) o[e.name] = true }
   return o;
 }
-const api = { prevWsMiss, readBonusNotes, nutItem, lateAct, preLoan, retention, performance, breakdown, bonusFlags, snapshot, compare, PART_AR, TGT_AR, computePayroll, parsePenalty, readNotes, readLoans, mergeDocErrors, sessionsBy, completion, secrAchieved, JOBS, JOB_AR };
+// the last month BEFORE ym that had a workshop (months with no workshop are skipped — Amgad 2/1): get(m) → {snap, inputs, wsHeld} or null
+function wsHeldIn(g, employees) {
+  if (!g) return null; if (g.wsHeld != null) return !!g.wsHeld; const s = g.snap;
+  if (s && s.wsNone) return false;
+  if (s && s.emps) return (employees || []).some(e => e.job === 'Physical therapist' && s.emps[e.name] && s.emps[e.name].wsMiss === false && s.emps[e.name].attDays > 0);
+  return (employees || []).some(e => e.job === 'Physical therapist' && WS_OK.test(String(((g.inputs || {})[e.name] || {}).workshop || '').toUpperCase()));
+}
+function prevWsFind(ym, get, employees) {
+  const am = m => { const [y, n] = m.split('-').map(Number); const d = new Date(y, n - 2, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') };
+  for (let m = am(ym), i = 0; m >= '2026-11' && i < 24; m = am(m), i++) { const g = get(m); const h = wsHeldIn(g, employees); if (h == null) return {}; if (h) return prevWsMiss(m, g.snap, g.inputs, employees) }
+  return {};
+}
+const api = { prevWsMiss, prevWsFind, wsHeldIn, readBonusNotes, nutItem, lateAct, preLoan, retention, performance, breakdown, bonusFlags, snapshot, compare, PART_AR, TGT_AR, computePayroll, parsePenalty, readNotes, readLoans, mergeDocErrors, sessionsBy, completion, secrAchieved, JOBS, JOB_AR };
 if (typeof module !== 'undefined') module.exports = api;
 root.PP = api;
 })(typeof window !== 'undefined' ? window : globalThis);

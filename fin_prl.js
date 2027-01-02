@@ -94,13 +94,13 @@ async function prlLoad(force){
     PRL.loaded=true;PRL.st=PRL.cfg?'':'empty';setTimeout(prlAutoIn,500)}
   catch(e){PRL.st='ما قدرتش أحمّل إعدادات المرتبات ('+esc(e.message||e)+') — جرّب تاني.'}
   finally{PRL.busy=false;if(S.tab==='prl')render()}}
-async function prlSaveMon(ym,btn){const M=PRL.mons[ym];if(!M)return;const old=btn?btn.textContent:'';if(btn)btn.disabled=true;
+async function prlSaveMon(ym,btn,quiet){const M=PRL.mons[ym];if(!M)return;const old=btn?btn.textContent:'';if(btn)btn.disabled=true;
   try{await prlPut('mon-'+ym,M,t=>{if(btn)btn.textContent=t});if(!(PRL.idx.mons||[]).includes(ym)){PRL.idx.mons=[...(PRL.idx.mons||[]),ym].sort();await prlPut('idx',PRL.idx)}
     PRL.dirty=false;if(btn){btn.textContent='✓ اتحفظ';setTimeout(()=>{btn.disabled=false;btn.textContent=old},1400)}return true}
-  catch(e){alert('ما اتحفظش: '+(e.message||e));if(btn){btn.disabled=false;btn.textContent=old}return false}}
-async function prlSaveCfg(btn){const old=btn?btn.textContent:'';if(btn)btn.disabled=true;
+  catch(e){if(quiet)throw e;alert('ما اتحفظش: '+(e.message||e));if(btn){btn.disabled=false;btn.textContent=old}return false}}
+async function prlSaveCfg(btn,quiet){const old=btn?btn.textContent:'';if(btn)btn.disabled=true;
   try{await prlPut('cfg',PRL.cfg,t=>{if(btn)btn.textContent=t});if(!PRL.idx._slot&&!(PRL.idx.mons||[]).length)await prlPut('idx',PRL.idx);if(btn){btn.textContent='✓ اتحفظ';setTimeout(()=>{btn.disabled=false;btn.textContent=old},1400)}return true}
-  catch(e){alert('ما اتحفظش: '+(e.message||e));if(btn){btn.disabled=false;btn.textContent=old}return false}}
+  catch(e){if(quiet)throw e;alert('ما اتحفظش: '+(e.message||e));if(btn){btn.disabled=false;btn.textContent=old}return false}}
 
 // ---------------- inputs from the synced data ----------------
 const prlT=(kind,b,ym)=>{const t=((((RAW||{}).kinds||{})[kind]||{})[b]||{})[ym];return t&&t.rows?t:null};
@@ -330,7 +330,7 @@ function vPrl(){
   let h=`<div class="card"><div class="bar" style="gap:8px;flex-wrap:wrap"><b>🧾 حساب المرتبات</b>
    <select id="prM">${ms.slice().reverse().map(m=>`<option value="${m}"${m===ym?' selected':''}>${ml(m)}${PRL.mons[m]&&PRL.mons[m].status==='closed'?' 🔒':''}</option>`).join('')}</select>
    ${subs.map(([k,t])=>`<button data-psub="${k}" class="${PRL.sub===k?'pri':''}">${t}</button>`).join('')}
-   <span style="flex:1"></span>${M?(closed?`<span class="sub">🔒 مقفول ${M.closedAt?new Date(M.closedAt).toLocaleDateString('ar-EG'):''}</span><button id="prOpen">افتح الشهر</button>`:`<button id="prSave" class="${PRL.dirty?'pri':''}">💾 احفظ</button><button id="prClose">🔒 اقفل الشهر</button>`):''}</div></div>`;
+   <span style="flex:1"></span>${M?(closed?`<span class="sub">🔒 مقفول ${M.closedAt?new Date(M.closedAt).toLocaleDateString('ar-EG'):''}</span><button id="prOpen">افتح الشهر</button>`:`<span class="sub" id="prlAsSt">${prlAsTxt()}</span><button id="prSave" class="${PRL.dirty?'pri':''}" title="الحفظ بقى تلقائي — الزرار ده احتياطي">💾 احفظ</button><button id="prClose">🔒 اقفل الشهر</button>`):''}</div></div>`;
   if(!M)return h+`<div class="card"><div class="note">شهر ${ml(ym)} لسه ما اتبدأش هنا.</div><button class="pri" id="prNew">ابدأ ${ml(ym)}</button></div>`;
   if(PRL.sub==='imp')return h+vPrlImport(false);
   if(PRL.sub==='emp')return h+vPrlEmps();
@@ -473,7 +473,7 @@ async function prlImportJ(getJ){const st=$('#prImpSt');try{st.textContent=' بي
     PRL.cfg=Object.assign({log:[]},J.cfg,{_at:(PRL.cfg||{})._at,_slot:(PRL.cfg||{})._slot});PRL.idx=PRL.idx||{mons:[]};await prlPut('cfg',PRL.cfg,t=>st.textContent=' '+t);
     for(const [m,doc] of Object.entries(J.mons||{})){const old=PRL.mons[m]||{};PRL.mons[m]=Object.assign(doc,{_at:old._at,_slot:old._slot});await prlPut('mon-'+m,doc,t=>st.textContent=` ${ml(m)}: ${t}`)}
     PRL.idx.mons=[...new Set([...(PRL.idx.mons||[]),...Object.keys(J.mons||{})])].sort();await prlPut('idx',PRL.idx);PRL.st='';PRL.loaded=true;PRL.P=null;PRL.sub='tool';st.textContent=' ✓ اتنقل';render()}catch(er){st.textContent=' ⚠️ '+(er.message||er)}}
-function cPrl(){const s=$('#prM');if(s)s.onchange=()=>{PRL.ym=s.value;PRL.emp=null;PRL.P=null;render()};
+function cPrl(){const s=$('#prM');if(s)s.onchange=async()=>{const v=s.value;await prlAsFlush();PRL.ym=v;PRL.emp=null;PRL.P=null;render()};
   document.querySelectorAll('[data-psub]').forEach(b=>b.onclick=()=>{PRL.sub=b.dataset.psub;render()});
   const ym=PRL.ym,M=PRL.mons[ym];
   const nb=$('#prNew');if(nb)nb.onclick=()=>{prlNewMonth(ym);render()};
@@ -524,6 +524,27 @@ function cPrl(){const s=$('#prM');if(s)s.onchange=()=>{PRL.ym=s.value;PRL.emp=nu
       let pt;try{pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(E.iv)},k,b64(E.d))}catch(e){throw new Error('الباسورد المؤقت غلط')}
       return JSON.parse(await prlUngz(new Uint8Array(pt)))})};
 }
+// 💾 auto-save (Amgad 2/1): any change in the payroll tabs is saved by itself ~2s after leaving the field — no need to press «احفظ»
+// (the «📋 كل التابات» tool already saves by itself). Failed save → retry every 30s; a conflict / half-loaded month stops and asks for a refresh.
+const PRL_AS_MS=2000,PRL_AS_RETRY=30000;
+function prlAsTxt(){const a=PRL._as||{};if(a.stop)return '⚠️ ما اتحفظش — '+esc(a.stop)+' · اعمل تحديث للصفحة';if(a.busy)return '💾 بيتحفظ…';if(a.err)return '⚠️ ما اتحفظش — بيحاول تاني';if(PRL.dirty||PRL.cfgDirty)return '✏️ هيتحفظ لوحده';return a.at?'✓ اتحفظ تلقائي':''}
+function prlAsShow(){const el=document.getElementById('prlAsSt');if(el)el.innerHTML=prlAsTxt();const b=document.getElementById('prSave');if(b&&!b.disabled)b.className=PRL.dirty?'pri':''}
+function prlAsTyping(){const a=document.activeElement;return !!a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&!/^(button|checkbox|radio|file|submit)$/i.test(a.type||'')}
+async function prlAsRun(force){const A=PRL._as=PRL._as||{};if(A.busy||A.stop||!PRL.loaded||!PRL.keyOk)return;
+  const need=PRL.dirty||PRL.cfgDirty;if(!need){A.dYm=null;return}
+  if(PRL.dirty&&!A.dYm)A.dYm=PRL.ym;
+  if(!force){if(prlAsTyping()||Date.now()-(A.last||0)<PRL_AS_MS||(A.err&&Date.now()-A.err<PRL_AS_RETRY))return}
+  A.busy=true;prlAsShow();
+  try{if(PRL.cfgDirty){await prlSaveCfg(null,true);PRL.cfgDirty=false}
+    if(PRL.dirty){const ym=A.dYm||PRL.ym;if(PRL.mons[ym]){const isNew=!(PRL.idx.mons||[]).includes(ym);await prlSaveMon(ym,null,true);if(isNew)setTimeout(prlAutoIn,300)}else PRL.dirty=false}
+    A.dYm=null;A.err=0;A.at=Date.now()}
+  catch(e){const m=String(e&&e.message||e);if(/doc not loaded|verify failed|المفتاح/.test(m)||(PRL.badDocs||[]).length)A.stop=/المفتاح/.test(m)?'المفتاح مش متأكد منه':'الشهر اتعدّل من مكان تاني أو ما اتحمّلش كامل';else A.err=Date.now();console.warn('autosave',e)}
+  finally{A.busy=false;prlAsShow()}}
+async function prlAsFlush(){for(let i=0;i<40&&PRL._as&&PRL._as.busy;i++)await new Promise(r=>setTimeout(r,250));if(PRL.dirty||PRL.cfgDirty)await prlAsRun(true)}
+['input','change'].forEach(ev=>document.addEventListener(ev,()=>{(PRL._as=PRL._as||{}).last=Date.now()},true));
+document.addEventListener('focusout',()=>{(PRL._as=PRL._as||{}).last=Date.now()},true);
+setInterval(()=>{const A=PRL._as=PRL._as||{},was=!!A.dirtySeen,now=!!(PRL.dirty||PRL.cfgDirty);A.dirtySeen=now;if(now&&!was){A.last=Math.max(A.last||0,Date.now()-PRL_AS_MS+800);if(PRL.dirty&&!A.dYm)A.dYm=PRL.ym}prlAsShow();prlAsRun()},1000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')prlAsRun(true)});
 window.addEventListener('beforeunload',e=>{if(PRL.dirty||PRL.cfgDirty){e.preventDefault();e.returnValue=''}});
 {const st=document.createElement('style');st.textContent='.prl-drop{display:inline-block;padding:5px 12px;border:1px dashed var(--brd);border-radius:8px;cursor:pointer;margin:4px 0}';document.head.appendChild(st)}
 window.PRL=PRL;window.prlD=()=>D;window.prlTypeName=t=>{const T=(typeof RAW!=="undefined"&&RAW&&RAW.types)||(typeof TYPE_MAP!=="undefined"?TYPE_MAP:{});return T[t]||t};window.prlData=prlData;window.prlPut=prlPut;window.prlCompute=prlCompute;

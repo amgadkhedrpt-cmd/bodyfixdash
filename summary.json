@@ -1,5 +1,5 @@
 {
-  "last_updated": "2027-01-02T11:32:48.120427+00:00",
+  "last_updated": "2027-01-02T12:04:00.227084+00:00",
   "total": 23000,
   "doctors": [
     "Abeer",
@@ -53,9 +53,9 @@
     "FIX ZONE"
   ],
   "by_type": {
-    "جلسة علاج طبيعي": 10778,
+    "جلسة علاج طبيعي": 10777,
     "متابعه": 2217,
-    "متابعة تغذيه": 1844,
+    "متابعة تغذيه": 1845,
     "اعادة تقييم": 1287,
     "متابعه انقطاع": 1208,
     "تقييم الجلسه الأخيره": 903,
@@ -92,15 +92,15 @@
   },
   "by_status": {
     "Completed": 15201,
-    "Canceled": 3994,
-    "No Show": 1622,
-    "Waiting List": 868,
+    "Canceled": 3995,
+    "No Show": 1623,
+    "Waiting List": 867,
     "Open": 713,
     "Note": 440,
-    "Confirmed": 157,
+    "Confirmed": 155,
+    "In Progress": 2,
     "Delayed": 2,
-    "Checked In": 2,
-    "In Progress": 1
+    "Checked In": 2
   },
   "by_date": {
     "2027-12-12": {
@@ -644,7 +644,7 @@
       }
     },
     "2027-01-02": {
-      "total": 189,
+      "total": 188,
       "doctors": {
         "Follow up": 69,
         "Dr Amgad Khedr": 2,
@@ -657,7 +657,7 @@
         "Sayed Galal": 8,
         "Dr. Ahmad Mokhtar": 5,
         "Rawan Wessam": 5,
-        "Dr. Adel Ashraf": 14,
+        "Dr. Adel Ashraf": 13,
         "Hazem Ibrahim": 5,
         "Mohamed Lashin": 1,
         "Rawan Yasser": 7,
@@ -1761,11 +1761,11 @@
     "Dina Ahmad": 360,
     "Doaa Tarek": 278,
     "Dr Amgad Khedr": 2082,
-    "Dr. Adel Ashraf": 525,
+    "Dr. Adel Ashraf": 524,
     "Dr. Ahmad Ibrahim": 363,
     "Dr. Ahmad Mokhtar": 407,
     "Dr. Ahmed Ashraf": 547,
-    "Dr. Alaa Harfoush": 2755,
+    "Dr. Alaa Harfoush": 2756,
     "Dr. Mohammad Reda": 385,
     "Dr. Sara Hussein": 747,
     "Dr. Yasmin Ayman": 146,
@@ -2296,18 +2296,6 @@
       "branch": "BODYFIX Center",
       "patient": "جيفارا مصطفي احمد عبدالرحمن",
       "phone": "+2_01202072222"
-    },
-    {
-      "id": "69508dde-2f4b-46d9-9c15-464fc6a42f3a",
-      "start": "2027-01-02T18:00:00.000Z",
-      "end": "2027-01-02T19:00:00.000Z",
-      "status": "Waiting List",
-      "type": "جلسة علاج طبيعي",
-      "doctor": "Dr. Adel Ashraf",
-      "branch": "BODYFIX Center",
-      "patient": "امجد اسماعيل بسيوني خضر",
-      "phone": "+2_01090905888",
-      "note": "نسال دكتور عادل لو هينفع يعد بعد8 نحط جلسه  د امجد"
     },
     {
       "id": "5ce859c4-66db-431b-92bb-33ee5fbfcef8",
@@ -3819,12 +3807,13 @@
       "id": "c1629db6-0176-488e-a7b0-11ab613bccfa",
       "start": "2027-01-02T12:00:00.000Z",
       "end": "2027-01-02T13:00:00.000Z",
-      "status": "Confirmed",
+      "status": "Canceled",
       "type": "جلسة علاج طبيعي",
       "doctor": "Sarah Nady",
       "branch": "FIX ZONE",
       "patient": "ايمان سيد منصور عبد الظاهر",
-      "phone": "+2_01024665234"
+      "phone": "+2_01024665234",
+      "reason": "هتأجل الجلسة ليوم الاثنين"
     },
     {
       "id": "b3f458e9-8a41-4a35-bbcd-ec6e33b9ce89",
@@ -3874,7 +3863,7 @@
       "id": "5daf82b1-413b-4c44-8331-76f7ee55be5d",
       "start": "2027-01-02T12:00:00.000Z",
       "end": "2027-01-02T13:30:00.000Z",
-      "status": "Confirmed",
+      "status": "In Progress",
       "type": "جلسة علاج طبيعي",
       "doctor": "Fares",
       "branch": "FIX ZONE",

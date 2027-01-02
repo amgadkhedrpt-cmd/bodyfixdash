@@ -1,5 +1,5 @@
 {
- "at": "2027-01-02T12:07:35.737Z",
+ "at": "2027-01-02T12:34:49.725Z",
  "errors": [],
  "exp_types_from": "{me{company{expenseTypes}}}",
  "finance_links": [
@@ -97,26 +97,26 @@
   ],
   "query": "query GET_ATTENDANCES($userId: ID, $id: ID, $orderBy: String!, $skip: Int!, $take: Int!, $rangeDate: [DateTime!]!, $branchId: ID, $filters: Filter) { attendances( userId: $userId id: $id orderBy: $orderBy skip: $skip take: $take rangeDate: $rangeDate branchId: $branchId filters: $filters ) { id createdIp updatedIp startUseragent endUseragent startImage endImage duration createdAt updatedAt details createdLocation updatedLocation startLatitude startLongitude startApproved endLatitude endLongitude endApproved approved branch { id name __typename } user { id name __typename } __typename } }"
  },
+ "rsn_field": "cancelReason",
  "ub_field": "updatedBy",
  "ph2_field": "phoneNumber2",
- "ph2_n": 26,
- "rsn_field": "cancelReason",
+ "ph2_n": 23,
  "conf_hist": {
   "from": "2026-10-25",
-  "events": 13301,
+  "events": 13305,
   "added": 0,
-  "named": 7460
+  "named": 7461
  },
  "conf": {
-  "confirmed_now": 98,
-  "new": 0,
+  "confirmed_now": 96,
+  "new": 3,
   "cx_changed": 1
  },
  "payroll": {
   "pr_enc": 450,
   "pr_asst": 20,
   "pr_notes": 8,
-  "pr_ops": 1958
+  "pr_ops": 1961
  },
  "kinds": {
   "pay": {
@@ -479,7 +479,7 @@
     "months": 32,
     "first": "2024-06",
     "last": "2027-01",
-    "rows": 8659,
+    "rows": 8661,
     "cols": [
      "duration",
      "createdAt",
@@ -557,7 +557,7 @@
     "months": 4,
     "first": "2026-10",
     "last": "2027-01",
-    "rows": 9375,
+    "rows": 9378,
     "cols": [
      "aid",
      "start",
@@ -615,7 +615,7 @@
     "months": 3,
     "first": "2026-11",
     "last": "2027-01",
-    "rows": 2326,
+    "rows": 2327,
     "cols": [
      "aid",
      "start",
@@ -940,7 +940,7 @@
     "months": 9,
     "first": "2026-05",
     "last": "2027-01",
-    "rows": 18596,
+    "rows": 18599,
     "cols": [
      "name",
      "end",
@@ -1155,9 +1155,9 @@
     "prod": 1
    },
    "2026-12": {
-    "fu": 196,
+    "fu": 204,
     "dev": 57,
-    "inj": 80,
+    "inj": 87,
     "physio": 92,
     "exam": 24,
     "mezo": 7
@@ -1186,10 +1186,10 @@
  },
  "hash": {
   "data/fin.enc": "e0d92993b2249919",
-  "data/fin_c.enc": "7f33717cdee284b1"
+  "data/fin_c.enc": "185e5a2baa9c5e9e"
  },
  "written": [
   "data/fin_c.enc"
  ],
- "secs": 205
+ "secs": 198
 }

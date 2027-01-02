@@ -165,12 +165,15 @@ def review(today_s, res, reasons, debts_by_pid):
             ss = sum(1 for t in dd if t["how"] == "sys")
             rr = sum(1 for t in dd if t["how"] == "ref")
             oo = [t for t in L if t["st"] == "open"]
+            nw = [t for t in L if not str(t.get("k") or "").startswith(("past|", "carry|"))]   # 🆕 مهام النهارده بس من غير المترحّل (قرار أمجد 2/1)
+            nwd = sum(1 for t in nw if t["st"] == "done")
             f = fast.get(o) or {}
             col = "#16a34a" if len(dd) >= 0.85 * len(L) else "#ea580c" if len(dd) >= 0.65 * len(L) else "#dc2626"
             rows.append(f'<tr><td {TD.replace("center", "right")}><b>{H(o)}</b></td><td {TD}>{len(L)}</td><td {TD}><b style="color:{col}">{len(dd)} ({pc(len(dd), len(L))})</b></td>'
+                        f'<td {TD}><b>{pc(nwd, len(nw))}</b> {sub(f"{nwd} من {len(nw)}")}</td><td {TD}>{len(dd) - nwd} من {len(L) - len(nw)}</td>'
                         f'<td {TD}>{ss}</td><td {TD}>{len(dd) - ss - rr}</td><td {TD}>{rr}</td><td {TD}>{sum(1 for t in L if t["st"] == "nr")}</td><td {TD}>{len(oo)}</td>'
                         f'<td {TD}>{pc(f.get("fast", 0), f.get("timed", 0))}</td></tr>')
-        out.append(f'<table style="width:100%;border-collapse:collapse;border:1px solid #e2e8f0"><tr><th {TH}>المسئولة</th><th {TH}>مهامها</th><th {TH}>اتعمل</th>'
+        out.append(f'<table style="width:100%;border-collapse:collapse;border:1px solid #e2e8f0"><tr><th {TH}>المسئولة</th><th {TH}>مهامها</th><th {TH}>اتعمل</th><th {TH}>🆕 مهام النهارده</th><th {TH}>⏪ المترحّل</th>'
                    f'<th {TH}>🤖 السيستم</th><th {TH}>✋ يدوي</th><th {TH}>🚫 رفض</th><th {TH}>ما ردش</th><th {TH}>فاضل</th><th {TH}>في الوقت</th></tr>{"".join(rows)}</table>')
         # ✋ اتعمل يدوي — راجعه (مفيش دليل على السيستم غير كلام السكرتيرة)
         mb = defaultdict(lambda: defaultdict(list))

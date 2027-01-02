@@ -14854,6 +14854,7 @@ function planTasks(useAll){
       seenP[id]=1;
       if(PLAN_PAST_NX[x.g]&&((x.p&&nxP[x.p])||(x.n&&nxN[alPatNorm(x.n)]))) return;   // اتحجزله ميعاد جاي → اتحلت لوحدها
       if((x.g==='nopkg'||x.g==='nopkgnext')&&x.p&&(haveP['nopkg|'+x.p]||haveP['nopkgnext|'+x.p])) return;   // 💳 «مالوش باقة» المترحّلة: لو عليه «مالوش باقة» النهارده (ندى يوم الجلسة / إنجي لليوم الجاي) → هي بس، من غير تكرار
+      if((x.g==='nopkg'||x.g==='nopkgnext')&&String(x.k||'').split('|')[1]<today) return;   // 💳 «مالوش باقة» يوم الجلسة عدّى → ما بقاش ينفع يتعمل، بتتشال من المترحّل (قرار أمجد 2/1)
       // 🛑 «قال هيوقف» المترحّلة: مالوش مواعيد جاية ومش في شيت التثبيت → اتعملت 🤖 (السيستم كان بيقفلها يومها بس، فكانت بتفضل مفتوحة)
       var stopSys='';
       if(x.g==='stop'&&!((x.p&&nxP[x.p])||(x.n&&nxN[alPatNorm(x.n)]))&&typeof alFindFixed==='function'){
@@ -15768,7 +15769,7 @@ function planSummaryObj(){
   ['mgr','morning','rec','office','evening'].forEach(function(sec){ T[sec].forEach(function(t){
     var stt=planState(t); if(stt==='snz') return; var b=sum.br[t.br]||(sum.br[t.br]={tot:0,done:0,groups:{}}); b.tot++; if(stt==='done') b.done++;
     var g=(t.grp&&t.grp[0])||'other', gt=(PLAN_GT[g]||['',g])[1], gg=b.groups[gt]||(b.groups[gt]={tot:0,done:0}); gg.tot++; if(stt==='done') gg.done++;
-    var o=planPerfOwner(t,g); if(o){ var x=sum.sec[o]||(sum.sec[o]={tot:0,done:0,hand:0}); x.tot++; if(stt==='done') x.done++; }
+    var o=planPerfOwner(t,g); if(o){ var x=sum.sec[o]||(sum.sec[o]={tot:0,done:0,hand:0}); x.tot++; if(stt==='done') x.done++; if(t.past||t.carry){ x.pt=(x.pt||0)+1; if(stt==='done') x.pd=(x.pd||0)+1; } }   // ⏪ المترحّل لوحده (pt/pd) — عشان نسبة مهام اليوم الجديدة تتحسب لوحدها (قرار أمجد 2/1)
     var s=PLAN_ST[t.key]||{}; if(s.s==='done'&&s.by){ var y=sum.sec[s.by]||(sum.sec[s.by]={tot:0,done:0,hand:0}); y.hand++; }
     if(stt==='done'||s.s==='nr') items.push({name:t.name||'', kind:gt, br:t.br, s:(s.s==='done'||s.s==='nr')?s.s:'auto', by:s.by||'', at:s.at||'', note:s.note||'',
       what:String(t.what||(s.s==='done'?'':t.sys)||'').replace(/<[^>]+>/g,'')});
@@ -15791,7 +15792,7 @@ function planSummarySave(){
   ['mgr','morning','rec','office','evening'].forEach(function(sec){ T[sec].forEach(function(t){
     var stt=planState(t); if(stt==='snz') return; var b=sum.br[t.br]||(sum.br[t.br]={tot:0,done:0,groups:{}}); b.tot++; if(stt==='done') b.done++;
     var g=(t.grp&&t.grp[0])||'other', gt=(PLAN_GT[g]||['',g])[1], gg=b.groups[gt]||(b.groups[gt]={tot:0,done:0}); gg.tot++; if(stt==='done') gg.done++;
-    var o=planPerfOwner(t,g); if(o){ var x=sum.sec[o]||(sum.sec[o]={tot:0,done:0,hand:0}); x.tot++; if(stt==='done') x.done++; }
+    var o=planPerfOwner(t,g); if(o){ var x=sum.sec[o]||(sum.sec[o]={tot:0,done:0,hand:0}); x.tot++; if(stt==='done') x.done++; if(t.past||t.carry){ x.pt=(x.pt||0)+1; if(stt==='done') x.pd=(x.pd||0)+1; } }   // ⏪ المترحّل لوحده (pt/pd) — عشان نسبة مهام اليوم الجديدة تتحسب لوحدها (قرار أمجد 2/1)
     var s=PLAN_ST[t.key]; if(s&&s.s==='done'&&s.by){ var y=sum.sec[s.by]||(sum.sec[s.by]={tot:0,done:0,hand:0}); y.hand++; }
     // 📞 مين مسئولة عن تأكيد كل مريض النهارده — صفحة التحليلات بتقارنه بسجل المكالمات
     /* (كان فيه sum.cf = مين مسئولة عن تأكيد كل مريض — اتشال 22/12: محدش بيقراه وكان بيكبّر الملخص لـ 30 ألف حرف وجوجل بيرفضه، فالملخص ما اتحفظش من 13/11) */
